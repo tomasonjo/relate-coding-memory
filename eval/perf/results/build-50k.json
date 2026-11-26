@@ -1,0 +1,31 @@
+{
+  "memories": 50000,
+  "load_s": 70.37,
+  "write_one_memory": {
+    "p50_ms": 1.17,
+    "p95_ms": 1.56
+  },
+  "checkpoint_ms": 481.4,
+  "knowledge_for_file": {
+    "p50_ms": 0.88,
+    "p95_ms": 1.14
+  },
+  "session_context": {
+    "p50_ms": 31.62,
+    "p95_ms": 36.14
+  },
+  "lexical_search": {
+    "p50_ms": 0.19,
+    "p95_ms": 0.42
+  },
+  "vector_search": {
+    "p50_ms": 6.18,
+    "p95_ms": 7.64
+  },
+  "recall_search_end_to_end": {
+    "p50_ms": 16.69,
+    "p95_ms": 19.71
+  },
+  "rss_mb": 862,
+  "vectors_file_mb": 73.43
+}

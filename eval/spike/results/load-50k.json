@@ -1,0 +1,64 @@
+{
+  "n": 50000,
+  "files": 5000,
+  "edges": 114291,
+  "open_empty_ms": 17.5,
+  "files_ms": 68.22,
+  "load_s": 14.85,
+  "load_rows_per_s": 3367,
+  "checkpoint_ms": 4445.71,
+  "rss_after_load_mb": 2064,
+  "queries": {
+    "fulltext_all": {
+      "p50_ms": 1060.88,
+      "p95_ms": 1085.69,
+      "avg_rows": 10
+    },
+    "fulltext_project": {
+      "p50_ms": 1065.87,
+      "p95_ms": 1093.44,
+      "avg_rows": 10
+    },
+    "vector_all": {
+      "p50_ms": 65.08,
+      "p95_ms": 65.4,
+      "avg_rows": 10
+    },
+    "vector_project_active": {
+      "p50_ms": 67.84,
+      "p95_ms": 68.49,
+      "avg_rows": 10
+    },
+    "file_context": {
+      "p50_ms": 0.61,
+      "p95_ms": 0.76,
+      "avg_rows": 1.84
+    },
+    "expand_two_hops": {
+      "p50_ms": 462.99,
+      "p95_ms": 544.31,
+      "avg_rows": 46.96
+    },
+    "get_by_ids": {
+      "p50_ms": 0.13,
+      "p95_ms": 0.37,
+      "avg_rows": 10
+    },
+    "recent_in_project": {
+      "p50_ms": 25.05,
+      "p95_ms": 25.5,
+      "avg_rows": 50
+    },
+    "active_knowledge_in_project": {
+      "p50_ms": 5.88,
+      "p95_ms": 6.08,
+      "avg_rows": 30
+    },
+    "write_one_memory": {
+      "p50_ms": 1.04,
+      "p95_ms": 4.68,
+      "avg_rows": 1
+    }
+  },
+  "rss_after_queries_mb": 1516
+}

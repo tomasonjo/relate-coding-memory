@@ -1,0 +1,61 @@
+{
+  "knowledge_items": 42,
+  "embedder": "Xenova/all-MiniLM-L6-v2",
+  "paraphrase": {
+    "text_only": {
+      "queries": 18,
+      "hit_at_1": 4,
+      "hit_at_3": 10,
+      "mrr": 0.36,
+      "missed_top3": [
+        "how do we know a callback from Stripe is genuine",
+        "customer clicked buy twice, will they be charged twice",
+        "how many calls can a client make before being throttled",
+        "is it ok to print the incoming payload for debugging",
+        "do we erase a person's account when they ask",
+        "what happens to held items if the card is declined",
+        "how do clients page through long result sets",
+        "a worker ran the same task twice, is that expected"
+      ]
+    },
+    "text_plus_vectors": {
+      "queries": 18,
+      "hit_at_1": 13,
+      "hit_at_3": 17,
+      "mrr": 0.82,
+      "missed_top3": [
+        "customer clicked buy twice, will they be charged twice"
+      ]
+    }
+  },
+  "keyword": {
+    "text_only": {
+      "queries": 12,
+      "hit_at_1": 12,
+      "hit_at_3": 12,
+      "mrr": 1,
+      "missed_top3": []
+    },
+    "text_plus_vectors": {
+      "queries": 12,
+      "hit_at_1": 12,
+      "hit_at_3": 12,
+      "mrr": 1,
+      "missed_top3": []
+    }
+  },
+  "superseded_wording": {
+    "text_only": {
+      "cases": 6,
+      "current_version_ranked_first": 6,
+      "superseded_shown_labelled": 6,
+      "superseded_shown_unlabelled": 0
+    },
+    "text_plus_vectors": {
+      "cases": 6,
+      "current_version_ranked_first": 6,
+      "superseded_shown_labelled": 6,
+      "superseded_shown_unlabelled": 0
+    }
+  }
+}

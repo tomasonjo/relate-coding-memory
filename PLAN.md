@@ -1,0 +1,293 @@
+# Graph memory for coding agents on RelateDB
+
+Status: all six phases are built. Evaluation results are in `eval/RESULTS.md`
+(engine spike in `eval/spike/RESULTS.md`), usage in `README.md`. What remains
+before a release is listed under Phase 5 below.
+Inspired by `thedotmack/claude-mem` (read at 17.0.0); storage is `relatedb/relate`
+(read at 1.3.1).
+
+## 1. What we are building
+
+A Claude Code plugin that gives the agent memory across sessions, with RelateDB
+as the only store. It takes claude-mem's core idea and nothing else:
+
+1. **Capture**: watch what the agent does and compress it into memories.
+2. **Store**: keep those memories, and how they relate, in a graph.
+3. **Recall**: put the right memories back in front of the agent, at session
+   start, when it touches a file, and when it searches.
+
+This is a new, lean implementation, not a fork. Feature parity with claude-mem
+is not a goal. We reuse its proven ideas (hook-driven capture, LLM-compressed
+observations, session summaries, search that returns an index before details)
+and improve the memory model where a graph makes that possible.
+
+Left out on purpose: cloud sync, teams and the hosted server, work-view and
+review, job queues, media, chat integrations, the web viewer, non-code modes,
+other agent hosts, and compatibility with claude-mem's HTTP API or ids.
+Importing an existing `claude-mem.db` is a possible later add-on, not part of
+this plan.
+
+## 2. RelateDB facts that shape the design
+
+Verified in the RelateDB source and docs:
+
+| Fact | Consequence |
+|---|---|
+| Whole graph lives in RAM; durability is a WAL plus Parquet snapshots | Store compressed memories, not raw tool output. One embedding per memory. |
+| One writer process per store; a second writable open fails immediately | A single worker daemon owns the store. Hooks and the MCP server call it over local HTTP. |
+| Read-only opens load the whole graph again and do not see new commits | No side processes open the store. |
+| Node client `@relate/relate` binds the C ABI through koffi; no `close()`, no durability option. Measured: works on Node 26 and Bun 1.3 | Worker runs on Node 22+. Checkpoint on shutdown and on a timer. Tests use `:memory:`. |
+| Vector index is an exact flat scan. Measured: a 384-dim embedding costs 30 to 60 KB of RAM in the engine (1.7 GB at 50k memories) | Embeddings are not stored in the graph. They live in a sidecar file and are searched in the worker. |
+| Full-text is BM25 with no stored inverted index. Measured: 205 ms per query at 10k memories, 1.06 s at 50k, and filters do not reduce it | Lexical search is an in-worker BM25 index built from the graph at startup. |
+| Graph operations are fast. Measured at 50k: file-to-knowledge lookup 0.6 ms, durable write 1 ms, no acknowledged write lost on `kill -9` | RelateDB is the system of record for the graph and all text. |
+| Traversals must be anchored on the bound node; the same supersession hop took 0.4 ms one way and 463 ms the other | Query shapes are fixed in the store adapter and covered by tests. |
+| No embedding generation, no graph algorithms beyond shortest path | We bring an embedder. Graph ranking is Cypher traversal plus scoring in the worker. |
+| 1.0 shipped two weeks ago; on-disk format migrates forward only; no dump command | Pin the version. Ship a JSONL export as backup and escape hatch. |
+
+## 3. Memory model
+
+claude-mem stores one flat kind of record (an observation with a type and
+concept tags) plus session summaries. The improvement is to separate **what
+happened** from **what is currently true**, and to connect both to the code
+they concern.
+
+### 3.1 Nodes
+
+| Node | What it is | Key properties |
+|---|---|---|
+| `Project` | A repository or workspace | `key`, `name`, `root` |
+| `Session` | One agent session | `id`, `host`, `started_at`, `ended_at` |
+| `Prompt` | A user request within a session | `number`, `text`, `created_at` |
+| `Summary` | End-of-session digest | `request`, `learned`, `completed`, `next_steps`, `embedding` |
+| `Memory:Event` | Something that was done: a fix, a feature, a refactor, a change | `id`, `kind`, `title`, `narrative`, `facts[]`, `created_at`, `embedding` |
+| `Memory:Knowledge` | Something that holds until replaced: a decision, a fact about the system, a gotcha, a convention | Same as Event, plus `statement`, `rationale`, `status`, `valid_from`, `valid_to`, `seen_count`, `last_seen` |
+| `File` | A path in a project | `path`, `project` |
+| `Entity` | A recurring thing that is not a file: symbol, module, dependency, config key, command, error | `key`, `kind`, `name` |
+
+Why the Event/Knowledge split matters:
+
+- Events are history. They are never wrong later, only old, so they are
+  immutable and rank by recency.
+- Knowledge can go stale. Each item has a `status` (`active`, `superseded`,
+  `retracted`), so "what is the current decision about X" is a direct query
+  rather than something the agent infers from a list of old notes.
+- Seeing the same knowledge again strengthens it (`seen_count`, `last_seen`)
+  instead of storing a duplicate.
+- Conventions and preferences the user states ("always use pnpm", "no mocks in
+  integration tests") are captured as Knowledge from prompts, which claude-mem
+  does not model.
+
+### 3.2 Relationships
+
+```mermaid
+graph LR
+  S[Session] -- IN_PROJECT --> PJ[Project]
+  S -- HAS_PROMPT --> P[Prompt]
+  M[Memory] -- IN_SESSION --> S
+  M -- FROM_PROMPT --> P
+  SU[Summary] -- SUMMARIZES --> S
+  M -- TOUCHES --> F[File]
+  M -- MENTIONS --> E[Entity]
+  E -- DEFINED_IN --> F
+  K[Knowledge] -- SUPERSEDES --> K2[Knowledge]
+  K -- APPLIES_TO --> F
+  K -- APPLIES_TO --> E
+  K -- SUPPORTED_BY --> M2[Memory]
+  M3[Memory] -- CONTRADICTS --> K
+  EV[Event] -- IMPLEMENTS --> K
+  E -- ALIAS_OF --> E2[Entity]
+  F -- RENAMED_TO --> F2[File]
+```
+
+- `TOUCHES` carries `mode` (`read` or `modified`).
+- `APPLIES_TO` is the scope of a piece of knowledge: the code it governs.
+- `SUPPORTED_BY`, `CONTRADICTS` and `IMPLEMENTS` are the evidence trail. Every
+  inferred edge carries `confidence` and `source` (`extraction`, `heuristic`,
+  `llm`) so links can be weighted, audited and reversed.
+- `SUPERSEDES` sets the older item's `status` and `valid_to`. The current item
+  is the active head of the chain.
+
+### 3.3 Indexes
+
+In the graph: unique keys on `Project.key`, `Session.id`, `Memory.id`,
+`File.key`, `Entity.key`, and range indexes on `Memory.project` and
+`Memory.created_at`.
+
+Search indexes are derived data, kept outside the graph and rebuildable from it
+(the spike showed RelateDB's own vector storage and full-text search do not
+scale to this use yet):
+
+- **Vectors**: one embedding per memory and per summary in a sidecar file,
+  loaded into a single `Float32Array` matrix in the worker (about 77 MB at 50k).
+  Missing vectors are re-embedded at startup.
+- **Lexical**: an in-worker BM25 index over title, statement, narrative and
+  facts, built from the graph at startup.
+- Both sit behind a `SearchIndex` interface. A RelateDB-native implementation
+  is kept alongside so we can switch back when the engine catches up.
+
+## 4. Capture
+
+Hook-driven, as in claude-mem, with our own extraction schema.
+
+1. `UserPromptSubmit` records the prompt. `PostToolUse` sends the tool call and
+   a trimmed result to the worker, which buffers it in memory per session.
+2. The worker batches buffered events and asks an LLM to extract memories as
+   structured output: kind, title, narrative, facts, files touched, entities
+   mentioned, and for knowledge a one-sentence `statement`, `rationale` and
+   scope. Noise is skipped.
+3. Each memory is written in one transaction with its session, prompt,
+   `TOUCHES` and `MENTIONS` edges, then embedded and added to the search
+   indexes.
+4. `Stop` produces the session summary.
+5. Content inside `<private>` tags is stripped before anything leaves the hook.
+
+Starting point for the extraction prompt is claude-mem's `code` mode (types,
+field guidance, skip rules), rewritten for the Event/Knowledge schema.
+
+## 5. Knowledge evolution
+
+This is the part claude-mem lacks and the reason to use a graph. It runs in the
+worker after a memory is stored, so capture never waits on it.
+
+- **Entity resolution.** Deterministic first: files by normalized
+  repo-relative path, symbols by `path#name`, dependencies by package name.
+  What remains is matched to existing entities by name and embedding
+  similarity: merge above a high threshold, ask the LLM in a middle band,
+  create new below. Merges are `ALIAS_OF` edges so they can be undone. File
+  renames come from git.
+- **Reinforce or supersede.** For each new Knowledge item, gather candidates:
+  active knowledge sharing a file or entity, plus nearest active neighbours by
+  embedding in the same project. One LLM call classifies each pair as same
+  (reinforce the old one, drop the new), supersedes, refines, contradicts or
+  unrelated.
+- **Evidence.** Within a session, earlier memories sharing files or entities
+  with a decision become `SUPPORTED_BY`; later events touching its scope become
+  `IMPLEMENTS`. These start at low confidence.
+- **Retraction.** The agent or user can mark knowledge wrong through an MCP
+  tool; it stays in the graph as `retracted` with the reason.
+
+Cost stays bounded because only Knowledge items trigger the LLM comparison.
+
+## 6. Recall
+
+One retrieval pipeline serves every surface:
+
+1. **Seed**: vector and lexical search in the worker's indexes, filtered by
+   project, fused by reciprocal rank. This returns memory ids.
+2. **Expand**: in RelateDB, follow edges one or two hops from those ids. From a file or entity to the
+   knowledge that applies to it; from any knowledge item to the active head of
+   its chain; from knowledge to its evidence.
+3. **Rank**: fused score, recency for events, status and `seen_count` for
+   knowledge, graph distance from the seeds. Superseded items are demoted and
+   labelled, never silently dropped.
+4. **Explain**: each result carries the path that brought it in, for example
+   "decision #812 applies to `src/auth/session.ts`, supersedes #540, supported
+   by #798".
+
+Surfaces:
+
+- **Session start**: active knowledge for the project (decisions, conventions,
+  gotchas), the last few session summaries, and recent events, within a fixed
+  size budget.
+- **File context** (`PreToolUse` on read and edit): the active knowledge that
+  applies to that file. This is where the graph should pay off most. It is a
+  synchronous hook, so it has a tight latency budget and uses no LLM.
+- **MCP tools**:
+  - `search`: compact index of matches with ids and one-line reasons.
+  - `get`: full detail for chosen ids.
+  - `timeline`: what happened around a memory or a point in time.
+  - `decisions`: current knowledge for a file, entity or query.
+  - `why`: the evidence and motivating prompt behind an item.
+  - `history`: the supersession chain of an item.
+  - `remember` and `retract`: explicit writes from the agent or user.
+
+## 7. Architecture
+
+One package, organised so that dependencies point inward:
+
+```
+src/
+  core/        domain types and interfaces, no I/O
+  store/       RelateDB adapter: schema, Cypher, schema version
+  search/      SearchIndex: in-worker vector matrix and BM25; RelateDB-native variant
+  embed/       local embedder (transformers.js, all-MiniLM-L6-v2, 384 dims)
+  extract/     LLM extraction and link classification (Claude Agent SDK)
+  pipeline/    capture, evolution and recall, written against core interfaces
+  worker/      local HTTP daemon: owns the store, runs the pipelines
+  mcp/         stdio MCP server, a client of the worker
+  hosts/
+    claude-code/   plugin manifest, hooks.json, hook handlers, skills
+eval/          benchmarks and retrieval evaluation
+```
+
+Interfaces in `core`: `MemoryStore`, `SearchIndex`, `Embedder`, `Extractor`, `Retriever`,
+`HostAdapter`. Each has one implementation to start.
+
+What keeps it open to other hosts: the pipelines know only a `host` string and
+normalized events. A host adapter translates that host's hook payloads into
+those events and formats the output. Adding Cursor or Codex later is a new
+folder under `hosts/`, with no change to storage or pipelines.
+
+Runtime rules:
+
+- The worker is the single owner of the store; the writer lock doubles as the
+  singleton guard.
+- All writes go through one in-process queue, so our own pipelines cannot
+  conflict.
+- The event buffer is in memory. If the worker dies mid-session, unprocessed
+  tool events are lost; stored memories are not.
+
+## 8. Phases
+
+| Phase | Deliverable | Done when |
+|---|---|---|
+| **0. Spike** (done) | Benchmarks at 10k and 50k synthetic memories, in `eval/spike/` | Go for the graph; search indexes move into the worker. |
+| **1. Store** (done) | `core` types, RelateDB adapter, full schema from section 3, tests on `:memory:` | Every node and edge type can be written and queried; schema bootstrap is idempotent. |
+| **2. Capture** (done) | Worker, Claude Code hooks, extraction, session summaries. Embedding moved to Phase 3 with the search indexes | A real session produces Event and Knowledge memories linked to prompts, files and entities. Verified with a headless Claude Code run. |
+| **3. Recall** (done) | `SearchIndex`, retrieval pipeline, session-start injection, file context hook, MCP tools | The next session receives relevant memory, and `search`/`get`/`timeline` work end to end. Verified with a headless Claude Code run. Measured: file-context hook 150 to 180 ms per call, worker about 250 MB with the embedding model loaded. Session notes are injected at session start but are not yet searchable. |
+| **4. Evolution** (done) | Reinforce/supersede/refine/contradict by LLM verdict with confidence thresholds, heuristic evidence links, unique-name symbol resolution, file renames from git, `remember` with explicit replacement | Changing a decision in a later session makes the new one current and labels the old one. Verified with a headless Claude Code run. Not built: fuzzy entity merging by name and embedding with `ALIAS_OF`; link precision is unmeasured until Phase 5. |
+| **5. Evaluate and ship** (built, not released) | Evaluation harness (performance, retrieval, extraction, relation verdicts), JSONL export/import and CLI, bundled plugin, README | Done: evaluations run and recorded; supersede threshold raised to 0.9 after the relation eval; built plugin verified in a real session on macOS. Not done: evaluation on real long sessions and on fresh relation cases, Linux and Windows, marketplace install from GitHub (verified only from a local folder; the plugin installs its native packages itself on first run, as claude-mem does), a LICENSE file, fuzzy entity merging. |
+
+The schema is graph-native from Phase 1, so Phase 4 adds behaviour, not a
+migration.
+
+## 9. Evaluation
+
+- **Relevance**: on recorded sessions, does session-start and file context
+  contain what an LLM judge says the agent needed?
+- **Currency**: for cases where a decision changed, is the current one ranked
+  first, and how often is a superseded one returned without a label?
+- **Link quality**: precision of `SUPERSEDES` and entity merges on a
+  hand-labelled sample. This is a release gate, because wrong links are worse
+  than none.
+- **Performance**: p50/p95 for search, session-start injection and the file
+  context hook; worker memory; cold start.
+
+## 10. Risks
+
+| Risk | Mitigation |
+|---|---|
+| RelateDB's vector storage and full-text search do not scale yet (measured) | Search indexes are derived data in the worker, behind `SearchIndex`. Report the findings to the RelateDB team and re-measure on new releases. |
+| Worker memory (graph, vector matrix, lexical index and embedding model all in RAM) | Text costs 1 to 2 KB per memory in the graph and 1.5 KB per vector outside it; cap text sizes; measure again in Phase 3. |
+| Cold start delays session start (open, plus rebuilding the lexical index) | Periodic checkpoints; keep the worker alive between sessions; measure in Phase 3. |
+| RelateDB is new and its Node client is thin | Pin the version, keep it behind `MemoryStore`, JSONL export as the way out. |
+| Wrong supersessions or merges mislead the agent | Confidence and source on inferred edges, everything reversible, link precision gates release. |
+| LLM cost of extraction and linking | Batch tool events per extraction call; only Knowledge triggers comparison; use a small model. |
+
+## 11. Open choices
+
+1. **LLM access for extraction.** The worker calls the model through the Claude
+   Agent SDK, which on a developer machine uses the existing Claude Code login.
+   Anthropic's SDK docs say third-party products may not offer claude.ai login
+   or rate limits without approval, so a distributed plugin should expect an
+   `ANTHROPIC_API_KEY` (which the SDK also accepts). `Extractor` is an
+   interface, so a direct Messages API adapter can be added.
+2. **Extraction model.** Default is `claude-haiku-5-5`, overridable with
+   `RELATE_MEMORY_MODEL`. The first real session on `claude-opus-5-5` cost
+   about $0.14 in reported usage for one extraction and one summary; Haiku is
+   roughly 40 times cheaper per token. Whether its extractions hold up across
+   real sessions is for the Phase 5 evaluation.
+3. **Name.** Plugin names may not start with `claude-`, so the plugin is
+   `relate-memory` and its data lives in `~/.relate-memory/` for now.
+4. Worker runs on Node 22+. Bun also works in the spike.
+5. Local embeddings by default, swappable (Phase 3).

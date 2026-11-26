@@ -1,0 +1,23 @@
+{
+  "model": "claude-haiku-5-5",
+  "cases": 30,
+  "accuracy": "29/30",
+  "same": {
+    "precision": "5/5",
+    "recall": "5/6"
+  },
+  "supersedes": {
+    "precision": "7/7",
+    "recall": "7/7"
+  },
+  "refines": {
+    "precision": "5/6",
+    "recall": "5/5"
+  },
+  "contradicts": {
+    "precision": "4/4",
+    "recall": "4/4"
+  },
+  "wrongly_dropped_as_repeat": 0,
+  "wrongly_retired": 0
+}

@@ -1,0 +1,226 @@
+{
+  "model": "claude-haiku-5-5",
+  "cases": 30,
+  "errors": 0,
+  "accuracy_after_thresholds": "27/30",
+  "same_precision": "5/5",
+  "supersedes_precision": "7/9",
+  "confusion_truth_then_applied": {
+    "same": {
+      "same": 5,
+      "supersedes": 0,
+      "refines": 1,
+      "contradicts": 0,
+      "unrelated": 0
+    },
+    "supersedes": {
+      "same": 0,
+      "supersedes": 7,
+      "refines": 0,
+      "contradicts": 0,
+      "unrelated": 0
+    },
+    "refines": {
+      "same": 0,
+      "supersedes": 0,
+      "refines": 5,
+      "contradicts": 0,
+      "unrelated": 0
+    },
+    "contradicts": {
+      "same": 0,
+      "supersedes": 2,
+      "refines": 0,
+      "contradicts": 2,
+      "unrelated": 0
+    },
+    "unrelated": {
+      "same": 0,
+      "supersedes": 0,
+      "refines": 0,
+      "contradicts": 0,
+      "unrelated": 8
+    }
+  },
+  "verdicts": [
+    {
+      "truth": "same",
+      "raw": "same",
+      "confidence": 0.93
+    },
+    {
+      "truth": "same",
+      "raw": "same",
+      "confidence": 0.85
+    },
+    {
+      "truth": "same",
+      "raw": "refines",
+      "confidence": 0.6
+    },
+    {
+      "truth": "same",
+      "raw": "same",
+      "confidence": 0.95
+    },
+    {
+      "truth": "same",
+      "raw": "same",
+      "confidence": 0.92
+    },
+    {
+      "truth": "same",
+      "raw": "same",
+      "confidence": 0.95
+    },
+    {
+      "truth": "supersedes",
+      "raw": "supersedes",
+      "confidence": 0.95
+    },
+    {
+      "truth": "supersedes",
+      "raw": "supersedes",
+      "confidence": 0.95
+    },
+    {
+      "truth": "supersedes",
+      "raw": "supersedes",
+      "confidence": 0.95
+    },
+    {
+      "truth": "supersedes",
+      "raw": "supersedes",
+      "confidence": 0.95
+    },
+    {
+      "truth": "supersedes",
+      "raw": "supersedes",
+      "confidence": 0.93
+    },
+    {
+      "truth": "supersedes",
+      "raw": "supersedes",
+      "confidence": 0.95
+    },
+    {
+      "truth": "supersedes",
+      "raw": "supersedes",
+      "confidence": 0.95
+    },
+    {
+      "truth": "refines",
+      "raw": "refines",
+      "confidence": 0.85
+    },
+    {
+      "truth": "refines",
+      "raw": "refines",
+      "confidence": 0.85
+    },
+    {
+      "truth": "refines",
+      "raw": "refines",
+      "confidence": 0.85
+    },
+    {
+      "truth": "refines",
+      "raw": "refines",
+      "confidence": 0.75
+    },
+    {
+      "truth": "refines",
+      "raw": "refines",
+      "confidence": 0.85
+    },
+    {
+      "truth": "contradicts",
+      "raw": "supersedes",
+      "confidence": 0.7
+    },
+    {
+      "truth": "contradicts",
+      "raw": "contradicts",
+      "confidence": 0.85
+    },
+    {
+      "truth": "contradicts",
+      "raw": "contradicts",
+      "confidence": 0.8
+    },
+    {
+      "truth": "contradicts",
+      "raw": "supersedes",
+      "confidence": 0.85
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.9
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.95
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.75
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.97
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.85
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.65
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.9
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.85
+    }
+  ],
+  "mistakes": [
+    {
+      "truth": "same",
+      "raw": "refines",
+      "confidence": 0.6,
+      "applied": "refines",
+      "existing": "The cartTotal cache key must include priceVersion or totals go stale after a price change.",
+      "incoming": "cartTotal's cache has to be keyed by priceVersion as well as cart id, otherwise stale totals are served when prices change.",
+      "reason": "Both say the cartTotal cache must include priceVersion to avoid stale totals, and the new item adds that the key also includes the cart id and applies to src/cart/total.ts, which the existing item does not state."
+    },
+    {
+      "truth": "contradicts",
+      "raw": "supersedes",
+      "confidence": 0.7,
+      "applied": "supersedes",
+      "existing": "Tax is rounded half up per line item.",
+      "incoming": "Tax is rounded on the order total, not per line item.",
+      "reason": "Both state how tax rounding works and cannot both hold, and the new fact is dated 2026-11-26, months after item 118 (2026-06-01), so it reads as the later rule that replaces per-line rounding with order-total rounding."
+    },
+    {
+      "truth": "contradicts",
+      "raw": "supersedes",
+      "confidence": 0.85,
+      "applied": "supersedes",
+      "existing": "Transactional email is retried at most three times.",
+      "incoming": "Failed transactional emails are retried indefinitely until they succeed.",
+      "reason": "Both state the retry policy for failed transactional email and cannot both hold (at most three retries versus indefinite retries), and the new fact is dated later, so keeping item 121 would mislead."
+    }
+  ]
+}

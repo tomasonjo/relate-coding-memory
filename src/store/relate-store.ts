@@ -1,0 +1,801 @@
+import relate from "@relate/relate";
+import type { Connection, Database, NodeValue, ParamValue } from "@relate/relate";
+import { entityKey, fileKey } from "../core/keys.ts";
+import { MemoryStoreError } from "../core/store.ts";
+import type { MemoryStore, StoreStats } from "../core/store.ts";
+import { EVENT_KINDS, KNOWLEDGE_KINDS } from "../core/types.ts";
+import type {
+  Entity,
+  EntityKind,
+  EntityRef,
+  EventMemory,
+  Evidence,
+  EvidenceType,
+  FileTouch,
+  HistoryEntry,
+  KnowledgeMemory,
+  LinkMeta,
+  Memory,
+  NewMemory,
+  Project,
+  Prompt,
+  Provenance,
+  RelatedKnowledge,
+  ScopedKnowledge,
+  Session,
+  Summary,
+} from "../core/types.ts";
+
+export const SCHEMA_VERSION = 1;
+
+const SCHEMA: readonly string[] = [
+  "CREATE CONSTRAINT meta_key IF NOT EXISTS FOR (x:Meta) REQUIRE x.key IS UNIQUE",
+  "CREATE CONSTRAINT project_key IF NOT EXISTS FOR (p:Project) REQUIRE p.key IS UNIQUE",
+  "CREATE CONSTRAINT session_id IF NOT EXISTS FOR (s:Session) REQUIRE s.id IS UNIQUE",
+  "CREATE CONSTRAINT prompt_key IF NOT EXISTS FOR (p:Prompt) REQUIRE p.key IS UNIQUE",
+  "CREATE CONSTRAINT summary_session IF NOT EXISTS FOR (x:Summary) REQUIRE x.session_id IS UNIQUE",
+  "CREATE CONSTRAINT memory_id IF NOT EXISTS FOR (m:Memory) REQUIRE m.id IS UNIQUE",
+  "CREATE CONSTRAINT file_key IF NOT EXISTS FOR (f:File) REQUIRE f.key IS UNIQUE",
+  "CREATE CONSTRAINT entity_key IF NOT EXISTS FOR (e:Entity) REQUIRE e.key IS UNIQUE",
+  "CREATE INDEX memory_project IF NOT EXISTS FOR (m:Memory) ON (m.project)",
+  "CREATE INDEX memory_created IF NOT EXISTS FOR (m:Memory) ON (m.created_at)",
+  "CREATE INDEX entity_project IF NOT EXISTS FOR (e:Entity) ON (e.project)",
+];
+
+// Relationship types cannot be parameters, so only these literals are ever interpolated.
+const EVIDENCE_TYPES: readonly EvidenceType[] = ["SUPPORTED_BY", "CONTRADICTS", "IMPLEMENTS", "REFINES"];
+// How many renames back a file's knowledge is followed.
+const MAX_RENAMES = 5;
+// Upper bound on supersession chain length that traversals follow.
+const MAX_CHAIN = 50;
+const EXPORT_FORMAT = "relate-memory-export";
+const EXPORT_PAGE = 2000;
+// Labels and relationship types from an import file are interpolated into Cypher, so they must be plain identifiers.
+const IDENTIFIER = /^[A-Za-z][A-Za-z0-9_]*$/;
+
+type Params = { [name: string]: ParamValue };
+type Row = Record<string, unknown>;
+
+export interface RelateStoreOptions {
+  /** Clock, injectable for tests. */
+  now?: () => number;
+}
+
+/**
+ * MemoryStore on RelateDB.
+ *
+ * RelateDB allows one writer process per store and the Node client is
+ * synchronous, so every method here runs to completion without interleaving.
+ * Traversals are always anchored on an already-bound node: the spike measured
+ * the same hop at 0.4 ms anchored and 463 ms unanchored.
+ */
+export class RelateMemoryStore implements MemoryStore {
+  private readonly db: Database;
+  private readonly conn: Connection;
+  private readonly now: () => number;
+
+  private constructor(db: Database, now: () => number) {
+    this.db = db;
+    this.conn = db.connect();
+    this.now = now;
+  }
+
+  /** Opens (and if needed creates) a store. `path` is a directory or ":memory:". */
+  static open(path: string, options: RelateStoreOptions = {}): RelateMemoryStore {
+    let db: Database;
+    try {
+      db = relate.Database.open(path);
+    } catch (err) {
+      // The client reports a held writer lock as an opaque internal error.
+      throw new MemoryStoreError(
+        "locked",
+        `Could not open the memory store at ${path}. Another process may already have it open for writing. (${(err as Error).message})`,
+      );
+    }
+    const store = new RelateMemoryStore(db, options.now ?? Date.now);
+    store.bootstrap();
+    return store;
+  }
+
+  private bootstrap(): void {
+    for (const statement of SCHEMA) this.conn.query(statement);
+    this.run("MERGE (x:Meta {key: 'schema_version'}) ON CREATE SET x.value = $v", { v: SCHEMA_VERSION });
+    this.run("MERGE (x:Meta {key: 'memory_seq'}) ON CREATE SET x.value = 0");
+    const found = this.schemaVersion();
+    if (found > SCHEMA_VERSION) {
+      throw new MemoryStoreError("invalid", `Store schema version ${found} is newer than this build supports (${SCHEMA_VERSION}).`);
+    }
+  }
+
+  // --- helpers ---
+
+  private run(cypher: string, params: Params = {}): Row[] {
+    return this.conn.query(cypher, params).rows;
+  }
+
+  private tx<T>(fn: () => T): T {
+    this.conn.begin();
+    try {
+      const result = fn();
+      this.conn.commit();
+      return result;
+    } catch (err) {
+      try {
+        this.conn.rollback();
+      } catch {
+        // The original error is the one worth reporting.
+      }
+      throw err;
+    }
+  }
+
+  private requireKnowledge(id: number): KnowledgeMemory {
+    const [memory] = this.getMemories([id]);
+    if (!memory) throw new MemoryStoreError("not_found", `Memory ${id} does not exist.`);
+    if (memory.type !== "knowledge") throw new MemoryStoreError("invalid", `Memory ${id} is an event, not knowledge.`);
+    return memory;
+  }
+
+  // --- episodes ---
+
+  upsertProject(project: Project): void {
+    this.run("MERGE (p:Project {key: $key}) SET p.name = $name, p.root = $root", {
+      key: project.key,
+      name: project.name,
+      root: project.root ?? null,
+    });
+  }
+
+  startSession(session: Session): void {
+    this.tx(() => {
+      this.run("MERGE (p:Project {key: $key}) ON CREATE SET p.name = $key", { key: session.project });
+      // Idempotent: a host may report the same session start more than once (resume, compact).
+      this.run(
+        `MERGE (s:Session {id: $id})
+         ON CREATE SET s.project = $project, s.host = $host, s.started_at = $startedAt
+         WITH s MATCH (p:Project {key: $project}) MERGE (s)-[:IN_PROJECT]->(p)`,
+        { id: session.id, project: session.project, host: session.host, startedAt: session.startedAt },
+      );
+    });
+  }
+
+  endSession(id: string, endedAt: number): void {
+    const rows = this.run("MATCH (s:Session {id: $id}) SET s.ended_at = $endedAt RETURN s.id AS id", { id, endedAt });
+    if (rows.length === 0) throw new MemoryStoreError("not_found", `Session ${id} does not exist.`);
+  }
+
+  getSession(id: string): Session | undefined {
+    const row = this.run("MATCH (s:Session {id: $id}) RETURN s", { id })[0];
+    if (!row) return undefined;
+    const p = (row.s as NodeValue).properties;
+    return {
+      id: p.id as string,
+      project: p.project as string,
+      host: p.host as string,
+      startedAt: Number(p.started_at),
+      ...(p.ended_at !== undefined && p.ended_at !== null ? { endedAt: Number(p.ended_at) } : {}),
+    };
+  }
+
+  sessionPrompts(sessionId: string): Prompt[] {
+    return this.run("MATCH (s:Session {id: $sessionId})-[:HAS_PROMPT]->(p:Prompt) RETURN p ORDER BY p.number", { sessionId }).map((row) => {
+      const p = (row.p as NodeValue).properties;
+      return { sessionId: p.session_id as string, number: Number(p.number), text: p.text as string, createdAt: Number(p.created_at) };
+    });
+  }
+
+  addPrompt(prompt: Prompt): void {
+    const rows = this.run(
+      `MATCH (s:Session {id: $sessionId})
+       MERGE (p:Prompt {key: $key})
+       ON CREATE SET p.session_id = $sessionId, p.number = $number, p.text = $text, p.created_at = $createdAt
+       MERGE (s)-[:HAS_PROMPT]->(p)
+       RETURN p.key AS key`,
+      { ...prompt, key: promptKey(prompt.sessionId, prompt.number) },
+    );
+    if (rows.length === 0) throw new MemoryStoreError("not_found", `Session ${prompt.sessionId} does not exist.`);
+  }
+
+  saveSummary(summary: Summary): void {
+    const rows = this.run(
+      `MATCH (s:Session {id: $sessionId})
+       MERGE (x:Summary {session_id: $sessionId})
+       SET x.project = s.project, x.request = $request, x.learned = $learned,
+           x.completed = $completed, x.next_steps = $nextSteps, x.created_at = $createdAt
+       MERGE (x)-[:SUMMARIZES]->(s)
+       RETURN x.session_id AS id`,
+      { ...summary },
+    );
+    if (rows.length === 0) throw new MemoryStoreError("not_found", `Session ${summary.sessionId} does not exist.`);
+  }
+
+  latestSummaries(project: string, limit: number): Summary[] {
+    return this.run(
+      "MATCH (x:Summary) WHERE x.project = $project RETURN x ORDER BY x.created_at DESC LIMIT $limit",
+      { project, limit },
+    ).map((row) => {
+      const p = (row.x as NodeValue).properties;
+      return {
+        sessionId: p.session_id as string,
+        request: p.request as string,
+        learned: p.learned as string,
+        completed: p.completed as string,
+        nextSteps: p.next_steps as string,
+        createdAt: Number(p.created_at),
+      };
+    });
+  }
+
+  // --- memories ---
+
+  addMemory(input: NewMemory): Memory {
+    validateNewMemory(input);
+    const createdAt = input.createdAt ?? this.now();
+    const files = dedupeTouches(input.files ?? []);
+    const mentioned = input.entities ?? [];
+    const scopeFiles = input.type === "knowledge" ? [...new Set(input.appliesTo?.files ?? [])] : [];
+    const scopeEntities = input.type === "knowledge" ? (input.appliesTo?.entities ?? []) : [];
+
+    const id = this.tx(() => {
+      const id = Number(this.run("MATCH (x:Meta {key: 'memory_seq'}) SET x.value = x.value + 1 RETURN x.value AS id")[0].id);
+      const props: Params = {
+        id,
+        project: input.project,
+        kind: input.kind,
+        title: input.title,
+        narrative: input.narrative,
+        facts: input.facts ?? [],
+        created_at: createdAt,
+      };
+      if (input.sessionId !== undefined) props.session_id = input.sessionId;
+      if (input.promptNumber !== undefined) props.prompt_number = input.promptNumber;
+
+      if (input.type === "knowledge") {
+        props.statement = input.statement;
+        if (input.rationale !== undefined) props.rationale = input.rationale;
+        props.status = "active";
+        props.valid_from = createdAt;
+        props.seen_count = 1;
+        props.last_seen = createdAt;
+        this.run("CREATE (m:Memory:Knowledge) SET m = $props", { props });
+      } else {
+        this.run("CREATE (m:Memory:Event) SET m = $props", { props });
+      }
+
+      if (input.sessionId !== undefined) {
+        const linked = this.run(
+          "MATCH (m:Memory {id: $id}) MATCH (s:Session {id: $sessionId}) CREATE (m)-[:IN_SESSION]->(s) RETURN s.id AS id",
+          { id, sessionId: input.sessionId },
+        );
+        if (linked.length === 0) throw new MemoryStoreError("not_found", `Session ${input.sessionId} does not exist.`);
+        if (input.promptNumber !== undefined) {
+          // A missing prompt is tolerated: the hook that records it can race with extraction.
+          this.run("MATCH (m:Memory {id: $id}) MATCH (p:Prompt {key: $key}) CREATE (m)-[:FROM_PROMPT]->(p)", {
+            id,
+            key: promptKey(input.sessionId, input.promptNumber),
+          });
+        }
+      }
+
+      if (files.length > 0) {
+        this.run(
+          `MATCH (m:Memory {id: $id})
+           UNWIND $files AS f
+           MERGE (x:File {key: f.key}) ON CREATE SET x.project = $project, x.path = f.path
+           CREATE (m)-[:TOUCHES {mode: f.mode}]->(x)`,
+          { id, project: input.project, files: files.map((f) => ({ ...f, key: fileKey(input.project, f.path) })) },
+        );
+      }
+      this.linkEntities(id, input.project, mentioned, "MENTIONS");
+      if (scopeFiles.length > 0) {
+        this.run(
+          `MATCH (m:Memory {id: $id})
+           UNWIND $files AS f
+           MERGE (x:File {key: f.key}) ON CREATE SET x.project = $project, x.path = f.path
+           CREATE (m)-[:APPLIES_TO]->(x)`,
+          { id, project: input.project, files: scopeFiles.map((path) => ({ path, key: fileKey(input.project, path) })) },
+        );
+      }
+      this.linkEntities(id, input.project, scopeEntities, "APPLIES_TO");
+      return id;
+    });
+    return this.getMemories([id])[0];
+  }
+
+  private linkEntities(memoryId: number, project: string, refs: EntityRef[], type: "MENTIONS" | "APPLIES_TO"): void {
+    if (refs.length === 0) return;
+    const byKey = new Map<string, { key: string; kind: string; name: string; definedIn: string | null }>();
+    for (const ref of refs) {
+      const key = entityKey(project, ref);
+      byKey.set(key, { key, kind: ref.kind, name: ref.name.trim(), definedIn: ref.definedIn ?? null });
+    }
+    const entities = [...byKey.values()];
+    this.run(
+      `MATCH (m:Memory {id: $id})
+       UNWIND $entities AS e
+       MERGE (x:Entity {key: e.key}) ON CREATE SET x.project = $project, x.kind = e.kind, x.name = e.name, x.defined_in = e.definedIn
+       MERGE (m)-[:${type}]->(x)`,
+      { id: memoryId, project, entities },
+    );
+    const defined = entities.filter((e) => e.definedIn !== null).map((e) => ({ key: e.key, path: e.definedIn, fileKey: fileKey(project, e.definedIn as string) }));
+    if (defined.length > 0) {
+      this.run(
+        `UNWIND $defined AS d
+         MATCH (x:Entity {key: d.key})
+         MERGE (f:File {key: d.fileKey}) ON CREATE SET f.project = $project, f.path = d.path
+         MERGE (x)-[:DEFINED_IN]->(f)`,
+        { project, defined },
+      );
+    }
+  }
+
+  getMemories(ids: number[]): Memory[] {
+    if (ids.length === 0) return [];
+    const byId = new Map<number, Memory>();
+    for (const row of this.run("MATCH (m:Memory) WHERE m.id IN $ids RETURN m", { ids })) {
+      const memory = toMemory(row.m as NodeValue);
+      byId.set(memory.id, memory);
+    }
+    return ids.map((id) => byId.get(id)).filter((m): m is Memory => m !== undefined);
+  }
+
+  sessionMemories(sessionId: string): Memory[] {
+    return this.run("MATCH (s:Session {id: $sessionId})<-[:IN_SESSION]-(m:Memory) RETURN m ORDER BY m.id", { sessionId }).map((row) =>
+      toMemory(row.m as NodeValue),
+    );
+  }
+
+  recentMemories(project: string, limit: number): Memory[] {
+    return this.run(
+      "MATCH (m:Memory) WHERE m.project = $project RETURN m ORDER BY m.created_at DESC, m.id DESC LIMIT $limit",
+      { project, limit },
+    ).map((row) => toMemory(row.m as NodeValue));
+  }
+
+  listMemories(afterId: number, limit: number): Memory[] {
+    return this.run("MATCH (m:Memory) WHERE m.id > $afterId RETURN m ORDER BY m.id LIMIT $limit", { afterId, limit }).map((row) =>
+      toMemory(row.m as NodeValue),
+    );
+  }
+
+  timeline(anchorId: number, before: number, after: number): Memory[] {
+    const [anchor] = this.getMemories([anchorId]);
+    if (!anchor) throw new MemoryStoreError("not_found", `Memory ${anchorId} does not exist.`);
+    const params = { project: anchor.project, id: anchorId };
+    const earlier = this.run(
+      "MATCH (m:Memory) WHERE m.project = $project AND m.id < $id RETURN m ORDER BY m.id DESC LIMIT $n",
+      { ...params, n: before },
+    ).map((row) => toMemory(row.m as NodeValue));
+    const later = this.run(
+      "MATCH (m:Memory) WHERE m.project = $project AND m.id > $id RETURN m ORDER BY m.id ASC LIMIT $n",
+      { ...params, n: after },
+    ).map((row) => toMemory(row.m as NodeValue));
+    return [...earlier.reverse(), anchor, ...later];
+  }
+
+  // --- knowledge ---
+
+  activeKnowledge(project: string, limit: number): KnowledgeMemory[] {
+    return this.run(
+      `MATCH (k:Knowledge) WHERE k.project = $project AND k.status = 'active'
+       RETURN k ORDER BY k.last_seen DESC, k.id DESC LIMIT $limit`,
+      { project, limit },
+    ).map((row) => toMemory(row.k as NodeValue) as KnowledgeMemory);
+  }
+
+  knowledgeForFile(project: string, path: string): ScopedKnowledge[] {
+    const key = fileKey(project, path);
+    const direct = this.run(
+      "MATCH (f:File {key: $key})<-[:APPLIES_TO]-(k:Knowledge) WHERE k.status = 'active' RETURN k, f.path AS via",
+      { key },
+    );
+    const viaEntity = this.run(
+      `MATCH (f:File {key: $key})<-[:DEFINED_IN]-(e:Entity)<-[:APPLIES_TO]-(k:Knowledge)
+       WHERE k.status = 'active' RETURN k, e.name AS via`,
+      { key },
+    );
+    // Knowledge recorded against a path this file used to have still applies.
+    const viaRename = this.run(
+      `MATCH (f:File {key: $key})<-[:RENAMED_TO*1..${MAX_RENAMES}]-(old:File)<-[:APPLIES_TO]-(k:Knowledge)
+       WHERE k.status = 'active' RETURN k, old.path AS via`,
+      { key },
+    );
+    const seen = new Set<number>();
+    const out: ScopedKnowledge[] = [];
+    for (const row of [...direct, ...viaEntity, ...viaRename]) {
+      const knowledge = toMemory(row.k as NodeValue) as KnowledgeMemory;
+      if (seen.has(knowledge.id)) continue;
+      seen.add(knowledge.id);
+      out.push({ knowledge, via: row.via as string });
+    }
+    return out.sort((a, b) => b.knowledge.lastSeen - a.knowledge.lastSeen || b.knowledge.id - a.knowledge.id);
+  }
+
+  knowledgeInScope(project: string, scope: { files?: string[]; entities?: EntityRef[] }): KnowledgeMemory[] {
+    const byId = new Map<number, KnowledgeMemory>();
+    for (const path of scope.files ?? []) {
+      for (const item of this.knowledgeForFile(project, path)) byId.set(item.knowledge.id, item.knowledge);
+    }
+    const keys = (scope.entities ?? []).map((ref) => entityKey(project, ref));
+    if (keys.length > 0) {
+      for (const row of this.run(
+        "MATCH (e:Entity) WHERE e.key IN $keys MATCH (e)<-[:APPLIES_TO]-(k:Knowledge) WHERE k.status = 'active' RETURN k",
+        { keys },
+      )) {
+        const knowledge = toMemory(row.k as NodeValue) as KnowledgeMemory;
+        byId.set(knowledge.id, knowledge);
+      }
+    }
+    return [...byId.values()].sort((a, b) => b.lastSeen - a.lastSeen || b.id - a.id);
+  }
+
+  relatedKnowledge(seedIds: number[], limit: number): RelatedKnowledge[] {
+    if (seedIds.length === 0) return [];
+    // Anchored on the seeds (an id-index lookup), then out to what they touch and back in along APPLIES_TO.
+    return this.run(
+      `MATCH (m:Memory) WHERE m.id IN $ids
+       MATCH (m)-[:TOUCHES|APPLIES_TO|MENTIONS]->(x)<-[:APPLIES_TO]-(k:Knowledge)
+       WHERE k.id <> m.id AND k.status = 'active'
+       RETURN DISTINCT m.id AS seed, k, coalesce(x.path, x.name) AS via
+       LIMIT $limit`,
+      { ids: seedIds, limit },
+    ).map((row) => ({ seedId: Number(row.seed), knowledge: toMemory(row.k as NodeValue) as KnowledgeMemory, via: row.via as string }));
+  }
+
+  currentVersion(id: number): KnowledgeMemory | undefined {
+    const start = this.requireKnowledge(id);
+    // supersede() only accepts an active target, so each item has at most one successor and the head is unique.
+    const rows = this.run(
+      `MATCH (k:Knowledge {id: $id})<-[:SUPERSEDES*1..${MAX_CHAIN}]-(h:Knowledge)
+       WHERE h.status <> 'superseded' RETURN h`,
+      { id },
+    );
+    const head = rows.length > 0 ? (toMemory(rows[0].h as NodeValue) as KnowledgeMemory) : start;
+    return head.status === "active" ? head : undefined;
+  }
+
+  history(id: number): HistoryEntry[] {
+    this.requireKnowledge(id);
+    const older = this.run(`MATCH (k:Knowledge {id: $id})-[:SUPERSEDES*1..${MAX_CHAIN}]->(x:Knowledge) RETURN x.id AS id`, { id });
+    const newer = this.run(`MATCH (k:Knowledge {id: $id})<-[:SUPERSEDES*1..${MAX_CHAIN}]-(x:Knowledge) RETURN x.id AS id`, { id });
+    const ids = [...new Set([id, ...older.map((r) => Number(r.id)), ...newer.map((r) => Number(r.id))])];
+    const reasons = new Map<number, string>();
+    for (const row of this.run(
+      "MATCH (x:Knowledge) WHERE x.id IN $ids MATCH (x)<-[r:SUPERSEDES]-(:Knowledge) RETURN x.id AS id, r.reason AS reason",
+      { ids },
+    )) {
+      if (typeof row.reason === "string") reasons.set(Number(row.id), row.reason);
+    }
+    return (this.getMemories(ids) as KnowledgeMemory[])
+      .sort((a, b) => a.validFrom - b.validFrom || a.id - b.id)
+      .map((knowledge) => {
+        const entry: HistoryEntry = { knowledge };
+        const reason = reasons.get(knowledge.id);
+        if (reason !== undefined) entry.supersededBecause = reason;
+        return entry;
+      });
+  }
+
+  why(id: number): Provenance | undefined {
+    const [memory] = this.getMemories([id]);
+    if (!memory) return undefined;
+    const provenance: Provenance = { memory, evidence: [], files: [], appliesTo: [], entities: [] };
+
+    const prompt = this.run("MATCH (m:Memory {id: $id})-[:FROM_PROMPT]->(p:Prompt) RETURN p", { id })[0];
+    if (prompt) {
+      const p = (prompt.p as NodeValue).properties;
+      provenance.prompt = { sessionId: p.session_id as string, number: Number(p.number), text: p.text as string, createdAt: Number(p.created_at) };
+    }
+    const evidenceRows = [
+      ...this.run("MATCH (m:Memory {id: $id})-[r:SUPPORTED_BY]->(x:Memory) RETURN 'SUPPORTED_BY' AS type, x, r", { id }),
+      ...this.run("MATCH (m:Memory {id: $id})<-[r:CONTRADICTS]-(x:Memory) RETURN 'CONTRADICTS' AS type, x, r", { id }),
+      ...this.run("MATCH (m:Memory {id: $id})<-[r:IMPLEMENTS]-(x:Memory) RETURN 'IMPLEMENTS' AS type, x, r", { id }),
+      ...this.run("MATCH (m:Memory {id: $id})-[r:REFINES]->(x:Memory) RETURN 'REFINES' AS type, x, r", { id }),
+    ];
+    provenance.evidence = evidenceRows.map((row): Evidence => {
+      const rel = (row.r as { properties: Record<string, unknown> }).properties;
+      return {
+        type: row.type as EvidenceType,
+        memory: toMemory(row.x as NodeValue),
+        confidence: Number(rel.confidence),
+        source: rel.source as Evidence["source"],
+      };
+    });
+    provenance.files = this.run("MATCH (m:Memory {id: $id})-[r:TOUCHES]->(f:File) RETURN f.path AS path, r.mode AS mode ORDER BY path", { id }).map(
+      (row) => ({ path: row.path as string, mode: row.mode as FileTouch["mode"] }),
+    );
+    provenance.appliesTo = this.run(
+      "MATCH (m:Memory {id: $id})-[:APPLIES_TO]->(x) RETURN coalesce(x.path, x.name) AS target ORDER BY target",
+      { id },
+    ).map((row) => row.target as string);
+    provenance.entities = this.run("MATCH (m:Memory {id: $id})-[:MENTIONS]->(e:Entity) RETURN e ORDER BY e.key", { id }).map((row) =>
+      toEntity(row.e as NodeValue),
+    );
+    return provenance;
+  }
+
+  // --- knowledge evolution ---
+
+  supersede(newerId: number, olderId: number, meta: LinkMeta): void {
+    if (newerId === olderId) throw new MemoryStoreError("invalid", "Knowledge cannot supersede itself.");
+    const newer = this.requireKnowledge(newerId);
+    const older = this.requireKnowledge(olderId);
+    if (newer.project !== older.project) throw new MemoryStoreError("invalid", "Supersession must stay within one project.");
+    if (newer.status !== "active") throw new MemoryStoreError("invalid", `Memory ${newerId} is ${newer.status} and cannot supersede anything.`);
+    // Requiring an active target keeps chains free of forks and cycles.
+    if (older.status !== "active") throw new MemoryStoreError("invalid", `Memory ${olderId} is already ${older.status}.`);
+    const at = this.now();
+    this.run(
+      `MATCH (a:Knowledge {id: $newerId}) MATCH (b:Knowledge {id: $olderId})
+       CREATE (a)-[:SUPERSEDES {confidence: $confidence, source: $source, reason: $reason, created_at: $at}]->(b)
+       SET b.status = 'superseded', b.valid_to = $at`,
+      { newerId, olderId, confidence: meta.confidence, source: meta.source, reason: meta.reason ?? null, at },
+    );
+  }
+
+  reinforce(id: number, at: number): KnowledgeMemory {
+    this.requireKnowledge(id);
+    this.run("MATCH (k:Knowledge {id: $id}) SET k.seen_count = k.seen_count + 1, k.last_seen = $at", { id, at });
+    return this.getMemories([id])[0] as KnowledgeMemory;
+  }
+
+  retract(id: number, reason: string, at: number): void {
+    const knowledge = this.requireKnowledge(id);
+    if (knowledge.status !== "active") throw new MemoryStoreError("invalid", `Memory ${id} is already ${knowledge.status}.`);
+    this.run("MATCH (k:Knowledge {id: $id}) SET k.status = 'retracted', k.valid_to = $at, k.retracted_reason = $reason", { id, at, reason });
+  }
+
+  linkEvidence(fromId: number, type: EvidenceType, toId: number, meta: LinkMeta): void {
+    if (!EVIDENCE_TYPES.includes(type)) throw new MemoryStoreError("invalid", `Unknown evidence type ${String(type)}.`);
+    if (fromId === toId) throw new MemoryStoreError("invalid", "A memory cannot be evidence for itself.");
+    const [from, to] = [this.getMemories([fromId])[0], this.getMemories([toId])[0]];
+    if (!from) throw new MemoryStoreError("not_found", `Memory ${fromId} does not exist.`);
+    if (!to) throw new MemoryStoreError("not_found", `Memory ${toId} does not exist.`);
+    // Direction: knowledge -SUPPORTED_BY-> memory, memory -CONTRADICTS-> knowledge, event -IMPLEMENTS-> knowledge.
+    if (type === "SUPPORTED_BY" && from.type !== "knowledge") throw new MemoryStoreError("invalid", "SUPPORTED_BY must start at knowledge.");
+    if (type === "CONTRADICTS" && to.type !== "knowledge") throw new MemoryStoreError("invalid", "CONTRADICTS must point at knowledge.");
+    if (type === "REFINES" && (from.type !== "knowledge" || to.type !== "knowledge")) {
+      throw new MemoryStoreError("invalid", "REFINES must go from knowledge to knowledge.");
+    }
+    if (type === "IMPLEMENTS" && (from.type !== "event" || to.type !== "knowledge")) {
+      throw new MemoryStoreError("invalid", "IMPLEMENTS must go from an event to knowledge.");
+    }
+    this.run(
+      `MATCH (a:Memory {id: $fromId}) MATCH (b:Memory {id: $toId})
+       MERGE (a)-[r:${type}]->(b)
+       SET r.confidence = $confidence, r.source = $source, r.reason = $reason, r.created_at = $at`,
+      { fromId, toId, confidence: meta.confidence, source: meta.source, reason: meta.reason ?? null, at: this.now() },
+    );
+  }
+
+  addScope(id: number, scope: { files?: string[]; entities?: EntityRef[] }): void {
+    const knowledge = this.requireKnowledge(id);
+    const files = [...new Set(scope.files ?? [])];
+    this.tx(() => {
+      if (files.length > 0) {
+        this.run(
+          `MATCH (m:Memory {id: $id})
+           UNWIND $files AS f
+           MERGE (x:File {key: f.key}) ON CREATE SET x.project = $project, x.path = f.path
+           MERGE (m)-[:APPLIES_TO]->(x)`,
+          { id, project: knowledge.project, files: files.map((path) => ({ path, key: fileKey(knowledge.project, path) })) },
+        );
+      }
+      this.linkEntities(id, knowledge.project, scope.entities ?? [], "APPLIES_TO");
+    });
+  }
+
+  // --- entities ---
+
+  entitiesIn(project: string): Entity[] {
+    return this.run("MATCH (e:Entity) WHERE e.project = $project RETURN e ORDER BY e.key", { project }).map((row) => toEntity(row.e as NodeValue));
+  }
+
+  findEntities(project: string, kind: EntityKind, name: string): Entity[] {
+    return this.run("MATCH (e:Entity) WHERE e.project = $project AND e.kind = $kind AND e.name = $name RETURN e ORDER BY e.key", { project, kind, name }).map(
+      (row) => toEntity(row.e as NodeValue),
+    );
+  }
+
+  // --- files ---
+
+  recordRename(project: string, from: string, to: string): void {
+    if (from === to) throw new MemoryStoreError("invalid", "A file cannot be renamed to itself.");
+    this.run(
+      `MERGE (a:File {key: $fromKey}) ON CREATE SET a.project = $project, a.path = $from
+       MERGE (b:File {key: $toKey}) ON CREATE SET b.project = $project, b.path = $to
+       MERGE (a)-[:RENAMED_TO]->(b)`,
+      { project, from, to, fromKey: fileKey(project, from), toKey: fileKey(project, to) },
+    );
+  }
+
+  // --- housekeeping ---
+
+  exportGraph(write: (line: string) => void): { nodes: number; relationships: number } {
+    write(JSON.stringify({ t: "header", format: EXPORT_FORMAT, version: 1, schema: this.schemaVersion(), exported_at: this.now() }));
+    let nodes = 0;
+    for (let skip = 0; ; skip += EXPORT_PAGE) {
+      const rows = this.run("MATCH (n) RETURN n ORDER BY id(n) SKIP $skip LIMIT $limit", { skip, limit: EXPORT_PAGE });
+      for (const row of rows) {
+        const n = row.n as NodeValue;
+        write(JSON.stringify({ t: "node", id: n.elementId, labels: n.labels, props: n.properties }));
+      }
+      nodes += rows.length;
+      if (rows.length < EXPORT_PAGE) break;
+    }
+    let relationships = 0;
+    for (let skip = 0; ; skip += EXPORT_PAGE) {
+      const rows = this.run("MATCH ()-[r]->() RETURN r ORDER BY id(r) SKIP $skip LIMIT $limit", { skip, limit: EXPORT_PAGE });
+      for (const row of rows) {
+        const r = row.r as { type: string; startElementId: string; endElementId: string; properties: Record<string, unknown> };
+        write(JSON.stringify({ t: "rel", type: r.type, from: r.startElementId, to: r.endElementId, props: r.properties }));
+      }
+      relationships += rows.length;
+      if (rows.length < EXPORT_PAGE) break;
+    }
+    return { nodes, relationships };
+  }
+
+  importGraph(lines: Iterable<string>): { nodes: number; relationships: number } {
+    const existing = this.stats();
+    if (existing.memories > 0 || existing.sessions > 0 || existing.projects > 0) {
+      throw new MemoryStoreError("invalid", "Import needs an empty store; this one already holds memories.");
+    }
+    const nodesByLabels = new Map<string, { id: string; props: Params }[]>();
+    const relsByType = new Map<string, { from: string; to: string; props: Params }[]>();
+    const meta: { key: string; value: ParamValue }[] = [];
+    let sawHeader = false;
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const record = JSON.parse(line) as Record<string, unknown>;
+      if (record.t === "header") {
+        if (record.format !== EXPORT_FORMAT) throw new MemoryStoreError("invalid", "This file is not a relate-memory export.");
+        if (Number(record.schema) > SCHEMA_VERSION) throw new MemoryStoreError("invalid", `The export uses schema ${String(record.schema)}, newer than this build supports (${SCHEMA_VERSION}).`);
+        sawHeader = true;
+      } else if (record.t === "node") {
+        const labels = record.labels as string[];
+        if (!Array.isArray(labels) || labels.length === 0 || !labels.every((l) => IDENTIFIER.test(l))) throw new MemoryStoreError("invalid", "The export contains a node with an invalid label.");
+        const props = record.props as Params;
+        if (labels.includes("Meta")) meta.push({ key: props.key as string, value: props.value });
+        else {
+          const key = [...labels].sort().join(":");
+          if (!nodesByLabels.has(key)) nodesByLabels.set(key, []);
+          (nodesByLabels.get(key) as { id: string; props: Params }[]).push({ id: record.id as string, props });
+        }
+      } else if (record.t === "rel") {
+        const type = record.type as string;
+        if (typeof type !== "string" || !IDENTIFIER.test(type)) throw new MemoryStoreError("invalid", "The export contains a relationship with an invalid type.");
+        if (!relsByType.has(type)) relsByType.set(type, []);
+        (relsByType.get(type) as { from: string; to: string; props: Params }[]).push({ from: record.from as string, to: record.to as string, props: (record.props ?? {}) as Params });
+      }
+    }
+    if (!sawHeader) throw new MemoryStoreError("invalid", "This file is not a relate-memory export (no header line).");
+
+    const batches = <T>(items: T[]): T[][] => {
+      const out: T[][] = [];
+      for (let i = 0; i < items.length; i += EXPORT_PAGE) out.push(items.slice(i, i + EXPORT_PAGE));
+      return out;
+    };
+    // Imported nodes carry their old id under a temporary label so relationships can find their ends through an index.
+    this.conn.query("CREATE INDEX import_tmp_id IF NOT EXISTS FOR (n:ImportTmp) ON (n.import_id)");
+    let nodes = 0;
+    let relationships = 0;
+    try {
+      for (const [labels, rows] of nodesByLabels) {
+        for (const batch of batches(rows)) {
+          this.run(`UNWIND $rows AS row CREATE (n:${labels}:ImportTmp) SET n = row.props SET n.import_id = row.id`, { rows: batch });
+          nodes += batch.length;
+        }
+      }
+      for (const [type, rows] of relsByType) {
+        for (const batch of batches(rows)) {
+          const created = this.run(
+            `UNWIND $rows AS row
+             MATCH (a:ImportTmp {import_id: row.from}) MATCH (b:ImportTmp {import_id: row.to})
+             CREATE (a)-[r:${type}]->(b) SET r = row.props RETURN count(r) AS n`,
+            { rows: batch },
+          );
+          relationships += Number(created[0]?.n ?? 0);
+        }
+      }
+      // Counters and schema version come last, so ids continue from where the exported store stopped.
+      for (const entry of meta) this.run("MERGE (x:Meta {key: $key}) SET x.value = $value", entry);
+    } finally {
+      this.run("MATCH (n:ImportTmp) REMOVE n.import_id REMOVE n:ImportTmp");
+      this.conn.query("DROP INDEX import_tmp_id IF EXISTS");
+    }
+    return { nodes: nodes + meta.length, relationships };
+  }
+
+  stats(): StoreStats {
+    const count = (cypher: string) => Number(this.run(cypher)[0].n);
+    return {
+      projects: count("MATCH (n:Project) RETURN count(n) AS n"),
+      sessions: count("MATCH (n:Session) RETURN count(n) AS n"),
+      memories: count("MATCH (n:Memory) RETURN count(n) AS n"),
+      activeKnowledge: count("MATCH (n:Knowledge) WHERE n.status = 'active' RETURN count(n) AS n"),
+      supersededKnowledge: count("MATCH (n:Knowledge) WHERE n.status = 'superseded' RETURN count(n) AS n"),
+      files: count("MATCH (n:File) RETURN count(n) AS n"),
+      entities: count("MATCH (n:Entity) RETURN count(n) AS n"),
+    };
+  }
+
+  schemaVersion(): number {
+    return Number(this.run("MATCH (x:Meta {key: 'schema_version'}) RETURN x.value AS v")[0].v);
+  }
+
+  checkpoint(): void {
+    this.db.checkpoint();
+  }
+}
+
+function promptKey(sessionId: string, number: number): string {
+  return `${sessionId}#${number}`;
+}
+
+function validateNewMemory(input: NewMemory): void {
+  const fail = (message: string): never => {
+    throw new MemoryStoreError("invalid", message);
+  };
+  if (!input.project) fail("A memory needs a project.");
+  if (!input.title.trim()) fail("A memory needs a title.");
+  if (input.type === "event") {
+    if (!EVENT_KINDS.includes(input.kind)) fail(`Unknown event kind ${String(input.kind)}.`);
+  } else if (input.type === "knowledge") {
+    if (!KNOWLEDGE_KINDS.includes(input.kind)) fail(`Unknown knowledge kind ${String(input.kind)}.`);
+    if (!input.statement.trim()) fail("Knowledge needs a statement.");
+  } else {
+    fail("A memory must be an event or knowledge.");
+  }
+  if (input.promptNumber !== undefined && input.sessionId === undefined) fail("A prompt number needs a session.");
+}
+
+/** One edge per file. If a file was both read and modified, "modified" wins. */
+function dedupeTouches(files: FileTouch[]): FileTouch[] {
+  const byPath = new Map<string, FileTouch>();
+  for (const f of files) {
+    const existing = byPath.get(f.path);
+    if (!existing || f.mode === "modified") byPath.set(f.path, { path: f.path, mode: existing?.mode === "modified" ? "modified" : f.mode });
+  }
+  return [...byPath.values()];
+}
+
+function toEntity(node: NodeValue): Entity {
+  const p = node.properties;
+  return {
+    key: p.key as string,
+    project: p.project as string,
+    kind: p.kind as Entity["kind"],
+    name: p.name as string,
+    ...(typeof p.defined_in === "string" ? { definedIn: p.defined_in } : {}),
+  };
+}
+
+function toMemory(node: NodeValue): Memory {
+  const p = node.properties;
+  const base = {
+    id: Number(p.id),
+    project: p.project as string,
+    title: p.title as string,
+    narrative: p.narrative as string,
+    facts: (p.facts as string[] | undefined) ?? [],
+    createdAt: Number(p.created_at),
+    ...(p.session_id !== undefined && p.session_id !== null ? { sessionId: p.session_id as string } : {}),
+    ...(p.prompt_number !== undefined && p.prompt_number !== null ? { promptNumber: Number(p.prompt_number) } : {}),
+  };
+  if (node.labels.includes("Knowledge")) {
+    return {
+      ...base,
+      type: "knowledge",
+      kind: p.kind as KnowledgeMemory["kind"],
+      statement: p.statement as string,
+      ...(typeof p.rationale === "string" ? { rationale: p.rationale } : {}),
+      status: p.status as KnowledgeMemory["status"],
+      validFrom: Number(p.valid_from),
+      ...(p.valid_to !== undefined && p.valid_to !== null ? { validTo: Number(p.valid_to) } : {}),
+      seenCount: Number(p.seen_count),
+      lastSeen: Number(p.last_seen),
+    };
+  }
+  return { ...base, type: "event", kind: p.kind as EventMemory["kind"] };
+}

@@ -1,0 +1,107 @@
+// Worker entry point: the one process that owns the memory store.
+import { randomBytes } from "node:crypto";
+import fs from "node:fs";
+import type { AddressInfo } from "node:net";
+import { loadConfig, VERSION } from "../config.ts";
+import { MemoryStoreError } from "../core/store.ts";
+import { AgentSdkExtractor } from "../extract/agent-sdk.ts";
+import { LocalEmbedder } from "../embed/local.ts";
+import { CaptureService } from "../pipeline/capture.ts";
+import { EvolutionService } from "../pipeline/evolution.ts";
+import { RecallService } from "../pipeline/recall.ts";
+import { LexicalIndex } from "../search/lexical.ts";
+import { VectorIndex } from "../search/vectors.ts";
+import { RelateMemoryStore } from "../store/relate-store.ts";
+import { detectRenames } from "./git.ts";
+import { createProjectResolver } from "./project.ts";
+import { createServer } from "./server.ts";
+
+const CHECKPOINT_INTERVAL_MS = 5 * 60 * 1000;
+
+const config = loadConfig();
+fs.mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
+
+function log(message: string, detail?: unknown): void {
+  const line = `${new Date().toISOString()} ${message}${detail === undefined ? "" : " " + JSON.stringify(detail)}\n`;
+  process.stderr.write(line);
+}
+
+let store: RelateMemoryStore;
+try {
+  store = RelateMemoryStore.open(config.storePath);
+} catch (err) {
+  // Usually another worker already owns the store. That one keeps serving; this one steps aside.
+  log(err instanceof MemoryStoreError ? err.message : String(err));
+  process.exit(err instanceof MemoryStoreError && err.code === "locked" ? 0 : 1);
+}
+
+const extractor = new AgentSdkExtractor({ model: config.model, log });
+const resolveProject = createProjectResolver();
+const vector = new VectorIndex(new LocalEmbedder(), config.vectorFile);
+const recall = new RecallService(store, { lexical: new LexicalIndex(), vector }, { log });
+const evolution = new EvolutionService(store, extractor, recall, { log });
+const capture = new CaptureService(store, extractor, {
+  place: (memory) => evolution.place(memory),
+  detectRenames,
+  resolveRoot: (cwd) => resolveProject(cwd).root,
+  log,
+  ignoredToolPrefixes: ["mcp__plugin_relate-memory"],
+  onMemoryStored: (memory) => recall.index(memory),
+  onSessionEnd: (sessionId) => recall.forgetSession(sessionId),
+});
+const token = randomBytes(24).toString("hex");
+const server = createServer({ capture, store, recall, evolution, resolveProject, token, log });
+
+/** Search indexes are rebuilt from the store behind the listening server; context injection does not wait for them. */
+async function buildIndexes(): Promise<void> {
+  const projects = new Map<number, string>();
+  for (let after = 0; ; ) {
+    const page = store.listMemories(after, 1000);
+    if (page.length === 0) break;
+    for (const memory of page) projects.set(memory.id, memory.project);
+    after = page[page.length - 1].id;
+  }
+  const loaded = vector.load((id) => projects.get(id));
+  log("vectors loaded", { loaded, memories: projects.size });
+  await recall.rebuild();
+}
+
+server.listen(config.port, "127.0.0.1", () => {
+  const port = (server.address() as AddressInfo).port;
+  fs.writeFileSync(config.workerFile, JSON.stringify({ port, pid: process.pid, token, version: VERSION }), { mode: 0o600 });
+  log("worker listening", { port, pid: process.pid, store: config.storePath, model: config.model });
+  buildIndexes().catch((err) => log("index build failed", { error: String(err) }));
+});
+
+const checkpointTimer = setInterval(() => {
+  try {
+    store.checkpoint();
+  } catch (err) {
+    log("checkpoint failed", { error: String(err) });
+  }
+}, CHECKPOINT_INTERVAL_MS);
+checkpointTimer.unref();
+
+let shuttingDown = false;
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  log("shutting down", { signal });
+  server.close();
+  // Give in-flight extraction a bounded chance to land before the final checkpoint.
+  await Promise.race([capture.idle(), new Promise((resolve) => setTimeout(resolve, 20_000))]);
+  try {
+    store.checkpoint();
+  } catch (err) {
+    log("final checkpoint failed", { error: String(err) });
+  }
+  try {
+    const current = JSON.parse(fs.readFileSync(config.workerFile, "utf8"));
+    if (current.pid === process.pid) fs.rmSync(config.workerFile);
+  } catch {
+    // Already gone or replaced by another worker.
+  }
+  process.exit(0);
+}
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGINT", () => void shutdown("SIGINT"));

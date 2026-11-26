@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.spike-data/
+*.log
+.DS_Store
+plugin/node_modules/
+plugin/.installing
+plugin/.install-error
+*.err
