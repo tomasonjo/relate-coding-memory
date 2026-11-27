@@ -1,5 +1,5 @@
 {
-  "name": "claude-mem-relatedb",
+  "name": "relate-coding-memory",
   "version": "0.0.1",
   "description": "Graph memory for coding agents on RelateDB",
   "license": "Apache-2.0",
