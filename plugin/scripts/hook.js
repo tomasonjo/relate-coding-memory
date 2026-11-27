@@ -15,7 +15,8 @@ function loadConfig(env = process.env) {
     logFile: path.join(dataDir, "worker.log"),
     vectorFile: path.join(dataDir, "vectors.bin"),
     port: env.RELATE_MEMORY_PORT ? Number(env.RELATE_MEMORY_PORT) : 0,
-    model: env.RELATE_MEMORY_MODEL || "claude-haiku-5-5"
+    model: env.RELATE_MEMORY_MODEL || "claude-haiku-5-5",
+    capture: env.RELATE_MEMORY_CAPTURE !== "off"
   };
 }
 
@@ -123,8 +124,8 @@ var WorkerError = class extends Error {
     this.status = status;
   }
 };
-async function post(worker, path4, body, timeoutMs) {
-  const res = await fetch(`http://127.0.0.1:${worker.port}${path4}`, {
+async function post(worker, path5, body, timeoutMs) {
+  const res = await fetch(`http://127.0.0.1:${worker.port}${path5}`, {
     method: "POST",
     headers: { "content-type": "application/json", [TOKEN_HEADER]: worker.token },
     body: JSON.stringify(body),
@@ -134,16 +135,51 @@ async function post(worker, path4, body, timeoutMs) {
   if (!res.ok) throw new WorkerError(res.status, typeof json.error === "string" ? json.error : `Worker replied ${res.status}.`);
   return json;
 }
-async function callWorker(path4, body, timeoutMs) {
+async function callWorker(path5, body, timeoutMs) {
   const known = readWorker();
   if (known && (known.version === void 0 || known.version === VERSION)) {
     try {
-      return await post(known, path4, body, timeoutMs);
+      return await post(known, path5, body, timeoutMs);
     } catch (err) {
       if (err instanceof WorkerError || err instanceof Error && err.name === "TimeoutError") throw err;
     }
   }
-  return post(await ensureWorker(), path4, body, timeoutMs);
+  return post(await ensureWorker(), path5, body, timeoutMs);
+}
+
+// src/core/clip.ts
+function clipMiddle(text, max) {
+  if (text.length <= max) return text;
+  const head = Math.ceil(max * 0.6);
+  const tail = max - head;
+  return `${text.slice(0, head)} [truncated ${text.length - max} chars] ${text.slice(text.length - tail)}`;
+}
+
+// src/core/keys.ts
+import path4 from "node:path";
+function normalizeFilePath(filePath, root) {
+  let p = filePath.trim().replaceAll("\\", "/");
+  if (root) {
+    const r = root.replaceAll("\\", "/").replace(/\/+$/, "");
+    if (p === r) return ".";
+    if (p.startsWith(r + "/")) p = p.slice(r.length + 1);
+  }
+  const absolute = p.startsWith("/");
+  p = path4.posix.normalize(p);
+  if (!absolute) p = p.replace(/^(\.\/)+/, "");
+  return p;
+}
+var MAX_COMMAND_PATHS = 20;
+function pathsInCommand(command, root) {
+  const out = /* @__PURE__ */ new Set();
+  for (const token of command.split(/[\s'"`;|&()<>=,:{}$*?]+/)) {
+    if (token.length < 3 || token.length > 300 || token.startsWith("-")) continue;
+    if (!token.includes("/") && !/[^./]\.[A-Za-z0-9]{1,6}$/.test(token)) continue;
+    const normalized = normalizeFilePath(token, root);
+    if (normalized && normalized !== ".") out.add(normalized);
+    if (out.size >= MAX_COMMAND_PATHS) break;
+  }
+  return [...out];
 }
 
 // src/core/privacy.ts
@@ -167,9 +203,7 @@ function stripPrivateDeep(value) {
 var HOST = "claude-code";
 var MAX_STRING_CHARS = 2e4;
 function clipDeep(value) {
-  if (typeof value === "string") {
-    return value.length <= MAX_STRING_CHARS ? value : `${value.slice(0, MAX_STRING_CHARS)} [truncated ${value.length - MAX_STRING_CHARS} chars]`;
-  }
+  if (typeof value === "string") return clipMiddle(value, MAX_STRING_CHARS);
   if (Array.isArray(value)) return value.map(clipDeep);
   if (value !== null && typeof value === "object") {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clipDeep(v)]));
@@ -177,6 +211,40 @@ function clipDeep(value) {
   return value;
 }
 var clean = (value) => clipDeep(stripPrivateDeep(value));
+var isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+function compactToolResponse(toolName, response) {
+  if (!isRecord(response)) return response;
+  switch (toolName) {
+    case "Read": {
+      const file = response.file;
+      if (!isRecord(file) || typeof file.content !== "string") return response;
+      const from = typeof file.startLine === "number" ? file.startLine : 1;
+      const count = typeof file.numLines === "number" ? file.numLines : void 0;
+      const total = typeof file.totalLines === "number" ? file.totalLines : void 0;
+      const partial = count !== void 0 && total !== void 0 && count < total;
+      return partial ? `[lines ${from} to ${from + count - 1} of ${total}]
+${file.content}` : file.content;
+    }
+    case "Edit":
+    case "MultiEdit":
+    case "NotebookEdit":
+      if (typeof response.filePath !== "string" && typeof response.notebook_path !== "string") return response;
+      return response.userModified === true ? "File updated. The user changed the edit before accepting it." : "File updated.";
+    case "Write":
+      if (typeof response.filePath !== "string") return response;
+      return response.type === "create" ? "File created." : "File overwritten.";
+    case "Bash": {
+      if (typeof response.stdout !== "string") return response;
+      const parts = [response.stdout];
+      if (typeof response.stderr === "string" && response.stderr.trim()) parts.push(`[stderr]
+${response.stderr}`);
+      if (response.interrupted === true) parts.push("[interrupted]");
+      return parts.join("\n").trim() || "(no output)";
+    }
+    default:
+      return response;
+  }
+}
 function toWorkerRequest(event, raw) {
   if (raw === null || typeof raw !== "object") return null;
   const r = raw;
@@ -203,7 +271,7 @@ function toWorkerRequest(event, raw) {
           ...base,
           toolName: r.tool_name,
           toolInput: clean(r.tool_input),
-          toolResponse: clean(failed ? { error: r.error, interrupted: r.is_interrupt === true } : r.tool_response),
+          toolResponse: clean(failed ? { error: r.error, interrupted: r.is_interrupt === true } : compactToolResponse(r.tool_name, r.tool_response)),
           isError: failed
         }
       };
@@ -227,6 +295,10 @@ function toContextRequest(event, raw) {
   }
   if (event === "PreToolUse") {
     const input = r.tool_input ?? {};
+    if (r.tool_name === "Bash") {
+      if (typeof input.command !== "string" || pathsInCommand(input.command).length === 0) return null;
+      return { hookEventName: "PreToolUse", path: "/v1/context/command", body: { sessionId: r.session_id, cwd: r.cwd, command: input.command.slice(0, 4e3) } };
+    }
     const filePath = typeof input.file_path === "string" ? input.file_path : typeof input.notebook_path === "string" ? input.notebook_path : void 0;
     if (!filePath) return null;
     return { hookEventName: "PreToolUse", path: "/v1/context/file", body: { sessionId: r.session_id, cwd: r.cwd, filePath } };
@@ -255,6 +327,9 @@ async function main() {
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: context.hookEventName, additionalContext: reply.text } }));
 }
 main().catch((err) => {
+  if (process.env.RELATE_MEMORY_DEBUG) process.stderr.write(`relate-memory hook ${process.argv[2] ?? ""} failed: ${err instanceof Error ? err.stack ?? err.message : String(err)}
+HOME=${process.env.HOME ?? ""}
+`);
   if (process.argv[2] === "SessionStart" && err instanceof WorkerError && err.status === 503) {
     process.stdout.write(JSON.stringify({ systemMessage: err.message }));
   }

@@ -1,23 +1,32 @@
 import path from "node:path";
-import type { ExtractedMemory, Extractor, ToolEvent } from "../core/capture.ts";
-import { normalizeFilePath } from "../core/keys.ts";
+import { editOf, mergeAnchors } from "../core/anchors.ts";
+import type { ExtractedMemory, Extractor, RecordedItem, ToolEvent } from "../core/capture.ts";
+import { normalizeFilePath, pathsInCommand } from "../core/keys.ts";
 import type { MemoryStore } from "../core/store.ts";
-import type { EntityRef, FileTouch, Memory, NewMemory } from "../core/types.ts";
+import type { CodeAnchor, EntityRef, FileTouch, Memory, NewMemory } from "../core/types.ts";
 
 export interface CaptureOptions {
-  /** Extract once this many tool calls have accumulated in a session. */
+  /**
+   * Extract in the middle of a turn once this many tool calls have accumulated. Normally a turn is
+   * extracted once, when the agent stops: a batch cut mid-turn sees work half done.
+   */
   batchSize?: number;
+  /** Also extract mid-turn once the buffered calls reach about this many characters. */
+  batchChars?: number;
   /** Tools whose calls carry no memory value. Matched by exact name. */
   ignoredTools?: readonly string[];
   /** Tool-name prefixes to ignore, e.g. this plugin's own MCP tools. */
   ignoredToolPrefixes?: readonly string[];
-  /** Maps a working directory to its project root. Defaults to the directory itself. */
-  resolveRoot?: (cwd: string) => string;
+  /**
+   * Maps a working directory to its project: the root that file paths are relative to, and the
+   * project's key. Defaults to the directory itself, keyed by its name.
+   */
+  resolveProject?: (cwd: string) => { root: string; project: string };
   /**
    * Stores a memory, deciding first whether it repeats or replaces something known.
    * Defaults to writing it straight to the store.
    */
-  place?: (memory: NewMemory) => Promise<{ memory: Memory; stored: boolean; actions: string[] }>;
+  place?: (memory: NewMemory, options?: { replaces?: number[] }) => Promise<{ memory: Memory; stored: boolean; actions: string[] }>;
   /** Files renamed under a project root since a time, as paths relative to the root. */
   detectRenames?: (root: string, sinceMs: number) => { from: string; to: string }[];
   /** Called with every memory written, so search indexes can follow the store. */
@@ -28,6 +37,83 @@ export interface CaptureOptions {
   log?: (message: string, detail?: unknown) => void;
 }
 
+// A request shorter than this with no tool calls ("yes", "go on") cannot hold a rule or a decision.
+const MIN_CONVERSATION_PROMPT_CHARS = 20;
+// How many of the session's own memories are shown to extraction so it does not repeat them.
+const MAX_ALREADY_RECORDED = 25;
+
+// How much current knowledge about the touched files is shown to extraction.
+const MAX_KNOWN = 12;
+const MAX_EVENT_PATHS = 30;
+/** How a replacement reported by extraction is recorded: settled by the session's own work, not by the user. */
+export const REPLACED_BY_SESSION = { confidence: 0.9, source: "extraction", reason: "changed by the work of the session that recorded this" } as const;
+
+/** Files a batch of tool calls touched: the path fields of file tools, and paths named in shell commands. */
+function eventPaths(events: ToolEvent[], root: string): string[] {
+  const out = new Set<string>();
+  for (const event of events) {
+    const input = event.input;
+    if (input === null || typeof input !== "object") continue;
+    const fields = input as Record<string, unknown>;
+    for (const key of ["file_path", "notebook_path", "path"]) {
+      if (typeof fields[key] === "string" && fields[key]) out.add(normalizeFilePath(fields[key], root));
+    }
+    if (typeof fields.command === "string") for (const p of pathsInCommand(fields.command, root)) out.add(p);
+  }
+  return [...out].slice(0, MAX_EVENT_PATHS);
+}
+
+// Knowledge said to come from the session's change, but naming none of the files it edited, is tied to this many of them.
+const MAX_UNNAMED_ANCHOR_FILES = 4;
+
+/**
+ * The session edits a memory rests on, as anchors. An event rests on the files it modified.
+ * Knowledge rests on edits only when it holds because of them: extraction says so, and where it
+ * did not say, a file the memory itself marks as modified is taken as the sign.
+ */
+function restsOn(memory: ExtractedMemory, files: FileTouch[], scope: string[], edits: ReadonlyMap<string, string[]>): CodeAnchor[] {
+  const modified = files.filter((f) => f.mode === "modified").map((f) => f.path);
+  let about: string[];
+  if (memory.type === "event" || memory.fromChange === undefined) about = modified;
+  else if (!memory.fromChange) about = [];
+  else {
+    about = [...files.map((f) => f.path), ...scope].filter((file) => edits.has(file));
+    if (about.length === 0) about = [...edits.keys()].slice(-MAX_UNNAMED_ANCHOR_FILES);
+  }
+  const anchors: CodeAnchor[] = [];
+  for (const file of new Set(about)) {
+    const lines = edits.get(file);
+    if (lines) anchors.push({ path: file, lines: [...lines] });
+  }
+  return anchors;
+}
+
+const MAX_SESSION_PATHS = 2_000;
+
+/**
+ * Extraction sometimes writes a path the session never used: with the project folder's own name
+ * in front, or with leading directories dropped. When exactly one file the session's tools named
+ * differs from it only by such a prefix, that file is meant. Anything else is left as written.
+ */
+export function knownPath(file: string, seen: ReadonlySet<string>): string {
+  if (seen.has(file) || file.startsWith("/")) return file;
+  const matches = [...seen].filter((known) => !known.startsWith("/") && (file.endsWith(`/${known}`) || known.endsWith(`/${file}`)));
+  return matches.length === 1 ? (matches[0] as string) : file;
+}
+
+// No single call counts for more than extraction will show of it.
+const MAX_EVENT_CHARS = 10_000;
+
+function size(value: unknown): number {
+  if (typeof value === "string") return value.length;
+  if (value === undefined || value === null) return 0;
+  try {
+    return JSON.stringify(value).length;
+  } catch {
+    return 0;
+  }
+}
+
 const DEFAULT_IGNORED_TOOLS = ["TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet", "AskUserQuestion", "ExitPlanMode", "EnterPlanMode", "ToolSearch"];
 
 interface SessionState {
@@ -36,8 +122,16 @@ interface SessionState {
   root: string;
   promptNumber: number;
   promptText?: string;
+  /** The latest prompt an extraction has been queued for; a turn of pure conversation is extracted once. */
+  extractedPrompt: number;
   startedAt: number;
   buffer: ToolEvent[];
+  /** Rough size of the buffer as extraction will see it. */
+  bufferChars: number;
+  /** Files the session's tool calls named, as normalized paths. What extraction says about files is checked against these. */
+  paths: Set<string>;
+  /** Per file the session edited: lines it wrote, kept with its memories so a later session can tell whether the edit is still there. */
+  edits: Map<string, string[]>;
   /** What the last session note already covered, so an unchanged session is not summarized twice. */
   summarized: { memories: number; prompts: number };
   /** Tail of this session's extraction work, so batches never overlap. */
@@ -56,9 +150,10 @@ export class CaptureService {
   private readonly store: MemoryStore;
   private readonly extractor: Extractor;
   private readonly batchSize: number;
+  private readonly batchChars: number;
   private readonly ignored: Set<string>;
   private readonly ignoredPrefixes: readonly string[];
-  private readonly resolveRoot: (cwd: string) => string;
+  private readonly resolveProject: NonNullable<CaptureOptions["resolveProject"]>;
   private readonly now: () => number;
   private readonly log: (message: string, detail?: unknown) => void;
   private readonly onMemoryStored: (memory: Memory) => void;
@@ -69,14 +164,25 @@ export class CaptureService {
   constructor(store: MemoryStore, extractor: Extractor, options: CaptureOptions = {}) {
     this.store = store;
     this.extractor = extractor;
-    this.batchSize = options.batchSize ?? 6;
+    this.batchSize = options.batchSize ?? 20;
+    this.batchChars = options.batchChars ?? 60_000;
     this.ignored = new Set(options.ignoredTools ?? DEFAULT_IGNORED_TOOLS);
     this.ignoredPrefixes = options.ignoredToolPrefixes ?? [];
-    this.resolveRoot = options.resolveRoot ?? ((cwd) => cwd);
+    this.resolveProject = options.resolveProject ?? ((cwd) => ({ root: cwd, project: path.basename(cwd) || "unknown" }));
     this.now = options.now ?? Date.now;
     this.log = options.log ?? (() => {});
     this.onMemoryStored = options.onMemoryStored ?? (() => {});
-    this.place = options.place ?? (async (memory) => ({ memory: this.store.addMemory(memory), stored: true, actions: [] }));
+    this.place =
+      options.place ??
+      (async (memory, placement) => {
+        const stored = this.store.addMemory(memory);
+        const actions: string[] = [];
+        for (const id of placement?.replaces ?? []) {
+          this.store.supersede(stored.id, id, REPLACED_BY_SESSION);
+          actions.push(`superseded #${id}`);
+        }
+        return { memory: stored, stored: true, actions };
+      });
     this.detectRenames = options.detectRenames ?? (() => []);
     this.onSessionEnd = options.onSessionEnd ?? (() => {});
   }
@@ -85,8 +191,7 @@ export class CaptureService {
   sessionStart(input: { sessionId: string; cwd: string; host: string }): SessionState {
     const existing = this.sessions.get(input.sessionId);
     if (existing) return existing;
-    const root = this.resolveRoot(input.cwd);
-    const project = path.basename(root) || "unknown";
+    const { root, project } = this.resolveProject(input.cwd);
     this.store.upsertProject({ key: project, name: project, root });
     this.store.startSession({ id: input.sessionId, project, host: input.host, startedAt: this.now() });
     const startedAt = this.store.getSession(input.sessionId)?.startedAt ?? this.now();
@@ -98,9 +203,13 @@ export class CaptureService {
       project,
       root,
       promptNumber: last?.number ?? 0,
+      extractedPrompt: last?.number ?? 0,
       startedAt,
       ...(last ? { promptText: last.text } : {}),
       buffer: [],
+      bufferChars: 0,
+      paths: new Set(),
+      edits: new Map(),
       summarized: { memories: 0, prompts: 0 },
       work: Promise.resolve(),
     };
@@ -120,6 +229,9 @@ export class CaptureService {
   toolUse(input: { sessionId: string; cwd: string; host: string; toolName: string; toolInput: unknown; toolResponse: unknown; isError?: boolean }): void {
     if (this.ignored.has(input.toolName) || this.ignoredPrefixes.some((prefix) => input.toolName.startsWith(prefix))) return;
     const session = this.sessionStart(input);
+    if (!input.isError) this.noteEdit(session, input.toolName, input.toolInput);
+    const event: ToolEvent = { sessionId: session.id, toolName: input.toolName, input: input.toolInput, output: undefined, isError: false, at: 0 };
+    if (session.paths.size < MAX_SESSION_PATHS) for (const p of eventPaths([event], session.root)) session.paths.add(p);
     session.buffer.push({
       sessionId: session.id,
       toolName: input.toolName,
@@ -129,13 +241,23 @@ export class CaptureService {
       at: this.now(),
       ...(session.promptNumber > 0 ? { promptNumber: session.promptNumber } : {}),
     });
-    if (session.buffer.length >= this.batchSize) this.scheduleFlush(session);
+    session.bufferChars += Math.min(size(input.toolInput) + size(input.toolResponse), MAX_EVENT_CHARS);
+    if (session.buffer.length >= this.batchSize || session.bufferChars >= this.batchChars) this.scheduleFlush(session, undefined, true);
+  }
+
+  private noteEdit(session: SessionState, toolName: string, toolInput: unknown): void {
+    const edit = editOf(toolName, toolInput);
+    if (!edit) return;
+    const file = normalizeFilePath(edit.path, session.root);
+    const lines = mergeAnchors(session.edits.get(file) ?? [], edit);
+    if (lines.length > 0) session.edits.set(file, lines);
+    else session.edits.delete(file);
   }
 
   /** The agent finished a turn: extract what is buffered, then write the session note. */
   stop(input: { sessionId: string; cwd: string; host: string; lastAssistantMessage?: string }): Promise<void> {
     const session = this.sessionStart(input);
-    this.scheduleFlush(session);
+    this.scheduleFlush(session, input.lastAssistantMessage);
     session.work = session.work.then(() => this.recordRenames(session)).then(() => this.summarize(session, input.lastAssistantMessage));
     return session.work;
   }
@@ -157,21 +279,64 @@ export class CaptureService {
     await Promise.all([...this.sessions.values()].map((s) => s.work));
   }
 
-  private scheduleFlush(session: SessionState): void {
-    if (session.buffer.length === 0) return;
-    const events = session.buffer;
-    session.buffer = [];
+  /**
+   * Queues extraction of what is buffered. `closingMessage` is what the agent said at the end of
+   * the turn; with it, a turn that made no tool calls is still extracted, because rules and
+   * decisions are often settled in conversation alone.
+   */
+  private scheduleFlush(session: SessionState, closingMessage?: string, inProgress = false): void {
     // Captured now: by the time the batch runs, the session may be on a later prompt.
     const promptNumber = session.promptNumber;
     const prompt = session.promptText;
-    session.work = session.work.then(() => this.extract(session, events, promptNumber, prompt));
+    if (session.buffer.length === 0) {
+      const conversationOnly =
+        closingMessage !== undefined && promptNumber > session.extractedPrompt && (prompt?.trim().length ?? 0) >= MIN_CONVERSATION_PROMPT_CHARS;
+      if (!conversationOnly) return;
+    }
+    const events = session.buffer;
+    // The edits made up to here. A memory from this batch can rest on these, not on what the agent writes while the batch is being extracted.
+    const edits = new Map([...session.edits].map(([file, lines]) => [file, [...lines]]));
+    session.buffer = [];
+    session.bufferChars = 0;
+    session.extractedPrompt = promptNumber;
+    session.work = session.work.then(() => this.extract(session, events, promptNumber, prompt, closingMessage, inProgress, edits));
   }
 
-  private async extract(session: SessionState, events: ToolEvent[], promptNumber: number, prompt: string | undefined): Promise<void> {
+  private async extract(
+    session: SessionState,
+    events: ToolEvent[],
+    promptNumber: number,
+    prompt: string | undefined,
+    closingMessage: string | undefined,
+    inProgress: boolean,
+    edits: ReadonlyMap<string, string[]>,
+  ): Promise<void> {
     let extracted: ExtractedMemory[];
     try {
+      // Read when the batch runs, not when it was queued: earlier batches of this session have landed by now.
+      const recorded = this.recordedSince(session);
+      const recordedIds = new Set(recorded.map((m) => m.id));
+      const known = this.store
+        .knowledgeInScope(session.project, { files: eventPaths(events, session.root) })
+        .filter((k) => !recordedIds.has(k.id))
+        .slice(0, MAX_KNOWN)
+        .map((k) => ({ id: k.id, kind: k.kind, statement: k.statement }));
+      // Only this session's own knowledge may be named as replaced: what the remember tool added came from the user.
+      const alreadyRecorded: RecordedItem[] = recorded.map((m) =>
+        m.type === "knowledge"
+          ? { ...(m.sessionId === session.id && m.status === "active" ? { id: m.id } : {}), line: `[${m.kind}] ${m.statement}` }
+          : { line: `[${m.kind}] ${m.title}` },
+      );
       extracted = await this.extractor.extractMemories(
-        { project: session.project, projectRoot: session.root, ...(prompt !== undefined ? { prompt } : {}) },
+        {
+          project: session.project,
+          projectRoot: session.root,
+          ...(prompt !== undefined ? { prompt } : {}),
+          ...(closingMessage?.trim() ? { agentMessage: closingMessage } : {}),
+          ...(alreadyRecorded.length > 0 ? { alreadyRecorded } : {}),
+          ...(known.length > 0 ? { known } : {}),
+          ...(inProgress ? { inProgress: true } : {}),
+        },
         events,
       );
     } catch (err) {
@@ -181,7 +346,8 @@ export class CaptureService {
     }
     for (const memory of extracted) {
       try {
-        const placed = await this.place(this.toNewMemory(session, memory, promptNumber));
+        const replaces = memory.type === "knowledge" ? (memory.replaces ?? []) : [];
+        const placed = await this.place(this.toNewMemory(session, memory, promptNumber, edits), replaces.length > 0 ? { replaces } : {});
         if (placed.stored) this.onMemoryStored(placed.memory);
         if (placed.actions.length > 0) this.log("memory placed", { id: placed.memory.id, actions: placed.actions });
       } catch (err) {
@@ -189,6 +355,19 @@ export class CaptureService {
       }
     }
     this.log("batch extracted", { session: session.id, events: events.length, memories: extracted.length });
+  }
+
+  /**
+   * What this session has produced so far, plus knowledge that entered the project while it ran.
+   * The second part covers the remember tool, which writes without knowing which session called it.
+   */
+  private recordedSince(session: SessionState): Memory[] {
+    const byId = new Map<number, Memory>();
+    for (const memory of this.store.sessionMemories(session.id)) byId.set(memory.id, memory);
+    for (const knowledge of this.store.activeKnowledge(session.project, MAX_ALREADY_RECORDED)) {
+      if (knowledge.createdAt >= session.startedAt) byId.set(knowledge.id, knowledge);
+    }
+    return [...byId.values()].sort((a, b) => a.id - b.id).slice(-MAX_ALREADY_RECORDED);
   }
 
   /** Keeps knowledge attached to files that moved during the session. */
@@ -223,9 +402,10 @@ export class CaptureService {
     }
   }
 
-  private toNewMemory(session: SessionState, memory: ExtractedMemory, promptNumber: number): NewMemory {
-    const rel = (p: string) => normalizeFilePath(p, session.root);
+  private toNewMemory(session: SessionState, memory: ExtractedMemory, promptNumber: number, edits: ReadonlyMap<string, string[]>): NewMemory {
+    const rel = (p: string) => knownPath(normalizeFilePath(p, session.root), session.paths);
     const files: FileTouch[] = memory.files.map((f) => ({ path: rel(f.path), mode: f.mode }));
+    const anchors = restsOn(memory, files, memory.type === "knowledge" ? memory.appliesTo.files.map(rel) : [], edits);
     const ents = (refs: EntityRef[]): EntityRef[] => refs.map((e) => ({ ...e, ...(e.definedIn ? { definedIn: rel(e.definedIn) } : {}) }));
     const base = {
       project: session.project,
@@ -236,8 +416,9 @@ export class CaptureService {
       ...(promptNumber > 0 ? { promptNumber } : {}),
       files,
       entities: ents(memory.entities),
+      ...(anchors.length > 0 ? { anchors } : {}),
     };
-    if (memory.type === "event") return { ...base, type: "event", kind: memory.kind };
+    if (memory.type === "event") return { ...base, type: "event", kind: memory.kind, ...(memory.verified !== undefined ? { verified: memory.verified } : {}) };
     return {
       ...base,
       type: "knowledge",

@@ -14,7 +14,9 @@ Status: early. It works end to end on small projects; see
 Two kinds of memory, connected to the code they concern:
 
 - **Events** are things that were done: a fix, a feature, a refactor. They are
-  history and never change.
+  history and never change. Each says whether the session showed it working (a
+  test or reproduction run after the change); work that was not is listed as
+  `not verified by a run`.
 - **Knowledge** is what holds until replaced: a decision, a fact about the
   system, a gotcha, a convention. Each item has a status, so the current
   decision about something is a direct lookup.
@@ -23,15 +25,25 @@ When new knowledge arrives it is compared with what is already known:
 
 - A repeat strengthens the existing item instead of being stored again.
 - A change of mind supersedes the old item, which stays in history with the
-  reason.
-- Added detail and unresolved conflicts are linked, and both stay current.
+  reason. So does work that makes an item untrue: extraction is shown what is
+  known about the files a session touched and says which items the work replaced.
+  That includes what the same session wrote down earlier: in a long turn, a
+  description of the code before a change is retired once the change is made.
+- Added detail and unresolved conflicts are linked, and both stay current. An
+  item something still contradicts is shown with a `DISPUTED by #id` warning.
+
+Memory is checked against the code in front of the agent. A memory about a
+file its session edited keeps a few of the lines that session wrote. When those
+lines are no longer in the file (the change was reverted or rewritten, or the
+agent is on a branch that never had it) the memory is listed under "Earlier
+work that is not in the code now" instead of under what holds.
 
 ## What the agent sees
 
-- **At session start**: current knowledge for the project, the last few session
-  notes, and recent work.
-- **When it opens a file**: the knowledge that applies to that file, once per
-  session.
+- **At session start**: current knowledge for the project, earlier work whose
+  edits are not in this checkout, the last few session notes, and recent work.
+- **When it opens a file, or names one in a shell command**: the knowledge that
+  applies to that file. Each item is given once per session.
 - **On request**, through tools:
 
 | Tool | Purpose |
@@ -44,6 +56,24 @@ When new knowledge arrives it is compared with what is already known:
 | `timeline` | What was recorded around a memory |
 | `remember` | Record something explicitly, optionally replacing an older item |
 | `retract` | Mark knowledge as wrong |
+
+## What it captures from
+
+The plugin registers these Claude Code hooks. None of them needs configuring.
+
+| Hook | What it does |
+|---|---|
+| `SessionStart` | Starts the worker if needed and injects the session-start context |
+| `UserPromptSubmit` | Records the request |
+| `PostToolUse`, `PostToolUseFailure` | Buffers the tool call for extraction (asynchronous, does not delay the agent) |
+| `PreToolUse` on `Read`, `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `Bash` | Injects the knowledge that applies to the file being touched |
+| `Stop` | Extracts memories from the turn that just ended, then writes the session note |
+| `SessionEnd` | Closes the session |
+
+A turn is extracted once, when the agent stops, from the request, the tool
+calls and the agent's closing message. A turn with no tool calls is extracted
+too, because rules and decisions are often settled in conversation. Only a very
+long turn (20 tool calls or about 60,000 characters) is cut into batches.
 
 ## Install
 
@@ -78,8 +108,8 @@ claude --plugin-dir ./src/hosts/claude-code     # or straight from source
 `./plugin` is committed so the marketplace can serve it; rebuild it before
 committing changes under `src/`.
 
-Extraction calls Claude through the Claude Agent SDK. Set `ANTHROPIC_API_KEY`
-for it. On a machine already logged in to Claude Code the SDK used that login
+No configuration is required. Extraction calls Claude through the Claude Agent
+SDK. Set `ANTHROPIC_API_KEY` for it. On a machine already logged in to Claude Code the SDK used that login
 in testing, but Anthropic's Agent SDK documentation says third-party products
 may not offer claude.ai login without approval, so treat the API key as the
 supported route.
@@ -98,6 +128,8 @@ MCP memory tools  ──HTTP──▶   │
   starts it; it keeps running between sessions.
 - The **graph** holds sessions, prompts, memories, files, entities and the
   links between them.
+- A **project** is a git repository, named after its main directory. Linked
+  worktrees of one repository share its memory.
 - **Search indexes** live in the worker, outside the graph, and are rebuilt
   from it at start. `eval/spike/RESULTS.md` explains why.
 - Embeddings are computed locally with all-MiniLM-L6-v2. The model (about
@@ -115,6 +147,7 @@ specific to Claude Code.
 | `RELATE_MEMORY_DATA_DIR` | `~/.relate-memory` | Where the graph, embeddings and log live |
 | `RELATE_MEMORY_MODEL` | `claude-haiku-5-5` | Model for extraction, summaries and relation verdicts |
 | `RELATE_MEMORY_PORT` | free port | Worker port; the chosen one is written to `worker.json` |
+| `RELATE_MEMORY_CAPTURE` | on | `off` makes the worker recall-only: memory is still injected and searchable, but sessions are not recorded |
 
 ## Your data
 
@@ -161,8 +194,12 @@ The last two make real model calls (about 40 small ones in total).
 
 ## Limitations
 
-- Tested end to end only on one small throwaway project. Behaviour on long real
-  sessions is unknown.
+- Tested end to end on one small throwaway project and on replays of 20 recorded
+  sessions of 35 to 65 tool calls (see `eval/RESULTS.md`). No benefit on task
+  success has been measured.
+- The check against the code only sees edits made with the file tools. A change
+  made through the shell (`sed`, a heredoc) leaves no lines to compare, so
+  memories that rest on it are never reported as missing from the code.
 - Session notes are shown at session start but are not searchable.
 - Entities are matched by exact key or unique name only; near-duplicates are not
   merged.

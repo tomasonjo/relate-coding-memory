@@ -3,8 +3,9 @@ import type { Connection, Database, NodeValue, ParamValue } from "@relate/relate
 import { entityKey, fileKey } from "../core/keys.ts";
 import { MemoryStoreError } from "../core/store.ts";
 import type { MemoryStore, StoreStats } from "../core/store.ts";
-import { EVENT_KINDS, KNOWLEDGE_KINDS } from "../core/types.ts";
+import { EVENT_KINDS, KNOWLEDGE_KINDS, VERIFIED } from "../core/types.ts";
 import type {
+  CodeAnchor,
   Entity,
   EntityKind,
   EntityRef,
@@ -24,6 +25,7 @@ import type {
   ScopedKnowledge,
   Session,
   Summary,
+  Verified,
 } from "../core/types.ts";
 
 export const SCHEMA_VERSION = 1;
@@ -249,6 +251,8 @@ export class RelateMemoryStore implements MemoryStore {
       };
       if (input.sessionId !== undefined) props.session_id = input.sessionId;
       if (input.promptNumber !== undefined) props.prompt_number = input.promptNumber;
+      // Stored as one JSON string: the lines are only ever read back whole.
+      if (input.anchors && input.anchors.length > 0) props.anchors = JSON.stringify(input.anchors);
 
       if (input.type === "knowledge") {
         props.statement = input.statement;
@@ -259,6 +263,7 @@ export class RelateMemoryStore implements MemoryStore {
         props.last_seen = createdAt;
         this.run("CREATE (m:Memory:Knowledge) SET m = $props", { props });
       } else {
+        if (input.verified !== undefined) props.verified = input.verified;
         this.run("CREATE (m:Memory:Event) SET m = $props", { props });
       }
 
@@ -440,6 +445,25 @@ export class RelateMemoryStore implements MemoryStore {
        LIMIT $limit`,
       { ids: seedIds, limit },
     ).map((row) => ({ seedId: Number(row.seed), knowledge: toMemory(row.k as NodeValue) as KnowledgeMemory, via: row.via as string }));
+  }
+
+  disputes(ids: number[]): Map<number, number[]> {
+    const out = new Map<number, number[]>();
+    if (ids.length === 0) return out;
+    // Anchored on the knowledge (an id-index lookup), then in along CONTRADICTS.
+    const rows = this.run(
+      `MATCH (k:Knowledge) WHERE k.id IN $ids
+       MATCH (m:Memory)-[:CONTRADICTS]->(k)
+       RETURN k.id AS id, m.id AS by, m.status AS status`,
+      { ids },
+    );
+    for (const row of rows) {
+      // A conflict raised by something since replaced or retracted no longer counts. Events have no status.
+      if (row.status !== null && row.status !== undefined && row.status !== "active") continue;
+      const id = Number(row.id);
+      out.set(id, [...(out.get(id) ?? []), Number(row.by)]);
+    }
+    return out;
   }
 
   currentVersion(id: number): KnowledgeMemory | undefined {
@@ -782,6 +806,7 @@ function toMemory(node: NodeValue): Memory {
     createdAt: Number(p.created_at),
     ...(p.session_id !== undefined && p.session_id !== null ? { sessionId: p.session_id as string } : {}),
     ...(p.prompt_number !== undefined && p.prompt_number !== null ? { promptNumber: Number(p.prompt_number) } : {}),
+    ...(typeof p.anchors === "string" ? { anchors: parseAnchors(p.anchors) } : {}),
   };
   if (node.labels.includes("Knowledge")) {
     return {
@@ -797,5 +822,15 @@ function toMemory(node: NodeValue): Memory {
       lastSeen: Number(p.last_seen),
     };
   }
-  return { ...base, type: "event", kind: p.kind as EventMemory["kind"] };
+  return { ...base, type: "event", kind: p.kind as EventMemory["kind"], ...(VERIFIED.includes(p.verified as Verified) ? { verified: p.verified as Verified } : {}) };
+}
+
+function parseAnchors(raw: string): CodeAnchor[] {
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!Array.isArray(value)) return [];
+    return value.filter((a): a is CodeAnchor => a !== null && typeof a === "object" && typeof (a as CodeAnchor).path === "string" && Array.isArray((a as CodeAnchor).lines));
+  } catch {
+    return [];
+  }
 }

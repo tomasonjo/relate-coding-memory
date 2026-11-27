@@ -44,6 +44,20 @@ export interface Summary {
   createdAt: number;
 }
 
+/**
+ * Lines a session wrote into a file, kept so a later session can tell whether
+ * that edit is still in the code it is looking at.
+ */
+export interface CodeAnchor {
+  /** Repo-relative path, see normalizeFilePath. */
+  path: string;
+  lines: string[];
+}
+
+/** Whether the session showed a piece of work working: a test or reproduction run after the change. */
+export type Verified = "yes" | "no" | "failed";
+export const VERIFIED: readonly Verified[] = ["yes", "no", "failed"];
+
 export interface FileTouch {
   /** Repo-relative path, see normalizeFilePath. */
   path: string;
@@ -75,11 +89,14 @@ interface MemoryBase {
   createdAt: number;
   sessionId?: string;
   promptNumber?: number;
+  /** Set when the memory rests on edits its session made; see CodeAnchor. */
+  anchors?: CodeAnchor[];
 }
 
 export interface EventMemory extends MemoryBase {
   type: "event";
   kind: EventKind;
+  verified?: Verified;
 }
 
 export interface KnowledgeMemory extends MemoryBase {
@@ -108,11 +125,13 @@ interface NewMemoryBase {
   promptNumber?: number;
   files?: FileTouch[];
   entities?: EntityRef[];
+  anchors?: CodeAnchor[];
 }
 
 export interface NewEvent extends NewMemoryBase {
   type: "event";
   kind: EventKind;
+  verified?: Verified;
 }
 
 export interface NewKnowledge extends NewMemoryBase {

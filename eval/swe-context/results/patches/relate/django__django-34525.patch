@@ -1,0 +1,30 @@
+diff --git a/django/db/migrations/state.py b/django/db/migrations/state.py
+index ae55967..7aa528d 100644
+--- a/django/db/migrations/state.py
++++ b/django/db/migrations/state.py
+@@ -600,6 +600,8 @@ class StateApps(Apps):
+     additions and removals.
+     """
+ 
++    _is_migration_state_apps = True
++
+     def __init__(self, real_apps, models, ignore_swappable=False):
+         # Any apps in self.real_apps should have all their models included
+         # in the render. We don't use the original model instances as there
+diff --git a/django/db/models/options.py b/django/db/models/options.py
+index be3d68f..b3d39b6 100644
+--- a/django/db/models/options.py
++++ b/django/db/models/options.py
+@@ -206,7 +206,11 @@ class Options:
+ 
+             self.unique_together = normalize_together(self.unique_together)
+             self.index_together = normalize_together(self.index_together)
+-            if self.index_together:
++            # Don't warn for models rendered from migration state, they can't
++            # be changed by users and are expected to keep historical options.
++            if self.index_together and not getattr(
++                self.apps, "_is_migration_state_apps", False
++            ):
+                 warnings.warn(
+                     f"'index_together' is deprecated. Use 'Meta.indexes' in "
+                     f"{self.label!r} instead.",

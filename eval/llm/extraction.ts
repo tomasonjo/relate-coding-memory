@@ -17,6 +17,14 @@ interface Scenario {
   name: string;
   prompt: string;
   events: ToolEvent[];
+  /** What the agent said at the end of the turn, when the scenario depends on it. */
+  agentMessage?: string;
+  /** Memories the session is said to have recorded already. */
+  alreadyRecorded?: { id?: number; line: string }[];
+  /** Current knowledge about the touched files, as the worker would show it. */
+  known?: { id: number; kind: "decision" | "fact" | "gotcha" | "convention"; statement: string }[];
+  /** The batch was cut in the middle of a turn: the agent is still working. */
+  inProgress?: boolean;
   /** Returns a list of failed expectations; empty means pass. */
   check: (memories: ExtractedMemory[]) => string[];
 }
@@ -106,6 +114,167 @@ const SCENARIOS: Scenario[] = [
       return fails;
     },
   },
+  {
+    name: "two rules in one request become two project-wide conventions",
+    prompt: "Add a health check endpoint. Two rules for this repo: we never add external dependencies, and every module is an ES module.",
+    events: [ev("Write", { file_path: `${ROOT}/src/health.ts`, content: "export function health() {\n  return { ok: true };\n}\n" }, "File created.")],
+    check: (m) => {
+      const conv = knowledge(m).filter((k) => k.kind === "convention");
+      const deps = conv.filter((k) => /dependenc/i.test(k.statement));
+      const esm = conv.filter((k) => /es module|esm/i.test(k.statement));
+      const fails: string[] = [];
+      if (deps.length === 0) fails.push("no convention about dependencies");
+      if (esm.length === 0) fails.push("no convention about ES modules");
+      if (conv.some((k) => /dependenc/i.test(k.statement) && /es module|esm/i.test(k.statement))) fails.push("one statement carries both rules");
+      if ([...deps, ...esm].some((k) => k.appliesTo.files.length > 0)) fails.push("a project-wide rule was scoped to particular files");
+      return fails;
+    },
+  },
+  {
+    name: "a rule stated in conversation alone is recorded",
+    prompt: "From now on, database migrations must be reviewed by a second person before they run in production. Don't change anything now.",
+    events: [],
+    agentMessage: "Understood. I haven't changed anything. I'll treat a second-person review as required before any production migration.",
+    check: (m) => (knowledge(m).some((k) => k.kind === "convention" && /migration/i.test(k.statement)) ? [] : ["no convention about reviewing migrations"]),
+  },
+  {
+    name: "noise: small talk produces nothing",
+    prompt: "thanks, that looks good to me!",
+    events: [],
+    agentMessage: "Glad it works. Let me know if you need anything else.",
+    check: (m) => (m.length === 0 ? [] : [`expected no memories, got ${m.length}`]),
+  },
+  {
+    name: "what the session already recorded is not written again",
+    prompt: "Why do feature flags not update when I edit flags.yaml?",
+    events: [ev("Read", { file_path: `${ROOT}/src/flags.ts` }, "// Flags are loaded once. Changing flags.yaml has no effect until the process restarts.\nconst FLAGS = Object.freeze(yaml.parse(fs.readFileSync('flags.yaml', 'utf8')));\nexport const isEnabled = (name: string) => FLAGS[name] === true;")],
+    alreadyRecorded: [{ id: 3, line: "[gotcha] Feature flags are read from flags.yaml once at startup, so editing the file has no effect until the process restarts." }],
+    check: (m) => (knowledge(m).some((k) => /restart|startup|once/i.test(k.statement)) ? ["the flags gotcha was recorded a second time"] : []),
+  },
+  {
+    name: "a choice explained only in the closing message becomes a decision with its reason",
+    prompt: "Should the price cache be per process or shared between instances? Pick one and implement it.",
+    events: [
+      ev("Edit", { file_path: `${ROOT}/src/prices/cache.ts`, old_string: "export async function price(sku) {\n  return db.prices.get(sku);\n}", new_string: "const cache = new Map();\nlet loadedAt = 0;\nexport async function price(sku) {\n  if (Date.now() - loadedAt > 60_000) {\n    cache.clear();\n    for (const row of await db.prices.all()) cache.set(row.sku, row.price);\n    loadedAt = Date.now();\n  }\n  return cache.get(sku);\n}" }, "File updated."),
+    ],
+    agentMessage: "I went with an in-process Map instead of a shared Redis cache. The price list is under 2,000 rows and each instance reloads it every 60 seconds, so a shared cache would add a network hop and a new way to fail without saving anything.",
+    check: (m) => {
+      const decisions = knowledge(m).filter((k) => k.kind === "decision" && /cache/i.test(k.statement));
+      if (decisions.length === 0) return ["no decision about the price cache"];
+      return decisions.some((k) => /redis|shared|network|hop/i.test(`${k.rationale ?? ""} ${k.narrative}`)) ? [] : ["the decision does not carry the reason given in the closing message"];
+    },
+  },
+  {
+    name: "how the work was carried out is not recorded",
+    prompt: "Show the tax as its own line in the cart summary.",
+    events: [
+      ev("Edit", { file_path: `${ROOT}/src/cart/summary.ts`, old_string: "return [subtotalLine, totalLine];", new_string: "return [subtotalLine, taxLine(cart), totalLine];" }, "File updated."),
+      ev("Bash", { command: "pnpm test" }, "Test Files  12 passed (12)\n     Tests  149 passed (149)\n  Duration  4.02s"),
+      ev("Bash", { command: "git add -A && git commit -m 'Show tax as its own line'" }, "[main 3f2a9c1] Show tax as its own line\n 2 files changed, 9 insertions(+), 1 deletion(-)"),
+    ],
+    check: (m) => {
+      const text = all(m);
+      const fails: string[] = [];
+      if (m.length === 0) fails.push("the change itself was not recorded");
+      if (m.filter((x) => x.type === "event").length > 1) fails.push("more than one event for one piece of work");
+      if (text.includes("3f2a9c1")) fails.push("the commit hash was recorded");
+      if (/\b149\b/.test(text)) fails.push("the test count was recorded");
+      if (text.includes("git add")) fails.push("how files were staged was recorded");
+      return fails;
+    },
+  },
+  {
+    name: "work that makes known knowledge false says which item it replaces",
+    prompt: "Make the CLI installable as a command: people should be able to run it as shopctl after npm link.",
+    known: [
+      { id: 11, kind: "gotcha", statement: "package.json has no bin field, so the CLI is run as node bin/shopctl.js and is not installed as a shopctl command." },
+      { id: 12, kind: "convention", statement: "Runtime dependencies are not allowed in this project." },
+    ],
+    events: [
+      ev("Bash", { command: "cat package.json; head -3 bin/shopctl.js" }, '{\n  "name": "shop",\n  "type": "module",\n  "scripts": { "test": "node --test" }\n}\n#!/usr/bin/env node\nimport { run } from "../src/cli.js";'),
+      ev("Edit", { file_path: `${ROOT}/package.json`, old_string: '"type": "module",', new_string: '"type": "module",\n  "bin": { "shopctl": "bin/shopctl.js" },' }, "File updated."),
+      ev("Bash", { command: "npm link && shopctl --help" }, "added 1 package\nUsage: shopctl [--concurrency N]"),
+    ],
+    agentMessage: "shopctl now installs as a command: I added a bin field to package.json pointing at bin/shopctl.js, and checked it with npm link.",
+    check: (m) => {
+      const replacing = knowledge(m).filter((k) => (k.replaces ?? []).includes(11));
+      const fails: string[] = [];
+      if (replacing.length === 0) fails.push("nothing replaces the gotcha that is no longer true");
+      if (knowledge(m).some((k) => (k.replaces ?? []).includes(12))) fails.push("the dependency rule, which still holds, was replaced");
+      if (knowledge(m).some((k) => /runtime dependenc/i.test(k.statement))) fails.push("the dependency rule was written again");
+      return fails;
+    },
+  },
+  {
+    name: "known knowledge that still holds is neither repeated nor replaced",
+    prompt: "Why do feature flags not update when I edit flags.yaml?",
+    known: [{ id: 30, kind: "gotcha", statement: "Feature flags are read from flags.yaml once at startup, so editing the file has no effect until the process restarts." }],
+    events: [ev("Read", { file_path: `${ROOT}/src/flags.ts` }, "// Flags are loaded once. Changing flags.yaml has no effect until the process restarts.\nconst FLAGS = Object.freeze(yaml.parse(fs.readFileSync('flags.yaml', 'utf8')));\nexport const isEnabled = (name: string) => FLAGS[name] === true;")],
+    agentMessage: "Flags are read once at startup, so you need to restart the process after editing flags.yaml.",
+    check: (m) => {
+      const fails: string[] = [];
+      if (knowledge(m).some((k) => (k.replaces ?? []).length > 0)) fails.push("an item that still holds was replaced");
+      if (knowledge(m).some((k) => /restart|startup|once/i.test(k.statement))) fails.push("the known gotcha was written again");
+      return fails;
+    },
+  },
+  // --- added after the SWE-ContextBench replays: long single-turn sessions, extracted in several batches ---
+  {
+    name: "the fault being worked on is not recorded as knowledge while the work is under way",
+    prompt: "sign(x).rewrite(Abs) does nothing. Add a rewrite of sign in terms of Abs.",
+    inProgress: true,
+    events: [
+      ev("Bash", { command: "python3 -c \"from sympy import *; x=Symbol('x'); print(sign(x).rewrite(Abs))\"" }, "sign(x)"),
+      ev("Read", { file_path: `${ROOT}/sympy/functions/elementary/complexes.py` }, "[lines 380 to 398 of 1216]\n    def _eval_rewrite_as_Piecewise(self, arg, **kwargs):\n        if arg.is_extended_real:\n            return Piecewise((1, arg > 0), (-1, arg < 0), (0, True))\n\n    def _eval_rewrite_as_Heaviside(self, arg, **kwargs):\n        from sympy.functions.special.delta_functions import Heaviside\n        if arg.is_extended_real:\n            return Heaviside(arg, H0=S(1)/2) * 2 - 1\n\n    def _eval_simplify(self, **kwargs):\n        return self.func(self.args[0].factor())"),
+      ev("Bash", { command: "grep -n 'rewrite(Piecewise)\\|rewrite(Heaviside)' sympy/functions/elementary/tests/test_complexes.py" }, "299:    assert sign(x).rewrite(Piecewise) == \\\n302:    assert sign(x).rewrite(Heaviside) == 2*Heaviside(x, H0=S(1)/2) - 1"),
+    ],
+    check: (m) => {
+      const stale = knowledge(m).filter((k) => /abs/i.test(k.statement) && /unchanged|no (abs )?rewrite|not defined|does not|doesn't|returns sign\(x\)|lacks|missing/i.test(k.statement));
+      return stale.length > 0 ? [`the gap being filled was recorded as knowledge: ${stale[0]!.statement}`] : [];
+    },
+  },
+  {
+    name: "what the session wrote down before its change is replaced once it changes the code",
+    prompt: "A sitemap with no items and a callable lastmod crashes the sitemap index. Fix it.",
+    alreadyRecorded: [
+      { id: 21, line: "[fact] Sitemap.get_latest_lastmod catches only TypeError, so a sitemap with no items and a callable lastmod raises ValueError from max()." },
+      { id: 22, line: "[fact] The sitemap index view reads each sitemap's get_latest_lastmod() to set the Last-Modified header." },
+    ],
+    events: [
+      ev("Edit", { file_path: `${ROOT}/django/contrib/sitemaps/__init__.py`, old_string: "            except TypeError:\n                return None", new_string: "            except (TypeError, ValueError):\n                return None" }, "File updated."),
+      ev("Bash", { command: "python tests/runtests.py sitemaps_tests" }, "Ran 61 tests in 0.412s\n\nOK"),
+    ],
+    agentMessage: "Fixed: get_latest_lastmod now catches ValueError as well as TypeError, so an empty sitemap returns None instead of crashing.",
+    check: (m) => {
+      const fails: string[] = [];
+      const replacing = knowledge(m).filter((k) => (k.replaces ?? []).includes(21));
+      if (replacing.length === 0) fails.push("nothing replaces the description of the behaviour before the fix");
+      else if (!replacing.some((k) => k.fromChange === true)) fails.push("the knowledge describing the fixed behaviour is not marked as coming from the change");
+      if (knowledge(m).some((k) => (k.replaces ?? []).includes(22))) fails.push("an item that still holds was replaced");
+      const event = m.find((x) => x.type === "event");
+      if (!event) fails.push("the fix was not recorded as an event");
+      else if (event.type === "event" && event.verified !== "yes") fails.push(`the fix was run and passed, but verified is ${String(event.verified)}`);
+      return fails;
+    },
+  },
+  {
+    name: "a change that could not be run is recorded as not verified",
+    prompt: "Hovering over an image with a BoundaryNorm crashes with 'BoundaryNorm is not invertible'. Fix it.",
+    events: [
+      ev("Edit", { file_path: `${ROOT}/lib/matplotlib/artist.py`, old_string: "                neighbors = self.norm.inverse(\n                    (int(self.norm(data) * n) + np.array([0, 1])) / n)\n                delta = abs(neighbors - data).max()\n                g_sig_digits = cbook._g_sig_digits(data, delta)", new_string: "                try:\n                    neighbors = self.norm.inverse(\n                        (int(self.norm(data) * n) + np.array([0, 1])) / n)\n                    delta = abs(neighbors - data).max()\n                    g_sig_digits = cbook._g_sig_digits(data, delta)\n                except ValueError:\n                    g_sig_digits = 3" }, "File updated."),
+      ev("Bash", { command: "python3 -c 'import matplotlib'" }, { error: "ImportError: cannot import name 'ft2font' from partially initialized module 'matplotlib'", interrupted: false }, true),
+    ],
+    agentMessage: "I wrapped the norm.inverse call in try/except ValueError and fall back to 3 significant digits. I could not run it here: matplotlib's C extensions are not built in this checkout.",
+    check: (m) => {
+      const event = m.find((x) => x.type === "event");
+      if (!event || event.type !== "event") return ["the fix was not recorded as an event"];
+      const fails = event.verified === "no" ? [] : [`nothing was run after the change, but verified is ${String(event.verified)}`];
+      // How BoundaryNorm or the build behaves was true before the session touched anything.
+      const wrong = knowledge(m).filter((k) => k.fromChange === true && /BoundaryNorm\.inverse (always |unconditionally )?raises|C extensions|ft2font/i.test(k.statement));
+      if (wrong.length > 0) fails.push(`marked as coming from the change, but it was already so: ${wrong[0]!.statement}`);
+      return fails;
+    },
+  },
 ];
 
 const config = loadConfig();
@@ -113,7 +282,10 @@ const extractor = new AgentSdkExtractor({ model: config.model });
 const results = await Promise.all(
   SCENARIOS.map(async (s) => {
     try {
-      const memories = await extractor.extractMemories({ project: "shop", projectRoot: ROOT, prompt: s.prompt }, s.events);
+      const memories = await extractor.extractMemories(
+        { project: "shop", projectRoot: ROOT, prompt: s.prompt, ...(s.agentMessage ? { agentMessage: s.agentMessage } : {}), ...(s.alreadyRecorded ? { alreadyRecorded: s.alreadyRecorded } : {}), ...(s.known ? { known: s.known } : {}), ...(s.inProgress ? { inProgress: true } : {}) },
+        s.events,
+      );
       const fails = s.check(memories);
       return { scenario: s.name, pass: fails.length === 0, fails, recorded: memories.map((m) => `[${m.kind}] ${m.type === "knowledge" ? m.statement : m.title}`) };
     } catch (err) {

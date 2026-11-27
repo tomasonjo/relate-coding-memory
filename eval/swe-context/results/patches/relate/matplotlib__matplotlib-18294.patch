@@ -1,0 +1,14 @@
+diff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py
+index 05922c9..2a0a4c8 100644
+--- a/lib/matplotlib/colors.py
++++ b/lib/matplotlib/colors.py
+@@ -1307,6 +1307,9 @@ class Normalize:
+         is_scalar = not np.iterable(value)
+         if is_scalar:
+             value = [value]
++        if is_scalar and value[0] is np.ma.masked:
++            # Avoid numpy's "converting a masked element to nan" warning.
++            return np.ma.array([np.nan], mask=[True], dtype=np.float64), True
+         dtype = np.min_scalar_type(value)
+         if np.issubdtype(dtype, np.integer) or dtype.type is np.bool_:
+             # bool_/int8/int16 -> float32; int32/int64 -> float64

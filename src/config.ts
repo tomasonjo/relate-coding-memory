@@ -19,6 +19,12 @@ export interface Config {
   /** 0 lets the OS pick a free port; hooks read the real one from workerFile. */
   port: number;
   model: string;
+  /**
+   * False makes the worker recall-only: hooks and tools still read memory, but sessions
+   * are not recorded and nothing is extracted. For evaluations and for looking around a
+   * store without adding to it.
+   */
+  capture: boolean;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -31,5 +37,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     vectorFile: path.join(dataDir, "vectors.bin"),
     port: env.RELATE_MEMORY_PORT ? Number(env.RELATE_MEMORY_PORT) : 0,
     model: env.RELATE_MEMORY_MODEL || "claude-haiku-5-5",
+    capture: env.RELATE_MEMORY_CAPTURE !== "off",
   };
 }

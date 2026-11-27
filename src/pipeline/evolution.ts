@@ -1,7 +1,7 @@
 import type { Extractor, KnowledgeRelation, RelationKind } from "../core/capture.ts";
 import { MemoryStoreError } from "../core/store.ts";
 import type { MemoryStore } from "../core/store.ts";
-import type { EntityRef, KnowledgeMemory, Memory, NewKnowledge, NewMemory } from "../core/types.ts";
+import type { EntityRef, KnowledgeMemory, LinkMeta, Memory, NewKnowledge, NewMemory } from "../core/types.ts";
 import type { SearchResult } from "./format.ts";
 
 export interface EvolutionOptions {
@@ -33,9 +33,12 @@ const MIN_CONFIDENCE = { same: 0.8, supersedes: 0.9, refines: 0.6, contradicts: 
  * What a verdict is allowed to do. A "supersedes" the model is not sure of is
  * still evidence of a conflict, so it is recorded as one instead of retiring anything.
  */
-export function effectiveRelation(relation: RelationKind, confidence: number): RelationKind {
+export function effectiveRelation(relation: RelationKind, confidence: number, sameSession = false): RelationKind {
   if (relation === "unrelated") return "unrelated";
   if (confidence >= MIN_CONFIDENCE[relation]) return relation;
+  // Within one session the two items are a before and an after on one timeline, with nothing in
+  // between that could make the earlier one right again, so the bar for a conflict is enough.
+  if (relation === "supersedes" && sameSession && confidence >= MIN_CONFIDENCE.contradicts) return "supersedes";
   if (relation === "supersedes" && confidence >= MIN_CONFIDENCE.contradicts) return "contradicts";
   return "unrelated";
 }
@@ -67,25 +70,55 @@ export class EvolutionService {
     this.log = options.log ?? (() => {});
   }
 
-  async place(input: NewMemory): Promise<Placement> {
+  /**
+   * `replaces` names existing knowledge this one is known to take the place of: the user said so,
+   * or the session that produced it changed the code. That is settled, so the model is not asked
+   * about those items. `by` says who settled it; the default is the user.
+   */
+  async place(input: NewMemory, options: { replaces?: number[]; by?: LinkMeta } = {}): Promise<Placement> {
     const resolved = this.resolveEntities(input);
     if (resolved.type === "event") {
       const memory = this.store.addMemory(resolved);
       return { memory, stored: true, actions: this.linkImplements(memory) };
     }
-    return this.placeKnowledge(resolved);
+    return this.placeKnowledge(resolved, options.replaces ?? [], options.by ?? { confidence: 1, source: "user", reason: "replaced explicitly" });
   }
 
-  private async placeKnowledge(input: NewKnowledge): Promise<Placement> {
-    const candidates = await this.candidates(input);
+  /** Retires each still-current item in `ids` in favour of `newerId`. An item already replaced or retracted is left as it is. */
+  private replace(newerId: number, ids: number[], by: LinkMeta): string[] {
+    const actions: string[] = [];
+    for (const id of ids) {
+      if (id === newerId) continue;
+      try {
+        this.store.supersede(newerId, id, by);
+        actions.push(`superseded #${id}`);
+      } catch (err) {
+        if (!(err instanceof MemoryStoreError)) throw err;
+        this.log("replacement skipped", { from: newerId, to: id, error: err.message });
+      }
+    }
+    return actions;
+  }
+
+  private async placeKnowledge(input: NewKnowledge, replaces: number[], by: LinkMeta): Promise<Placement> {
+    const candidates = (await this.candidates(input)).filter((k) => !replaces.includes(k.id));
     let relations: KnowledgeRelation[] = [];
+    const request =
+      candidates.length > 0 && input.sessionId !== undefined && input.promptNumber !== undefined
+        ? this.store.sessionPrompts(input.sessionId).find((p) => p.number === input.promptNumber)?.text
+        : undefined;
+    // Items this same session recorded earlier: written before the work the new one reports.
+    const sameSession = new Set(input.sessionId === undefined ? [] : candidates.filter((k) => k.sessionId === input.sessionId).map((k) => k.id));
     if (candidates.length > 0) {
       try {
         relations = await this.extractor.relateKnowledge({
+          ...(sameSession.size > 0 ? { sameSession: [...sameSession] } : {}),
           incoming: {
             kind: input.kind,
             statement: input.statement,
             ...(input.rationale !== undefined ? { rationale: input.rationale } : {}),
+            ...(input.narrative ? { narrative: input.narrative } : {}),
+            ...(request ? { request } : {}),
             appliesTo: [...(input.appliesTo?.files ?? []), ...(input.appliesTo?.entities ?? []).map((e) => e.name)],
           },
           existing: candidates,
@@ -95,18 +128,22 @@ export class EvolutionService {
         this.log("relation check failed; stored without links", { error: String(err) });
       }
     }
-    const confident = relations.map((r) => ({ ...r, relation: effectiveRelation(r.relation, r.confidence) })).filter((r) => r.relation !== "unrelated");
+    if (relations.length > 0) {
+      // Every verdict is logged, including those too weak to act on: this is the audit trail for why an item was dropped, retired or kept.
+      this.log("relation verdicts", { statement: input.statement.slice(0, 120), verdicts: relations.map((r) => ({ id: r.id, relation: r.relation, confidence: r.confidence })) });
+    }
+    const confident = relations.map((r) => ({ ...r, relation: effectiveRelation(r.relation, r.confidence, sameSession.has(r.id)) })).filter((r) => r.relation !== "unrelated");
 
     // A repeat: strengthen what exists, and keep any scope the repeat adds.
     const same = confident.filter((r) => r.relation === "same").sort((a, b) => b.confidence - a.confidence)[0];
     if (same) {
       const memory = this.store.reinforce(same.id, this.now());
       this.store.addScope(same.id, input.appliesTo ?? {});
-      return { memory, stored: false, actions: [`reinforced #${same.id}`] };
+      return { memory, stored: false, actions: [`reinforced #${same.id}`, ...this.replace(same.id, replaces, by)] };
     }
 
     const memory = this.store.addMemory(input);
-    const actions: string[] = [];
+    const actions: string[] = this.replace(memory.id, replaces, by);
     for (const relation of confident) {
       const meta = { confidence: relation.confidence, source: "llm" as const, reason: relation.reason };
       try {

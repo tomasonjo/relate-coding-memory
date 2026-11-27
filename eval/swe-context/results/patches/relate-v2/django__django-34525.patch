@@ -1,0 +1,72 @@
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index b89b6b5..cbfcfb4 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -140,6 +140,38 @@ class CreateModel(ModelOperation):
+             and not self.options.get("proxy", False)
+         ):
+             return []
++        elif (
++            isinstance(operation, RenameIndex)
++            and self.name_lower == operation.model_name_lower
++            and operation.old_fields
++            and any(
++                tuple(t) == tuple(operation.old_fields)
++                for t in self.options.get("index_together") or ()
++            )
++        ):
++            options = {**self.options}
++            remaining = [
++                t
++                for t in options["index_together"]
++                if tuple(t) != tuple(operation.old_fields)
++            ]
++            if remaining:
++                options["index_together"] = remaining
++            else:
++                options.pop("index_together")
++            options["indexes"] = [
++                *options.get("indexes", []),
++                models.Index(fields=operation.old_fields, name=operation.new_name),
++            ]
++            return [
++                CreateModel(
++                    self.name,
++                    fields=self.fields,
++                    options=options,
++                    bases=self.bases,
++                    managers=self.managers,
++                )
++            ]
+         elif (
+             isinstance(operation, RenameModel)
+             and self.name_lower == operation.old_name_lower
+@@ -647,6 +679,28 @@ class AlterIndexTogether(AlterTogetherOptionOperation):
+     def __init__(self, name, index_together):
+         super().__init__(name, index_together)
+ 
++    def reduce(self, operation, app_label):
++        if (
++            isinstance(operation, RenameIndex)
++            and self.name_lower == operation.model_name_lower
++            and operation.old_fields
++            and self.option_value
++            and tuple(operation.old_fields) in self.option_value
++        ):
++            remaining = self.option_value - {tuple(operation.old_fields)}
++            result = [
++                AddIndex(
++                    self.name,
++                    models.Index(
++                        fields=operation.old_fields, name=operation.new_name
++                    ),
++                )
++            ]
++            if remaining:
++                result.insert(0, AlterIndexTogether(self.name, remaining))
++            return result
++        return super().reduce(operation, app_label)
++
+ 
+ class AlterOrderWithRespectTo(ModelOptionOperation):
+     """Represent a change with the order_with_respect_to option."""

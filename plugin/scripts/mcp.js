@@ -17053,7 +17053,8 @@ function loadConfig(env = process.env) {
     logFile: path.join(dataDir, "worker.log"),
     vectorFile: path.join(dataDir, "vectors.bin"),
     port: env.RELATE_MEMORY_PORT ? Number(env.RELATE_MEMORY_PORT) : 0,
-    model: env.RELATE_MEMORY_MODEL || "claude-haiku-5-5"
+    model: env.RELATE_MEMORY_MODEL || "claude-haiku-5-5",
+    capture: env.RELATE_MEMORY_CAPTURE !== "off"
   };
 }
 
@@ -17280,7 +17281,7 @@ async function runTool(name, args, cwd2, call) {
 }
 
 // src/mcp/main.ts
-var TOOL_TIMEOUT_MS = 15e3;
+var TOOL_TIMEOUT_MS = 6e4;
 var cwd = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 var server = new Server({ name: "relate-memory", version: VERSION }, { capabilities: { tools: {} } });
 server.setRequestHandler(ListToolsRequestSchema, async () => ({

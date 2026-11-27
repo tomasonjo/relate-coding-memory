@@ -1,0 +1,18 @@
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index ad436cf..cc3c824 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -448,12 +448,7 @@ class ModelOptionOperation(ModelOperation):
+ 
+ 
+ class FieldRelatedOptionOperation(ModelOptionOperation):
+-    def reduce(self, operation, app_label=None):
+-        if (isinstance(operation, FieldOperation) and
+-                self.name_lower == operation.model_name_lower and
+-                not self.references_field(operation.model_name, operation.name)):
+-            return [operation, self]
+-        return super().reduce(operation, app_label=app_label)
++    pass
+ 
+ 
+ class AlterUniqueTogether(FieldRelatedOptionOperation):

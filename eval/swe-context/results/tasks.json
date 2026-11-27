@@ -1,0 +1,449 @@
+[
+ {
+  "id": "django__django-29124",
+  "repo": "django/django",
+  "created": "2018-07-14",
+  "files": [
+   "django/db/migrations/operations/models.py"
+  ],
+  "exp": [
+   {
+    "id": "django__django-12708",
+    "in_lite": true,
+    "transcript": [
+     "69a597dd.jsonl"
+    ],
+    "created": "2020-04-12",
+    "shared": []
+   }
+  ],
+  "role": "pilot"
+ },
+ {
+  "id": "django__django-11776",
+  "repo": "django/django",
+  "created": "2014-04-15",
+  "files": [
+   "AUTHORS",
+   "django/forms/forms.py",
+   "django/forms/utils.py",
+   "docs/releases/1.8.txt",
+   "docs/topics/forms/index.txt"
+  ],
+  "exp": [
+   {
+    "id": "django__django-14608",
+    "in_lite": true,
+    "transcript": [
+     "6febfb11.jsonl"
+    ],
+    "created": "2021-07-07",
+    "shared": []
+   }
+  ],
+  "role": "pilot"
+ },
+ {
+  "id": "django__django-27858",
+  "repo": "django/django",
+  "created": "2017-02-18",
+  "files": [
+   "AUTHORS",
+   "django/core/management/base.py",
+   "django/db/migrations/executor.py",
+   "django/db/migrations/recorder.py",
+   "docs/ref/django-admin.txt"
+  ],
+  "exp": [
+   {
+    "id": "django__django-15252",
+    "in_lite": true,
+    "transcript": [
+     "ef692749.jsonl"
+    ],
+    "created": "2021-12-28",
+    "shared": [
+     "django/db/migrations/executor.py"
+    ]
+   }
+  ],
+  "role": "pilot"
+ },
+ {
+  "id": "django__django-25916",
+  "repo": "django/django",
+  "created": "2021-03-01",
+  "files": [
+   "django/contrib/sitemaps/__init__.py",
+   "django/contrib/sitemaps/templates/sitemap_index.xml",
+   "django/contrib/sitemaps/views.py",
+   "docs/internals/deprecation.txt",
+   "docs/ref/contrib/sitemaps.txt",
+   "docs/releases/4.1.txt"
+  ],
+  "exp": [
+   {
+    "id": "django__django-16255",
+    "in_lite": true,
+    "transcript": [
+     "3fc019f0.jsonl"
+    ],
+    "created": "2022-11-04",
+    "shared": [
+     "django/contrib/sitemaps/__init__.py"
+    ]
+   }
+  ],
+  "role": "pilot"
+ },
+ {
+  "id": "django__django-34525",
+  "repo": "django/django",
+  "created": "2023-05-02",
+  "files": [
+   "django/db/migrations/operations/models.py",
+   "docs/releases/4.2.1.txt",
+   "docs/releases/4.2.txt"
+  ],
+  "exp": [
+   {
+    "id": "django__django-16820",
+    "in_lite": true,
+    "transcript": [
+     "1856adc9.jsonl"
+    ],
+    "created": "2023-05-02",
+    "shared": [
+     "django/db/migrations/operations/models.py"
+    ]
+   }
+  ],
+  "role": "holdout"
+ },
+ {
+  "id": "django__django-35356",
+  "repo": "django/django",
+  "created": "2024-04-06",
+  "files": [
+   "django/db/models/query_utils.py",
+   "django/db/models/sql/compiler.py",
+   "django/db/models/sql/query.py"
+  ],
+  "exp": [
+   {
+    "id": "django__django-16910",
+    "in_lite": true,
+    "transcript": [
+     "656f430c.jsonl"
+    ],
+    "created": "2023-05-31",
+    "shared": [
+     "django/db/models/sql/query.py"
+    ]
+   }
+  ],
+  "role": "holdout"
+ },
+ {
+  "id": "django__django-30254",
+  "repo": "django/django",
+  "created": "2019-03-14",
+  "files": [
+   "django/db/models/base.py"
+  ],
+  "exp": [
+   {
+    "id": "django__django-11999",
+    "in_lite": true,
+    "transcript": [
+     "91fdb806.jsonl"
+    ],
+    "created": "2019-10-31",
+    "shared": []
+   }
+  ],
+  "role": "holdout"
+ },
+ {
+  "id": "django__django-28916",
+  "repo": "django/django",
+  "created": "2018-07-14",
+  "files": [
+   "django/db/migrations/operations/models.py"
+  ],
+  "exp": [
+   {
+    "id": "django__django-12708",
+    "in_lite": true,
+    "transcript": [
+     "69a597dd.jsonl"
+    ],
+    "created": "2020-04-12",
+    "shared": []
+   }
+  ],
+  "role": "holdout"
+ },
+ {
+  "id": "sympy__sympy-12426",
+  "repo": "sympy/sympy",
+  "created": "2017-03-26",
+  "files": [
+   "sympy/matrices/expressions/diagonal.py"
+  ],
+  "exp": [
+   {
+    "id": "sympy__sympy-12419",
+    "in_lite": true,
+    "transcript": [
+     "2e53916a.jsonl"
+    ],
+    "created": "2017-03-25",
+    "shared": []
+   }
+  ],
+  "role": "pilot"
+ },
+ {
+  "id": "sympy__sympy-19558",
+  "repo": "sympy/sympy",
+  "created": "2020-06-04",
+  "files": [
+   "sympy/functions/elementary/complexes.py"
+  ],
+  "exp": [
+   {
+    "id": "sympy__sympy-19487",
+    "in_lite": true,
+    "transcript": [
+     "cdad54e3.jsonl"
+    ],
+    "created": "2020-06-04",
+    "shared": [
+     "sympy/functions/elementary/complexes.py"
+    ]
+   }
+  ],
+  "role": "pilot"
+ },
+ {
+  "id": "sympy__sympy-11286",
+  "repo": "sympy/sympy",
+  "created": "2016-07-11",
+  "files": [
+   "AUTHORS",
+   "sympy/printing/octave.py"
+  ],
+  "exp": [
+   {
+    "id": "sympy__sympy-11400",
+    "in_lite": true,
+    "transcript": [
+     "9d410eca.jsonl"
+    ],
+    "created": "2016-07-15",
+    "shared": []
+   }
+  ],
+  "role": "holdout"
+ },
+ {
+  "id": "sympy__sympy-19235",
+  "repo": "sympy/sympy",
+  "created": "2020-05-01",
+  "files": [
+   "sympy/printing/latex.py"
+  ],
+  "exp": [
+   {
+    "id": "sympy__sympy-14774",
+    "in_lite": true,
+    "transcript": [
+     "74feb7fb.jsonl"
+    ],
+    "created": "2018-06-05",
+    "shared": [
+     "sympy/printing/latex.py"
+    ]
+   }
+  ],
+  "role": "holdout"
+ },
+ {
+  "id": "sympy__sympy-16689",
+  "repo": "sympy/sympy",
+  "created": "2019-05-09",
+  "files": [
+   "sympy/utilities/codegen.py"
+  ],
+  "exp": [
+   {
+    "id": "sympy__sympy-16792",
+    "in_lite": true,
+    "transcript": [
+     "240da270.jsonl"
+    ],
+    "created": "2019-05-09",
+    "shared": [
+     "sympy/utilities/codegen.py"
+    ]
+   }
+  ],
+  "role": "holdout"
+ },
+ {
+  "id": "matplotlib__matplotlib-23098",
+  "repo": "matplotlib/matplotlib",
+  "created": "2022-04-12",
+  "files": [
+   "lib/matplotlib/artist.py"
+  ],
+  "exp": [
+   {
+    "id": "matplotlib__matplotlib-22835",
+    "in_lite": true,
+    "transcript": [
+     "e6c713e0.jsonl"
+    ],
+    "created": "2022-04-12",
+    "shared": [
+     "lib/matplotlib/artist.py"
+    ]
+   }
+  ],
+  "role": "pilot"
+ },
+ {
+  "id": "matplotlib__matplotlib-18294",
+  "repo": "matplotlib/matplotlib",
+  "created": "2023-03-25",
+  "files": [
+   "lib/matplotlib/axes/_axes.py",
+   "lib/matplotlib/cbook.py"
+  ],
+  "exp": [
+   {
+    "id": "matplotlib__matplotlib-24149",
+    "in_lite": true,
+    "transcript": [
+     "f726d39c.jsonl"
+    ],
+    "created": "2022-10-12",
+    "shared": [
+     "lib/matplotlib/axes/_axes.py"
+    ]
+   }
+  ],
+  "role": "holdout"
+ },
+ {
+  "id": "scikit-learn__scikit-learn-25634",
+  "repo": "scikit-learn/scikit-learn",
+  "created": "2023-02-17",
+  "files": [
+   "doc/whats_new/v1.3.rst",
+   "sklearn/utils/multiclass.py"
+  ],
+  "exp": [
+   {
+    "id": "scikit-learn__scikit-learn-25638",
+    "in_lite": true,
+    "transcript": [
+     "302cbd3f.jsonl"
+    ],
+    "created": "2023-02-17",
+    "shared": [
+     "sklearn/utils/multiclass.py"
+    ]
+   }
+  ],
+  "role": "pilot"
+ },
+ {
+  "id": "scikit-learn__scikit-learn-25637",
+  "repo": "scikit-learn/scikit-learn",
+  "created": "2023-03-10",
+  "files": [
+   "doc/whats_new/v1.3.rst",
+   "sklearn/utils/validation.py"
+  ],
+  "exp": [
+   {
+    "id": "scikit-learn__scikit-learn-25638",
+    "in_lite": true,
+    "transcript": [
+     "302cbd3f.jsonl"
+    ],
+    "created": "2023-02-17",
+    "shared": []
+   }
+  ],
+  "role": "holdout"
+ },
+ {
+  "id": "astropy__astropy-15082",
+  "repo": "astropy/astropy",
+  "created": "2023-07-21",
+  "files": [
+   "astropy/nddata/mixins/ndarithmetic.py",
+   "docs/changes/nddata/15082.bugfix.rst"
+  ],
+  "exp": [
+   {
+    "id": "astropy__astropy-14995",
+    "in_lite": true,
+    "transcript": [
+     "04050418.jsonl"
+    ],
+    "created": "2023-06-27",
+    "shared": [
+     "astropy/nddata/mixins/ndarithmetic.py"
+    ]
+   }
+  ],
+  "role": "pilot"
+ },
+ {
+  "id": "psf__requests-2344",
+  "repo": "psf/requests",
+  "created": "2014-11-16",
+  "files": [
+   "requests/models.py"
+  ],
+  "exp": [
+   {
+    "id": "psf__requests-2674",
+    "in_lite": true,
+    "transcript": [
+     "cf6f4b38.jsonl"
+    ],
+    "created": "2015-07-17",
+    "shared": []
+   }
+  ],
+  "role": "pilot"
+ },
+ {
+  "id": "psf__requests-3481",
+  "repo": "psf/requests",
+  "created": "2016-09-15",
+  "files": [
+   "requests/models.py",
+   "requests/utils.py"
+  ],
+  "exp": [
+   {
+    "id": "psf__requests-3362",
+    "in_lite": true,
+    "transcript": [
+     "75329b41.jsonl"
+    ],
+    "created": "2016-06-24",
+    "shared": [
+     "requests/utils.py"
+    ]
+   }
+  ],
+  "role": "holdout"
+ }
+]

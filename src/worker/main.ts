@@ -6,12 +6,13 @@ import { loadConfig, VERSION } from "../config.ts";
 import { MemoryStoreError } from "../core/store.ts";
 import { AgentSdkExtractor } from "../extract/agent-sdk.ts";
 import { LocalEmbedder } from "../embed/local.ts";
-import { CaptureService } from "../pipeline/capture.ts";
+import { CaptureService, REPLACED_BY_SESSION } from "../pipeline/capture.ts";
 import { EvolutionService } from "../pipeline/evolution.ts";
 import { RecallService } from "../pipeline/recall.ts";
 import { LexicalIndex } from "../search/lexical.ts";
 import { VectorIndex } from "../search/vectors.ts";
 import { RelateMemoryStore } from "../store/relate-store.ts";
+import { createCodeProbe } from "./code.ts";
 import { detectRenames } from "./git.ts";
 import { createProjectResolver } from "./project.ts";
 import { createServer } from "./server.ts";
@@ -38,19 +39,21 @@ try {
 const extractor = new AgentSdkExtractor({ model: config.model, log });
 const resolveProject = createProjectResolver();
 const vector = new VectorIndex(new LocalEmbedder(), config.vectorFile);
-const recall = new RecallService(store, { lexical: new LexicalIndex(), vector }, { log });
+const recall = new RecallService(store, { lexical: new LexicalIndex(), vector }, { log, probe: createCodeProbe() });
 const evolution = new EvolutionService(store, extractor, recall, { log });
 const capture = new CaptureService(store, extractor, {
-  place: (memory) => evolution.place(memory),
+  // What extraction says the session's own work replaced is recorded as such, not as a statement by the user.
+  place: (memory, options) =>
+    evolution.place(memory, options?.replaces ? { replaces: options.replaces, by: REPLACED_BY_SESSION } : {}),
   detectRenames,
-  resolveRoot: (cwd) => resolveProject(cwd).root,
+  resolveProject,
   log,
   ignoredToolPrefixes: ["mcp__plugin_relate-memory"],
   onMemoryStored: (memory) => recall.index(memory),
   onSessionEnd: (sessionId) => recall.forgetSession(sessionId),
 });
 const token = randomBytes(24).toString("hex");
-const server = createServer({ capture, store, recall, evolution, resolveProject, token, log });
+const server = createServer({ capture, store, recall, evolution, resolveProject, token, log, captureEnabled: config.capture });
 
 /** Search indexes are rebuilt from the store behind the listening server; context injection does not wait for them. */
 async function buildIndexes(): Promise<void> {
@@ -69,7 +72,7 @@ async function buildIndexes(): Promise<void> {
 server.listen(config.port, "127.0.0.1", () => {
   const port = (server.address() as AddressInfo).port;
   fs.writeFileSync(config.workerFile, JSON.stringify({ port, pid: process.pid, token, version: VERSION }), { mode: 0o600 });
-  log("worker listening", { port, pid: process.pid, store: config.storePath, model: config.model });
+  log("worker listening", { port, pid: process.pid, store: config.storePath, model: config.model, capture: config.capture });
   buildIndexes().catch((err) => log("index build failed", { error: String(err) }));
 });
 

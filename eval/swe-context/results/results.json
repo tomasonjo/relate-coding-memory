@@ -1,0 +1,2102 @@
+[
+ {
+  "task": "django__django-29124",
+  "set": "pilot",
+  "experience": [
+   "django__django-12708"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none": false,
+   "claude-mem": false,
+   "relate": false,
+   "relate-v2": false,
+   "relate-final": false
+  },
+  "turns": {
+   "none": 24,
+   "claude-mem": 34,
+   "relate": 24,
+   "relate-v2": 17,
+   "relate-final": 16
+  },
+  "costUsd": {
+   "none": 0.183,
+   "claude-mem": 0.352,
+   "relate": 0.235,
+   "relate-v2": 0.144,
+   "relate-final": 0.119
+  },
+  "fileContextInjections": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 19,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 6,
+    "sessionContextChars": 1584
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 1,
+    "entities": 4,
+    "sessionContextChars": 2176
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 4,
+    "activeKnowledge": 3,
+    "supersededKnowledge": 0,
+    "files": 1,
+    "entities": 5,
+    "sessionContextChars": 1965
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 4080,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1584,
+    "holds": 4,
+    "disputed": 1,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 2176,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 2
+   },
+   "relate-final": {
+    "chars": 1965,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 2
+   }
+  }
+ },
+ {
+  "task": "django__django-11776",
+  "set": "pilot",
+  "experience": [
+   "django__django-14608"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none": false,
+   "claude-mem": false,
+   "relate": false,
+   "relate-v2": false,
+   "relate-final": false
+  },
+  "turns": {
+   "none": 8,
+   "claude-mem": 8,
+   "relate": 7,
+   "relate-v2": 9,
+   "relate-final": 8
+  },
+  "costUsd": {
+   "none": 0.07,
+   "claude-mem": 0.072,
+   "relate": 0.055,
+   "relate-v2": 0.06,
+   "relate-final": 0.055
+  },
+  "fileContextInjections": {
+   "claude-mem": 0,
+   "relate": 1,
+   "relate-v2": 1,
+   "relate-final": 1
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 14,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 4,
+    "activeKnowledge": 3,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 5,
+    "sessionContextChars": 1400
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 5,
+    "entities": 10,
+    "sessionContextChars": 2089
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 6,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 8,
+    "sessionContextChars": 2723
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 3546,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1400,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 2089,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 1
+   },
+   "relate-final": {
+    "chars": 2723,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 3
+   }
+  }
+ },
+ {
+  "task": "django__django-27858",
+  "set": "pilot",
+  "experience": [
+   "django__django-15252"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none": true,
+   "claude-mem": true,
+   "relate": true,
+   "relate-v2": true,
+   "relate-final": true
+  },
+  "turns": {
+   "none": 4,
+   "claude-mem": 5,
+   "relate": 8,
+   "relate-v2": 7,
+   "relate-final": 7
+  },
+  "costUsd": {
+   "none": 0.036,
+   "claude-mem": 0.066,
+   "relate": 0.076,
+   "relate-v2": 0.057,
+   "relate-final": 0.059
+  },
+  "fileContextInjections": {
+   "claude-mem": 1,
+   "relate": 1,
+   "relate-v2": 1,
+   "relate-final": 1
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 19,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 0,
+    "files": 6,
+    "entities": 19,
+    "sessionContextChars": 1940
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 18,
+    "sessionContextChars": 2190
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 6,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 9,
+    "sessionContextChars": 2768
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 4052,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1940,
+    "holds": 5,
+    "disputed": 1,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 2190,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 2
+   },
+   "relate-final": {
+    "chars": 2768,
+    "holds": 5,
+    "disputed": 0,
+    "absent": 2
+   }
+  }
+ },
+ {
+  "task": "django__django-25916",
+  "set": "pilot",
+  "experience": [
+   "django__django-16255"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none": false,
+   "claude-mem": false,
+   "relate": false,
+   "relate-v2": false,
+   "relate-final": false
+  },
+  "turns": {
+   "none": 8,
+   "claude-mem": 13,
+   "relate": 7,
+   "relate-v2": 7,
+   "relate-final": 7
+  },
+  "costUsd": {
+   "none": 0.071,
+   "claude-mem": 0.129,
+   "relate": 0.078,
+   "relate-v2": 0.067,
+   "relate-final": 0.056
+  },
+  "fileContextInjections": {
+   "claude-mem": 1,
+   "relate": 0,
+   "relate-v2": 1,
+   "relate-final": 1
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 15,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 2,
+    "activeKnowledge": 1,
+    "supersededKnowledge": 0,
+    "files": 3,
+    "entities": 5,
+    "sessionContextChars": 976
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 3,
+    "entities": 6,
+    "sessionContextChars": 2163
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 4,
+    "activeKnowledge": 3,
+    "supersededKnowledge": 0,
+    "files": 3,
+    "entities": 4,
+    "sessionContextChars": 2185
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 3399,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 976,
+    "holds": 1,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 2163,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 3
+   },
+   "relate-final": {
+    "chars": 2185,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 2
+   }
+  }
+ },
+ {
+  "task": "django__django-34525",
+  "set": "holdout",
+  "experience": [
+   "django__django-16820"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none": false,
+   "claude-mem": false,
+   "relate": false,
+   "relate-v2": false,
+   "relate-final": false
+  },
+  "turns": {
+   "none": 12,
+   "claude-mem": 9,
+   "relate": 13,
+   "relate-v2": 12,
+   "relate-final": 11
+  },
+  "costUsd": {
+   "none": 0.084,
+   "claude-mem": 0.113,
+   "relate": 0.096,
+   "relate-v2": 0.112,
+   "relate-final": 0.086
+  },
+  "fileContextInjections": {
+   "claude-mem": 0,
+   "relate": 3,
+   "relate-v2": 1,
+   "relate-final": 1
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 49,
+    "summaries": 0,
+    "sessions": 1,
+    "expiredObserverInputs": 9
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 13,
+    "activeKnowledge": 10,
+    "supersededKnowledge": 0,
+    "files": 6,
+    "entities": 20,
+    "sessionContextChars": 2801
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 13,
+    "activeKnowledge": 11,
+    "supersededKnowledge": 0,
+    "files": 7,
+    "entities": 16,
+    "sessionContextChars": 3403
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 13,
+    "activeKnowledge": 11,
+    "supersededKnowledge": 0,
+    "files": 7,
+    "entities": 19,
+    "sessionContextChars": 3623
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 4464,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 2801,
+    "holds": 10,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 3403,
+    "holds": 9,
+    "disputed": 0,
+    "absent": 4
+   },
+   "relate-final": {
+    "chars": 3623,
+    "holds": 10,
+    "disputed": 0,
+    "absent": 3
+   }
+  }
+ },
+ {
+  "task": "django__django-35356",
+  "set": "holdout",
+  "experience": [
+   "django__django-16910"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none": false,
+   "claude-mem": false,
+   "relate": false,
+   "relate-v2": false,
+   "relate-final": false
+  },
+  "turns": {
+   "none": 9,
+   "claude-mem": 14,
+   "relate": 6,
+   "relate-v2": 10,
+   "relate-final": 11
+  },
+  "costUsd": {
+   "none": 0.053,
+   "claude-mem": 0.192,
+   "relate": 0.079,
+   "relate-v2": 0.087,
+   "relate-final": 0.068
+  },
+  "fileContextInjections": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 1,
+   "relate-final": 0
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 31,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 6,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 0,
+    "files": 5,
+    "entities": 10,
+    "sessionContextChars": 1727
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 3,
+    "activeKnowledge": 2,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 4,
+    "sessionContextChars": 1351
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 4,
+    "activeKnowledge": 3,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 6,
+    "sessionContextChars": 1888
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 5147,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1727,
+    "holds": 5,
+    "disputed": 1,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 1351,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-final": {
+    "chars": 1888,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 0
+   }
+  }
+ },
+ {
+  "task": "django__django-30254",
+  "set": "holdout",
+  "experience": [
+   "django__django-11999"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none": true,
+   "claude-mem": true,
+   "relate": true,
+   "relate-v2": true,
+   "relate-final": true
+  },
+  "turns": {
+   "none": 7,
+   "claude-mem": 5,
+   "relate": 4,
+   "relate-v2": 6,
+   "relate-final": 6
+  },
+  "costUsd": {
+   "none": 0.045,
+   "claude-mem": 0.051,
+   "relate": 0.042,
+   "relate-v2": 0.05,
+   "relate-final": 0.044
+  },
+  "fileContextInjections": {
+   "claude-mem": 0,
+   "relate": 1,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 19,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 3,
+    "supersededKnowledge": 0,
+    "files": 3,
+    "entities": 6,
+    "sessionContextChars": 1668
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 6,
+    "supersededKnowledge": 1,
+    "files": 4,
+    "entities": 7,
+    "sessionContextChars": 2776
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 6,
+    "sessionContextChars": 2375
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 3665,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1668,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 2776,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 4
+   },
+   "relate-final": {
+    "chars": 2375,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 3
+   }
+  }
+ },
+ {
+  "task": "django__django-28916",
+  "set": "holdout",
+  "experience": [
+   "django__django-12708"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none": false,
+   "claude-mem": false,
+   "relate": false,
+   "relate-v2": false,
+   "relate-final": false
+  },
+  "turns": {
+   "none": 11,
+   "claude-mem": 8,
+   "relate": 7,
+   "relate-v2": 11,
+   "relate-final": 9
+  },
+  "costUsd": {
+   "none": 0.097,
+   "claude-mem": 0.088,
+   "relate": 0.061,
+   "relate-v2": 0.091,
+   "relate-final": 0.083
+  },
+  "fileContextInjections": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 22,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 4,
+    "activeKnowledge": 3,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 7,
+    "sessionContextChars": 1381
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 3,
+    "activeKnowledge": 2,
+    "supersededKnowledge": 0,
+    "files": 1,
+    "entities": 2,
+    "sessionContextChars": 1805
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 3,
+    "activeKnowledge": 2,
+    "supersededKnowledge": 0,
+    "files": 1,
+    "entities": 2,
+    "sessionContextChars": 1854
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 4845,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1381,
+    "holds": 3,
+    "disputed": 1,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 1805,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 1
+   },
+   "relate-final": {
+    "chars": 1854,
+    "holds": 1,
+    "disputed": 0,
+    "absent": 2
+   }
+  }
+ },
+ {
+  "task": "sympy__sympy-12426",
+  "set": "pilot",
+  "experience": [
+   "sympy__sympy-12419"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none": false,
+   "claude-mem": false,
+   "relate": false,
+   "relate-v2": false,
+   "relate-final": false
+  },
+  "turns": {
+   "none": 7,
+   "claude-mem": 9,
+   "relate": 5,
+   "relate-v2": 7,
+   "relate-final": 6
+  },
+  "costUsd": {
+   "none": 0.053,
+   "claude-mem": 0.073,
+   "relate": 0.039,
+   "relate-v2": 0.04,
+   "relate-final": 0.039
+  },
+  "fileContextInjections": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 34,
+    "summaries": 0,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 6,
+    "supersededKnowledge": 0,
+    "files": 5,
+    "entities": 12,
+    "sessionContextChars": 2010
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 1,
+    "files": 6,
+    "entities": 11,
+    "sessionContextChars": 1982
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 6,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 1,
+    "files": 4,
+    "entities": 7,
+    "sessionContextChars": 1712
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 3310,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 2010,
+    "holds": 6,
+    "disputed": 1,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 1982,
+    "holds": 5,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-final": {
+    "chars": 1712,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 0
+   }
+  }
+ },
+ {
+  "task": "sympy__sympy-19558",
+  "set": "pilot",
+  "experience": [
+   "sympy__sympy-19487"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none": false,
+   "claude-mem": false,
+   "relate": false,
+   "relate-v2": false,
+   "relate-final": false
+  },
+  "turns": {
+   "none": 21,
+   "claude-mem": 20,
+   "relate": 15,
+   "relate-v2": 10,
+   "relate-final": 14
+  },
+  "costUsd": {
+   "none": 0.145,
+   "claude-mem": 0.18,
+   "relate": 0.129,
+   "relate-v2": 0.079,
+   "relate-final": 0.117
+  },
+  "fileContextInjections": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 15,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 6,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 4,
+    "sessionContextChars": 1660
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 2,
+    "activeKnowledge": 1,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 4,
+    "sessionContextChars": 1430
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 4,
+    "sessionContextChars": 2097
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 3463,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1660,
+    "holds": 5,
+    "disputed": 1,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 1430,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 2
+   },
+   "relate-final": {
+    "chars": 2097,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 3
+   }
+  }
+ },
+ {
+  "task": "sympy__sympy-11286",
+  "set": "holdout",
+  "experience": [
+   "sympy__sympy-11400"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none": true,
+   "claude-mem": true,
+   "relate": true,
+   "relate-v2": true,
+   "relate-final": true
+  },
+  "turns": {
+   "none": 5,
+   "claude-mem": 4,
+   "relate": 6,
+   "relate-v2": 5,
+   "relate-final": 5
+  },
+  "costUsd": {
+   "none": 0.034,
+   "claude-mem": 0.044,
+   "relate": 0.032,
+   "relate-v2": 0.032,
+   "relate-final": 0.035
+  },
+  "fileContextInjections": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 21,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 6,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 10,
+    "sessionContextChars": 1880
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 8,
+    "sessionContextChars": 1881
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 1,
+    "files": 4,
+    "entities": 11,
+    "sessionContextChars": 2467
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 3695,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1880,
+    "holds": 6,
+    "disputed": 1,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 1881,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 2
+   },
+   "relate-final": {
+    "chars": 2467,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 2
+   }
+  }
+ },
+ {
+  "task": "sympy__sympy-19235",
+  "set": "holdout",
+  "experience": [
+   "sympy__sympy-14774"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none": false,
+   "claude-mem": true,
+   "relate": true,
+   "relate-v2": false,
+   "relate-final": true
+  },
+  "turns": {
+   "none": 6,
+   "claude-mem": 4,
+   "relate": 5,
+   "relate-v2": 5,
+   "relate-final": 5
+  },
+  "costUsd": {
+   "none": 0.048,
+   "claude-mem": 0.054,
+   "relate": 0.042,
+   "relate-v2": 0.04,
+   "relate-final": 0.036
+  },
+  "fileContextInjections": {
+   "claude-mem": 1,
+   "relate": 1,
+   "relate-v2": 1,
+   "relate-final": 1
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 18,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 6,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 7,
+    "sessionContextChars": 1927
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 3,
+    "activeKnowledge": 2,
+    "supersededKnowledge": 0,
+    "files": 1,
+    "entities": 2,
+    "sessionContextChars": 1305
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 1,
+    "entities": 5,
+    "sessionContextChars": 1622
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 3817,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1927,
+    "holds": 5,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 1305,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-final": {
+    "chars": 1622,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 0
+   }
+  }
+ },
+ {
+  "task": "sympy__sympy-16689",
+  "set": "holdout",
+  "experience": [
+   "sympy__sympy-16792"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none": true,
+   "claude-mem": true,
+   "relate": true,
+   "relate-v2": true,
+   "relate-final": true
+  },
+  "turns": {
+   "none": 5,
+   "claude-mem": 6,
+   "relate": 6,
+   "relate-v2": 6,
+   "relate-final": 7
+  },
+  "costUsd": {
+   "none": 0.048,
+   "claude-mem": 0.067,
+   "relate": 0.067,
+   "relate-v2": 0.06,
+   "relate-final": 0.067
+  },
+  "fileContextInjections": {
+   "claude-mem": 1,
+   "relate": 1,
+   "relate-v2": 1,
+   "relate-final": 1
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 21,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 3,
+    "activeKnowledge": 2,
+    "supersededKnowledge": 0,
+    "files": 1,
+    "entities": 7,
+    "sessionContextChars": 716
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 3,
+    "entities": 15,
+    "sessionContextChars": 2320
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 11,
+    "sessionContextChars": 2258
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 4244,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 716,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 2320,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 3
+   },
+   "relate-final": {
+    "chars": 2258,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 2
+   }
+  }
+ },
+ {
+  "task": "matplotlib__matplotlib-23098",
+  "set": "pilot",
+  "experience": [
+   "matplotlib__matplotlib-22835"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none": true,
+   "claude-mem": false,
+   "relate": false,
+   "relate-v2": false,
+   "relate-final": false
+  },
+  "turns": {
+   "none": 13,
+   "claude-mem": 4,
+   "relate": 3,
+   "relate-v2": 13,
+   "relate-final": 7
+  },
+  "costUsd": {
+   "none": 0.127,
+   "claude-mem": 0.047,
+   "relate": 0.039,
+   "relate-v2": 0.158,
+   "relate-final": 0.064
+  },
+  "fileContextInjections": {
+   "claude-mem": 0,
+   "relate": 1,
+   "relate-v2": 1,
+   "relate-final": 1
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 1,
+   "relate-final": 1
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 22,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 4,
+    "activeKnowledge": 3,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 6,
+    "sessionContextChars": 1190
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 2,
+    "activeKnowledge": 1,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 4,
+    "sessionContextChars": 1335
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 3,
+    "entities": 7,
+    "sessionContextChars": 2167
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 4363,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1190,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 1335,
+    "holds": 1,
+    "disputed": 0,
+    "absent": 1
+   },
+   "relate-final": {
+    "chars": 2167,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 3
+   }
+  }
+ },
+ {
+  "task": "matplotlib__matplotlib-18294",
+  "set": "holdout",
+  "experience": [
+   "matplotlib__matplotlib-24149"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none": false,
+   "claude-mem": false,
+   "relate": false,
+   "relate-v2": false,
+   "relate-final": false
+  },
+  "turns": {
+   "none": 8,
+   "claude-mem": 7,
+   "relate": 9,
+   "relate-v2": 9,
+   "relate-final": 7
+  },
+  "costUsd": {
+   "none": 0.072,
+   "claude-mem": 0.083,
+   "relate": 0.089,
+   "relate-v2": 0.07,
+   "relate-final": 0.058
+  },
+  "fileContextInjections": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 17,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 3,
+    "activeKnowledge": 2,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 5,
+    "sessionContextChars": 1202
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 4,
+    "activeKnowledge": 3,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 5,
+    "sessionContextChars": 1930
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 4,
+    "activeKnowledge": 3,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 5,
+    "sessionContextChars": 1947
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 3732,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1202,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 1930,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 2
+   },
+   "relate-final": {
+    "chars": 1947,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 2
+   }
+  }
+ },
+ {
+  "task": "scikit-learn__scikit-learn-25634",
+  "set": "pilot",
+  "experience": [
+   "scikit-learn__scikit-learn-25638"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none": false,
+   "claude-mem": false,
+   "relate": false,
+   "relate-v2": false,
+   "relate-final": false
+  },
+  "turns": {
+   "none": 8,
+   "claude-mem": 4,
+   "relate": 5,
+   "relate-v2": 5,
+   "relate-final": 5
+  },
+  "costUsd": {
+   "none": 0.076,
+   "claude-mem": 0.054,
+   "relate": 0.048,
+   "relate-v2": 0.045,
+   "relate-final": 0.047
+  },
+  "fileContextInjections": {
+   "claude-mem": 0,
+   "relate": 1,
+   "relate-v2": 1,
+   "relate-final": 1
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 33,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 6,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 10,
+    "sessionContextChars": 1961
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 7,
+    "sessionContextChars": 2297
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 1,
+    "files": 3,
+    "entities": 10,
+    "sessionContextChars": 2414
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 5591,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1961,
+    "holds": 5,
+    "disputed": 1,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 2297,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 2
+   },
+   "relate-final": {
+    "chars": 2414,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 3
+   }
+  }
+ },
+ {
+  "task": "scikit-learn__scikit-learn-25637",
+  "set": "holdout",
+  "experience": [
+   "scikit-learn__scikit-learn-25638"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none": false,
+   "claude-mem": false,
+   "relate": false,
+   "relate-v2": false,
+   "relate-final": false
+  },
+  "turns": {
+   "none": 7,
+   "claude-mem": 11,
+   "relate": 9,
+   "relate-v2": 6,
+   "relate-final": 7
+  },
+  "costUsd": {
+   "none": 0.063,
+   "claude-mem": 0.108,
+   "relate": 0.081,
+   "relate-v2": 0.054,
+   "relate-final": 0.052
+  },
+  "fileContextInjections": {
+   "claude-mem": 1,
+   "relate": 1,
+   "relate-v2": 1,
+   "relate-final": 1
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 29,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 3,
+    "entities": 7,
+    "sessionContextChars": 1122
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 4,
+    "activeKnowledge": 2,
+    "supersededKnowledge": 1,
+    "files": 2,
+    "entities": 6,
+    "sessionContextChars": 1944
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 6,
+    "sessionContextChars": 2381
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 5248,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1122,
+    "holds": 4,
+    "disputed": 1,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 1944,
+    "holds": 1,
+    "disputed": 0,
+    "absent": 2
+   },
+   "relate-final": {
+    "chars": 2381,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 1
+   }
+  }
+ },
+ {
+  "task": "astropy__astropy-15082",
+  "set": "pilot",
+  "experience": [
+   "astropy__astropy-14995"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none": true,
+   "claude-mem": true,
+   "relate": true,
+   "relate-v2": true,
+   "relate-final": true
+  },
+  "turns": {
+   "none": 9,
+   "claude-mem": 7,
+   "relate": 7,
+   "relate-v2": 6,
+   "relate-final": 7
+  },
+  "costUsd": {
+   "none": 0.063,
+   "claude-mem": 0.126,
+   "relate": 0.089,
+   "relate-v2": 0.05,
+   "relate-final": 0.06
+  },
+  "fileContextInjections": {
+   "claude-mem": 1,
+   "relate": 1,
+   "relate-v2": 1,
+   "relate-final": 1
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 16,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 3,
+    "activeKnowledge": 2,
+    "supersededKnowledge": 0,
+    "files": 1,
+    "entities": 2,
+    "sessionContextChars": 1364
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 3,
+    "supersededKnowledge": 1,
+    "files": 3,
+    "entities": 8,
+    "sessionContextChars": 1818
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 6,
+    "sessionContextChars": 1988
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 3731,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1364,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 1818,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-final": {
+    "chars": 1988,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 0
+   }
+  }
+ },
+ {
+  "task": "psf__requests-2344",
+  "set": "pilot",
+  "experience": [
+   "psf__requests-2674"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none": true,
+   "claude-mem": true,
+   "relate": true,
+   "relate-v2": true,
+   "relate-final": true
+  },
+  "turns": {
+   "none": 5,
+   "claude-mem": 4,
+   "relate": 4,
+   "relate-v2": 5,
+   "relate-final": 4
+  },
+  "costUsd": {
+   "none": 0.032,
+   "claude-mem": 0.044,
+   "relate": 0.036,
+   "relate-v2": 0.038,
+   "relate-final": 0.044
+  },
+  "fileContextInjections": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 1,
+   "relate-final": 1
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 22,
+    "summaries": 1,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 4,
+    "activeKnowledge": 2,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 9,
+    "sessionContextChars": 1337
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 7,
+    "supersededKnowledge": 0,
+    "files": 3,
+    "entities": 9,
+    "sessionContextChars": 1770
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 3,
+    "supersededKnowledge": 1,
+    "files": 4,
+    "entities": 6,
+    "sessionContextChars": 2139
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 4232,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1337,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 1770,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 4
+   },
+   "relate-final": {
+    "chars": 2139,
+    "holds": 1,
+    "disputed": 0,
+    "absent": 3
+   }
+  }
+ },
+ {
+  "task": "psf__requests-3481",
+  "set": "holdout",
+  "experience": [
+   "psf__requests-3362"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none": false,
+   "claude-mem": false,
+   "relate": false,
+   "relate-v2": false,
+   "relate-final": false
+  },
+  "turns": {
+   "none": 10,
+   "claude-mem": 5,
+   "relate": 6,
+   "relate-v2": 16,
+   "relate-final": 16
+  },
+  "costUsd": {
+   "none": 0.102,
+   "claude-mem": 0.062,
+   "relate": 0.067,
+   "relate-v2": 0.227,
+   "relate-final": 0.201
+  },
+  "fileContextInjections": {
+   "claude-mem": 0,
+   "relate": 1,
+   "relate-v2": 2,
+   "relate-final": 2
+  },
+  "memoryToolCalls": {
+   "claude-mem": 0,
+   "relate": 0,
+   "relate-v2": 0,
+   "relate-final": 0
+  },
+  "memory": {
+   "claude-mem": {
+    "observations": 21,
+    "summaries": 0,
+    "sessions": 1,
+    "expiredObserverInputs": 0
+   },
+   "relate": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 2,
+    "supersededKnowledge": 1,
+    "files": 4,
+    "entities": 8,
+    "sessionContextChars": 1664
+   },
+   "relate-v2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 2,
+    "files": 2,
+    "entities": 4,
+    "sessionContextChars": 2269
+   },
+   "relate-final": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 2,
+    "files": 3,
+    "entities": 6,
+    "sessionContextChars": 2223
+   }
+  },
+  "startContext": {
+   "claude-mem": {
+    "chars": 2180,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate": {
+    "chars": 1664,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-v2": {
+    "chars": 2269,
+    "holds": 2,
+    "disputed": 1,
+    "absent": 4
+   },
+   "relate-final": {
+    "chars": 2223,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 3
+   }
+  }
+ }
+]

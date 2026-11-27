@@ -1,0 +1,55 @@
+diff --git a/requests/adapters.py b/requests/adapters.py
+index c892853..7d0fd87 100644
+--- a/requests/adapters.py
++++ b/requests/adapters.py
+@@ -22,13 +22,14 @@ from .structures import CaseInsensitiveDict
+ from .packages.urllib3.exceptions import ConnectTimeoutError
+ from .packages.urllib3.exceptions import HTTPError as _HTTPError
+ from .packages.urllib3.exceptions import MaxRetryError
++from .packages.urllib3.exceptions import DecodeError
+ from .packages.urllib3.exceptions import ProxyError as _ProxyError
+ from .packages.urllib3.exceptions import ProtocolError
+ from .packages.urllib3.exceptions import ReadTimeoutError
+ from .packages.urllib3.exceptions import SSLError as _SSLError
+ from .packages.urllib3.exceptions import ResponseError
+ from .cookies import extract_cookies_to_jar
+-from .exceptions import (ConnectionError, ConnectTimeout, ReadTimeout, SSLError,
++from .exceptions import (ContentDecodingError, ConnectionError, ConnectTimeout, ReadTimeout, SSLError,
+                          ProxyError, RetryError)
+ from .auth import _basic_auth_str
+ 
+@@ -426,6 +427,9 @@ class HTTPAdapter(BaseAdapter):
+         except _ProxyError as e:
+             raise ProxyError(e)
+ 
++        except DecodeError as e:
++            raise ContentDecodingError(e, request=request)
++
+         except (_SSLError, _HTTPError) as e:
+             if isinstance(e, _SSLError):
+                 raise SSLError(e, request=request)
+diff --git a/requests/models.py b/requests/models.py
+index 2370b67..040d52a 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -20,7 +20,7 @@ from .packages.urllib3.fields import RequestField
+ from .packages.urllib3.filepost import encode_multipart_formdata
+ from .packages.urllib3.util import parse_url
+ from .packages.urllib3.exceptions import (
+-    DecodeError, ReadTimeoutError, ProtocolError)
++    DecodeError, ReadTimeoutError, ProtocolError, LocationParseError)
+ from .exceptions import (
+     HTTPError, RequestException, MissingSchema, InvalidURL, 
+     ChunkedEncodingError, ContentDecodingError, ConnectionError, 
+@@ -351,7 +351,10 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+             return
+ 
+         # Support for unicode domain names and paths.
+-        scheme, auth, host, port, path, query, fragment = parse_url(url)
++        try:
++            scheme, auth, host, port, path, query, fragment = parse_url(url)
++        except LocationParseError as e:
++            raise InvalidURL(*e.args)
+ 
+         if not scheme:
+             raise MissingSchema("Invalid URL {0!r}: No schema supplied. "

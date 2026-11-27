@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { test } from "node:test";
 import type { Extractor } from "../src/core/capture.ts";
-import { toContextRequest, toWorkerRequest } from "../src/hosts/claude-code/adapter.ts";
+import { compactToolResponse, toContextRequest, toWorkerRequest } from "../src/hosts/claude-code/adapter.ts";
 import { runTool, TOOLS } from "../src/mcp/tools.ts";
 import { CaptureService } from "../src/pipeline/capture.ts";
 import { EvolutionService } from "../src/pipeline/evolution.ts";
@@ -28,13 +28,13 @@ const extractor: Extractor = {
   },
 };
 
-async function start() {
+async function start(options: { captureEnabled?: boolean } = {}) {
   const store = RelateMemoryStore.open(":memory:");
   const recall = new RecallService(store, { lexical: new LexicalIndex() });
   const capture = new CaptureService(store, extractor, { batchSize: 2, onMemoryStored: (m) => recall.index(m), onSessionEnd: (id) => recall.forgetSession(id) });
   const resolveProject = (cwd: string) => ({ root: cwd, project: path.basename(cwd) });
   const evolution = new EvolutionService(store, extractor, recall);
-  const server = createServer({ capture, store, recall, evolution, resolveProject, token: TOKEN, log: () => {} });
+  const server = createServer({ capture, store, recall, evolution, resolveProject, token: TOKEN, log: () => {}, ...options });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const call = async (method: string, path: string, body?: unknown, token: string | null = TOKEN) => {
@@ -105,7 +105,8 @@ test("the adapter strips private text, clips huge payloads and ignores what it c
 
   const tool = toWorkerRequest("PostToolUse", { ...base, tool_name: "Read", tool_input: { note: "<private>x</private>" }, tool_response: { text: "y".repeat(25_000) } });
   assert.deepEqual(tool?.body.toolInput, { note: "[private]" });
-  assert.match((tool?.body.toolResponse as any).text, /^y{20000} \[truncated 5000 chars\]$/);
+  // The middle is cut: the start and the end of a long result are both kept.
+  assert.match((tool?.body.toolResponse as any).text, /^y{12000} \[truncated 5000 chars\] y{8000}$/);
   assert.equal(tool?.body.isError, false);
 
   const failed = toWorkerRequest("PostToolUseFailure", { ...base, tool_name: "Bash", error: "boom", is_interrupt: true });
@@ -116,6 +117,29 @@ test("the adapter strips private text, clips huge payloads and ignores what it c
   assert.equal(toWorkerRequest("Notification", { ...base }), null);
   assert.equal(toWorkerRequest("Stop", null), null);
   assert.deepEqual(toWorkerRequest("Stop", { ...base })?.body, { sessionId: "s1", cwd: "/w", host: "claude-code" });
+});
+
+test("tool results are reduced to what the input does not already say", () => {
+  const file = "/w/src/a.ts";
+  // Shapes as Claude Code sends them.
+  assert.equal(compactToolResponse("Read", { type: "text", file: { filePath: file, content: "const a = 1;\n", numLines: 1, startLine: 1, totalLines: 1 } }), "const a = 1;\n");
+  assert.equal(compactToolResponse("Read", { type: "text", file: { filePath: file, content: "x\ny", numLines: 2, startLine: 10, totalLines: 400 } }), "[lines 10 to 11 of 400]\nx\ny");
+  const edit = { filePath: file, oldString: "a = 1", newString: "a = 2", originalFile: "the whole file ".repeat(500), structuredPatch: [], userModified: false, replaceAll: false };
+  assert.equal(compactToolResponse("Edit", edit), "File updated.");
+  assert.match(compactToolResponse("Edit", { ...edit, userModified: true }) as string, /user changed the edit/);
+  assert.equal(compactToolResponse("Write", { type: "create", filePath: file, content: "big", structuredPatch: [], originalFile: null }), "File created.");
+  assert.equal(compactToolResponse("Write", { type: "update", filePath: file, content: "big", structuredPatch: [], originalFile: "old" }), "File overwritten.");
+  assert.equal(compactToolResponse("Bash", { stdout: "ok\n", stderr: "", interrupted: false, isImage: false }), "ok");
+  assert.equal(compactToolResponse("Bash", { stdout: "", stderr: "warn", interrupted: true }), "[stderr]\nwarn\n[interrupted]");
+  assert.equal(compactToolResponse("Bash", { stdout: "", stderr: "", interrupted: false }), "(no output)");
+  // Unknown tools and unexpected shapes pass through untouched.
+  const grep = { mode: "files_with_matches", filenames: ["a.ts"], numFiles: 1 };
+  assert.equal(compactToolResponse("Grep", grep), grep);
+  assert.deepEqual(compactToolResponse("Read", { type: "image" }), { type: "image" });
+  assert.equal(compactToolResponse("Edit", "plain text"), "plain text");
+
+  const sent = toWorkerRequest("PostToolUse", { session_id: "s1", cwd: "/w", tool_name: "Edit", tool_input: { file_path: file, old_string: "a = 1", new_string: "a = 2" }, tool_response: edit });
+  assert.equal(sent?.body.toolResponse, "File updated.");
 });
 
 test("memory tools work end to end against the worker", async () => {
@@ -172,10 +196,46 @@ test("hooks get session context and one-time file context from the worker", asyn
     assert.match((await call("POST", read.path, read.body)).json.text, /^Memory about src\/cart\/total\.ts/);
     assert.deepEqual((await call("POST", read.path, read.body)).json, { text: null }, "the same file is not announced twice in a session");
 
-    // Tools without a file path, and events that carry no context, ask for nothing.
-    assert.equal(toContextRequest("PreToolUse", { session_id: "s9", cwd: "/w", tool_name: "Bash", tool_input: { command: "ls" } }), null);
+    // A shell command that names files gets the same context, once, and shared knowledge is not repeated per file.
+    await tool("remember", { statement: "Tax is rounded on the order total", kind: "decision", files: ["src/cart/tax.ts", "src/cart/total.ts"] });
+    const shell = (command: string) => toContextRequest("PreToolUse", { session_id: "s10", cwd: "/work/shop", tool_name: "Bash", tool_input: { command } });
+    const cat = shell("cat src/cart/total.ts ./src/cart/tax.ts | head -50 && sed -n 1,5p /work/shop/README.md");
+    assert.equal(cat?.path, "/v1/context/command");
+    const text = (await call("POST", cat!.path, cat!.body)).json.text as string;
+    assert.match(text, /^Memory about src\/cart\/total\.ts[\s\S]*Tax is rounded[\s\S]*priceVersion/);
+    assert.equal(text.match(/Tax is rounded/g)?.length, 1);
+    assert.doesNotMatch(text, /Memory about src\/cart\/tax\.ts/, "nothing new to say about the second file");
+    assert.deepEqual((await call("POST", cat!.path, cat!.body)).json, { text: null });
+
+    // Tools without a file path, commands that name no file, and events that carry no context, ask for nothing.
+    assert.equal(shell("ls -la && git status"), null);
+    assert.equal(toContextRequest("PreToolUse", { session_id: "s9", cwd: "/w", tool_name: "Grep", tool_input: { pattern: "x" } }), null);
     assert.equal(toContextRequest("Stop", { session_id: "s9", cwd: "/w" }), null);
     assert.equal(toContextRequest("SessionStart", { cwd: "/w" }), null);
+  } finally {
+    close();
+  }
+});
+
+test("a recall-only worker serves memory but records nothing", async () => {
+  const { tool, call, store, close } = await start({ captureEnabled: false });
+  try {
+    const session = { sessionId: "s1", cwd: "/work/shop", host: "claude-code" };
+    for (const [route, extra] of [
+      ["/v1/session/start", {}],
+      ["/v1/prompt", { text: "fix the cart totals please" }],
+      ["/v1/tool", { toolName: "Read", toolInput: {}, toolResponse: "x" }],
+      ["/v1/session/stop", { lastAssistantMessage: "Done." }],
+      ["/v1/session/end", {}],
+    ] as const) {
+      assert.equal((await call("POST", route, { ...session, ...extra })).status, 200, route);
+    }
+    assert.deepEqual([store.stats().sessions, store.stats().memories], [0, 0]);
+
+    // Explicit writes and every read still work.
+    await tool("remember", { statement: "Cache key must include priceVersion", kind: "gotcha", files: ["src/cart/total.ts"] });
+    const read = toContextRequest("PreToolUse", { session_id: "s1", cwd: "/work/shop", tool_name: "Read", tool_input: { file_path: "/work/shop/src/cart/total.ts" } });
+    assert.match((await call("POST", read!.path, read!.body)).json.text, /priceVersion/);
   } finally {
     close();
   }
@@ -203,10 +263,15 @@ test("remember replaces knowledge on request and refuses a replacement of someth
 
     const replaced = await tool("remember", { statement: "Deploys go out on Tuesdays", kind: "convention", supersedes: 1 });
     assert.equal(replaced.text, "Saved as [convention #2] Deploys go out on Tuesdays (superseded #1)");
-    assert.match((await tool("history", { id: 2 })).text, /\[convention #1\] \(SUPERSEDED\) Deploys go out on Fridays\n  replaced because: replaced explicitly with the remember tool\n.*\[convention #2\] Deploys go out on Tuesdays/);
+    assert.match((await tool("history", { id: 2 })).text, /\[convention #1\] \(SUPERSEDED\) Deploys go out on Fridays\n  replaced because: replaced explicitly\n.*\[convention #2\] Deploys go out on Tuesdays/);
     const current = (await tool("decisions", {})).text;
     assert.match(current, /Tuesdays/);
     assert.doesNotMatch(current, /Fridays/);
+
+    // Replacing something that was already replaced points at what is current instead of writing a second successor.
+    const stale = await tool("remember", { statement: "Deploys go out on Mondays", kind: "convention", supersedes: 1 });
+    assert.deepEqual(stale, { text: "Memory 1 is already superseded; its current version is #2.", isError: true });
+    assert.doesNotMatch((await tool("decisions", {})).text, /Mondays/);
   } finally {
     close();
   }

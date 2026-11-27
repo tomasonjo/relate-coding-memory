@@ -1,10 +1,14 @@
+import { goneFiles } from "../core/anchors.ts";
+import type { CodeProbe } from "../core/anchors.ts";
 import type { SearchHit, SearchIndex } from "../core/search.ts";
 import type { MemoryStore } from "../core/store.ts";
-import type { KnowledgeMemory, Memory } from "../core/types.ts";
+import type { KnowledgeMemory, Memory, ScopedKnowledge } from "../core/types.ts";
 import { formatFileContext, formatSessionContext } from "./format.ts";
-import type { SearchResult } from "./format.ts";
+import type { Gone, SearchResult } from "./format.ts";
 
 export interface RecallOptions {
+  /** Reads project files, to tell whether the edits a memory rests on are still in the code. Without it nothing is ever reported gone. */
+  probe?: CodeProbe;
   now?: () => number;
   log?: (message: string, detail?: unknown) => void;
 }
@@ -27,6 +31,13 @@ const RETRACTED_WEIGHT = 0.2;
 const DAY_MS = 86_400_000;
 // Claude Code truncates hook context at 10,000 characters; stay well under it.
 const SESSION_CONTEXT_BUDGET = 8_000;
+// Session start shows this many knowledge items, the most recently confirmed first, with room kept for conventions.
+const SESSION_KNOWLEDGE = 30;
+const SESSION_CONVENTIONS = 15;
+const SESSION_KNOWLEDGE_POOL = 300;
+// A shell command can name many files; context is given for the first few that have any.
+const COMMAND_CONTEXT_FILES = 3;
+const FILE_CONTEXT_ITEMS = 8;
 
 interface Candidate {
   memory: Memory;
@@ -47,14 +58,16 @@ export class RecallService {
   private readonly vector: SearchIndex | undefined;
   private readonly now: () => number;
   private readonly log: (message: string, detail?: unknown) => void;
-  /** Per session: file path -> signature of what was last injected for it. */
-  private readonly injected = new Map<string, Map<string, string>>();
+  private readonly probe: CodeProbe | undefined;
+  /** Per session: ids of the knowledge already given as file context, so one item is not repeated for every file it applies to. */
+  private readonly injected = new Map<string, Set<number>>();
   private vectorWork: Promise<void> = Promise.resolve();
 
   constructor(store: MemoryStore, indexes: { lexical: SearchIndex; vector?: SearchIndex }, options: RecallOptions = {}) {
     this.store = store;
     this.lexical = indexes.lexical;
     this.vector = indexes.vector;
+    this.probe = options.probe;
     this.now = options.now ?? Date.now;
     this.log = options.log ?? (() => {});
   }
@@ -177,27 +190,82 @@ export class RecallService {
     return 1 + 0.05 * Math.min(memory.seenCount - 1, 5);
   }
 
-  /** What a new session should know before the first prompt. Null when the project has no memory yet. */
-  sessionContext(project: string): string | null {
-    const knowledge: KnowledgeMemory[] = this.store.activeKnowledge(project, 30);
+  /** Memories among these whose edits are no longer in the code under `root`, with the files concerned. */
+  gone(memories: readonly Memory[], root: string | undefined): Gone {
+    const out = new Map<number, string[]>();
+    const probe = this.probe;
+    if (!probe || !root) return out;
+    for (const memory of memories) {
+      const files = goneFiles(memory.anchors, root, probe);
+      if (files.length > 0) out.set(memory.id, files);
+    }
+    return out;
+  }
+
+  /**
+   * What a new session should know before the first prompt. Null when the project has no memory yet.
+   * `root` is the checkout the session works in: memories whose edits are not in it are listed apart.
+   */
+  sessionContext(project: string, where: { root?: string } = {}): string | null {
+    // Conventions apply to every task, so they are not allowed to scroll out behind newer facts.
+    const active = this.store.activeKnowledge(project, SESSION_KNOWLEDGE_POOL);
+    const conventions = active.filter((k) => k.kind === "convention").slice(0, SESSION_CONVENTIONS);
+    const others = active.filter((k) => k.kind !== "convention").slice(0, SESSION_KNOWLEDGE - conventions.length);
+    const knowledge: KnowledgeMemory[] = [...conventions, ...others];
     const summaries = this.store.latestSummaries(project, 3);
     const events = this.store.recentMemories(project, 30).filter((m) => m.type === "event").slice(0, 8);
-    return formatSessionContext({ project, knowledge, summaries, events, budget: SESSION_CONTEXT_BUDGET });
+    const disputes = this.store.disputes(knowledge.map((k) => k.id));
+    const gone = this.gone([...knowledge, ...events], where.root);
+    // A session whose every anchored memory is gone left nothing of its edits in this checkout.
+    const goneSessions = new Set<string>();
+    if (this.probe && where.root) {
+      for (const summary of summaries) {
+        const anchored = this.store.sessionMemories(summary.sessionId).filter((m) => (m.anchors?.length ?? 0) > 0);
+        if (anchored.length > 0 && this.gone(anchored, where.root).size === anchored.length) goneSessions.add(summary.sessionId);
+      }
+    }
+    const text = formatSessionContext({ project, knowledge, summaries, events, disputes, gone, goneSessions, budget: SESSION_CONTEXT_BUDGET });
+    if (gone.size > 0) this.log("session context: edits not in the code", { project, ids: [...gone.keys()] });
+    return text;
   }
 
   /**
    * Active knowledge that applies to a file the agent is about to touch.
-   * Returns null when there is none, or when this session was already shown the same set for this file.
+   * Each item is given to a session once: null when there is nothing for the file that the session has not been shown.
    */
-  fileContext(sessionId: string, project: string, path: string): string | null {
-    const items = this.store.knowledgeForFile(project, path).slice(0, 8);
+  fileContext(sessionId: string, project: string, path: string, root?: string): string | null {
+    const items = this.freshItems(sessionId, project, path);
+    if (!items) return null;
+    this.log("file context served", { session: sessionId, path, ids: items.map((i) => i.knowledge.id) });
+    const knowledge = items.map((i) => i.knowledge);
+    return formatFileContext(path, items, this.store.disputes(knowledge.map((k) => k.id)), this.gone(knowledge, root));
+  }
+
+  /**
+   * The same, for the files a shell command names: agents often read and edit through
+   * the shell rather than the file tools.
+   */
+  commandContext(sessionId: string, project: string, paths: string[], root?: string): string | null {
+    const blocks: string[] = [];
+    for (const path of paths) {
+      const text = this.fileContext(sessionId, project, path, root);
+      if (text) blocks.push(text);
+      if (blocks.length >= COMMAND_CONTEXT_FILES) break;
+    }
+    return blocks.length > 0 ? blocks.join("\n\n") : null;
+  }
+
+  /** Knowledge for a file that this session has not yet been shown through file context. */
+  private freshItems(sessionId: string, project: string, path: string): ScopedKnowledge[] | null {
+    let shown = this.injected.get(sessionId);
+    if (!shown) this.injected.set(sessionId, (shown = new Set()));
+    const items = this.store
+      .knowledgeForFile(project, path)
+      .filter((item) => !(shown as Set<number>).has(item.knowledge.id))
+      .slice(0, FILE_CONTEXT_ITEMS);
     if (items.length === 0) return null;
-    const signature = items.map((i) => i.knowledge.id).join(",");
-    let files = this.injected.get(sessionId);
-    if (!files) this.injected.set(sessionId, (files = new Map()));
-    if (files.get(path) === signature) return null;
-    files.set(path, signature);
-    return formatFileContext(path, items);
+    for (const item of items) shown.add(item.knowledge.id);
+    return items;
   }
 
   forgetSession(sessionId: string): void {

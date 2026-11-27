@@ -1,0 +1,53 @@
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index bf9a455..686e80a 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -182,6 +182,8 @@ class MigrationAutodetector:
+         self.generate_removed_indexes()
+         # Generate field operations
+         self.generate_renamed_fields()
++        self.generate_removed_altered_unique_together()
++        self.generate_removed_altered_index_together()
+         self.generate_removed_fields()
+         self.generate_added_fields()
+         self.generate_altered_fields()
+@@ -1070,7 +1072,7 @@ class MigrationAutodetector:
+             ))
+         return dependencies
+ 
+-    def _generate_altered_foo_together(self, operation):
++    def _generate_altered_foo_together(self, operation, removal=False):
+         option_name = operation.option_name
+         for app_label, model_name in sorted(self.kept_model_keys):
+             old_model_name = self.renamed_models.get((app_label, model_name), model_name)
+@@ -1090,6 +1092,17 @@ class MigrationAutodetector:
+             new_value = new_model_state.options.get(option_name)
+             new_value = set(new_value) if new_value else set()
+ 
++            if removal:
++                removed = old_value - new_value
++                if not removed:
++                    continue
++                # Only drop the removed entries; additions come later.
++                self.add_operation(
++                    app_label,
++                    operation(name=model_name, **{option_name: old_value & new_value}),
++                )
++                continue
++
+             if old_value != new_value:
+                 dependencies = []
+                 for foo_togethers in new_value:
+@@ -1107,6 +1120,12 @@ class MigrationAutodetector:
+                     dependencies=dependencies,
+                 )
+ 
++    def generate_removed_altered_unique_together(self):
++        self._generate_altered_foo_together(operations.AlterUniqueTogether, removal=True)
++
++    def generate_removed_altered_index_together(self):
++        self._generate_altered_foo_together(operations.AlterIndexTogether, removal=True)
++
+     def generate_altered_unique_together(self):
+         self._generate_altered_foo_together(operations.AlterUniqueTogether)
+ 

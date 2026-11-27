@@ -1,0 +1,16 @@
+diff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py
+index 05922c9..af47a9f 100644
+--- a/lib/matplotlib/colors.py
++++ b/lib/matplotlib/colors.py
+@@ -1392,6 +1392,11 @@ class Normalize:
+             self.vmin = A.min()
+         if self.vmax is None and A.size:
+             self.vmax = A.max()
++        # An all-masked array yields np.ma.masked; store nan instead.
++        if self.vmin is np.ma.masked:
++            self.vmin = np.nan
++        if self.vmax is np.ma.masked:
++            self.vmax = np.nan
+ 
+     def scaled(self):
+         """Return whether vmin and vmax are set."""

@@ -1,0 +1,14 @@
+diff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py
+index 05922c9..767390c 100644
+--- a/lib/matplotlib/colors.py
++++ b/lib/matplotlib/colors.py
+@@ -204,6 +204,9 @@ _color_sequences = ColorSequenceRegistry()
+ def _sanitize_extrema(ex):
+     if ex is None:
+         return ex
++    if ex is np.ma.masked:
++        # Avoid numpy's "converting a masked element to nan" warning.
++        return np.nan
+     try:
+         ret = ex.item()
+     except AttributeError:

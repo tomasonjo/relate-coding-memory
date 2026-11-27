@@ -61,6 +61,11 @@ export interface MemoryStore {
   knowledgeInScope(project: string, scope: { files?: string[]; entities?: EntityRef[] }): KnowledgeMemory[];
   /** The active head of the chain this item belongs to. Undefined if the chain ends in a retraction. */
   currentVersion(id: number): KnowledgeMemory | undefined;
+  /**
+   * For each of the given knowledge ids that something still standing contradicts: the ids of what contradicts it.
+   * Such knowledge is current but in doubt, and is shown with that warning.
+   */
+  disputes(ids: number[]): Map<number, number[]>;
   /** Oldest to newest. */
   history(id: number): HistoryEntry[];
   why(id: number): Provenance | undefined;

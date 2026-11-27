@@ -59,8 +59,8 @@ they concern.
 | `Session` | One agent session | `id`, `host`, `started_at`, `ended_at` |
 | `Prompt` | A user request within a session | `number`, `text`, `created_at` |
 | `Summary` | End-of-session digest | `request`, `learned`, `completed`, `next_steps`, `embedding` |
-| `Memory:Event` | Something that was done: a fix, a feature, a refactor, a change | `id`, `kind`, `title`, `narrative`, `facts[]`, `created_at`, `embedding` |
-| `Memory:Knowledge` | Something that holds until replaced: a decision, a fact about the system, a gotcha, a convention | Same as Event, plus `statement`, `rationale`, `status`, `valid_from`, `valid_to`, `seen_count`, `last_seen` |
+| `Memory:Event` | Something that was done: a fix, a feature, a refactor, a change | `id`, `kind`, `title`, `narrative`, `facts[]`, `created_at`, `embedding`, `verified` (yes, no, failed), `anchors` (lines its session wrote, as JSON) |
+| `Memory:Knowledge` | Something that holds until replaced: a decision, a fact about the system, a gotcha, a convention | Same as Event without `verified`, plus `statement`, `rationale`, `status`, `valid_from`, `valid_to`, `seen_count`, `last_seen` |
 | `File` | A path in a project | `path`, `project` |
 | `Entity` | A recurring thing that is not a file: symbol, module, dependency, config key, command, error | `key`, `kind`, `name` |
 
@@ -130,11 +130,18 @@ scale to this use yet):
 Hook-driven, as in claude-mem, with our own extraction schema.
 
 1. `UserPromptSubmit` records the prompt. `PostToolUse` sends the tool call and
-   a trimmed result to the worker, which buffers it in memory per session.
-2. The worker batches buffered events and asks an LLM to extract memories as
-   structured output: kind, title, narrative, facts, files touched, entities
-   mentioned, and for knowledge a one-sentence `statement`, `rationale` and
-   scope. Noise is skipped.
+   a trimmed result to the worker, which buffers it in memory per session. The
+   host adapter first reduces each result to what the input does not already
+   say (an Edit result repeats both strings and the whole original file).
+2. When the agent stops, the worker asks an LLM to extract memories from the
+   turn as structured output: kind, title, narrative, facts, files touched,
+   entities mentioned, and for knowledge a one-sentence `statement`, `rationale`
+   and scope. Noise is skipped. The model is given the request, the tool calls,
+   the agent's closing message, what the session has already recorded, and the
+   current knowledge about the files touched, so it can say which items the
+   work replaced. A turn with no tool calls is extracted from the conversation
+   alone. Only a very long turn is cut into batches, and a batch cut mid-turn
+   is marked as work in progress.
 3. Each memory is written in one transaction with its session, prompt,
    `TOUCHES` and `MENTIONS` edges, then embedded and added to the search
    indexes.
@@ -160,6 +167,27 @@ worker after a memory is stored, so capture never waits on it.
   embedding in the same project. One LLM call classifies each pair as same
   (reinforce the old one, drop the new), supersedes, refines, contradicts or
   unrelated.
+- **Replaced by work.** A feature or fix can make existing knowledge untrue
+  without anyone stating a new rule. Extraction sees the current knowledge
+  about the touched files and names the ids its new knowledge replaces; those
+  are superseded with source `extraction`. Found in the first real sessions:
+  comparing knowledge with knowledge alone left such items current.
+- **Replaced within a session.** A long turn is extracted in batches, and an
+  early batch can describe the code as it was before the session changed it.
+  Extraction is shown the session's own knowledge with ids and names what its
+  work replaced; and when the judge calls an item from earlier in the same
+  session superseded, the bar for a conflict (0.6) is enough, because the two
+  are a before and an after on one timeline. Found in the benchmark replays:
+  5 of 10 stores kept a pre-fix description as current, marked disputed.
+- **Disputes.** Knowledge that something still standing contradicts stays
+  current but is shown with a warning wherever it is presented.
+- **Code anchors.** A memory about a file its session had edited keeps up to 8
+  of the lines that session wrote there (`core/anchors.ts`). At session start
+  and on file context the worker compares them with the file in the current
+  checkout, ignoring whitespace, quote style and trailing commas. Fewer than a
+  third found means the edit is gone, and the memory is shown as earlier work
+  instead of as something that holds. Nothing in the graph changes: on a
+  checkout that has the edit, the same memory is current.
 - **Evidence.** Within a session, earlier memories sharing files or entities
   with a decision become `SUPPORTED_BY`; later events touching its scope become
   `IMPLEMENTS`. These start at low confidence.
@@ -189,8 +217,9 @@ Surfaces:
 - **Session start**: active knowledge for the project (decisions, conventions,
   gotchas), the last few session summaries, and recent events, within a fixed
   size budget.
-- **File context** (`PreToolUse` on read and edit): the active knowledge that
-  applies to that file. This is where the graph should pay off most. It is a
+- **File context** (`PreToolUse` on read, edit and shell commands that name a
+  file): the active knowledge that applies to that file, each item once per
+  session. This is where the graph should pay off most. It is a
   synchronous hook, so it has a tight latency budget and uses no LLM.
 - **MCP tools**:
   - `search`: compact index of matches with ids and one-line reasons.

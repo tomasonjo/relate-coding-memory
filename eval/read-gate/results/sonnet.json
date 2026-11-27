@@ -1,0 +1,108 @@
+{
+  "model": "claude-sonnet-5-5",
+  "runs": 3,
+  "claudeVersion": "2.1.325",
+  "costUsd": 1.4747,
+  "rows": [
+    {
+      "case": "edits-file",
+      "arm": "relate-memory",
+      "runs": 3,
+      "graders": {
+        "edited": "3/3",
+        "old-value-gone": "3/3"
+      },
+      "turns": 3,
+      "reads": 0,
+      "memoryTools": 0,
+      "cacheWrite": 5160.666666666667,
+      "cacheRead": 30623,
+      "output": 442,
+      "cost": 0.02813696666666667
+    },
+    {
+      "case": "edits-file",
+      "arm": "no plugin",
+      "runs": 3,
+      "graders": {
+        "edited": "3/3",
+        "old-value-gone": "3/3"
+      },
+      "turns": 3,
+      "reads": 0,
+      "memoryTools": 0,
+      "cacheWrite": 4659.333333333333,
+      "cacheRead": 30743,
+      "output": 499,
+      "cost": 0.026713633333333334
+    },
+    {
+      "case": "large-file",
+      "arm": "relate-memory",
+      "runs": 3,
+      "graders": {
+        "answer-minimum": "3/3",
+        "answer-rate": "3/3",
+        "read-used": "3/3"
+      },
+      "turns": 3,
+      "reads": 2,
+      "memoryTools": 0,
+      "cacheWrite": 32327,
+      "cacheRead": 54474,
+      "output": 1396.3333333333333,
+      "cost": 0.1487307333333333
+    },
+    {
+      "case": "large-file",
+      "arm": "no plugin",
+      "runs": 3,
+      "graders": {
+        "answer-minimum": "3/3",
+        "answer-rate": "3/3",
+        "read-used": "3/3"
+      },
+      "turns": 3,
+      "reads": 2,
+      "memoryTools": 0,
+      "cacheWrite": 30703.333333333332,
+      "cacheRead": 53836.333333333336,
+      "output": 1383.3333333333333,
+      "cost": 0.14204229999999998
+    },
+    {
+      "case": "small-file",
+      "arm": "relate-memory",
+      "runs": 3,
+      "graders": {
+        "answer-minimum": "3/3",
+        "answer-rate": "3/3",
+        "read-used": "3/3"
+      },
+      "turns": 2,
+      "reads": 1,
+      "memoryTools": 0,
+      "cacheWrite": 14512.333333333334,
+      "cacheRead": 19164.666666666668,
+      "output": 1382,
+      "cost": 0.07379379999999999
+    },
+    {
+      "case": "small-file",
+      "arm": "no plugin",
+      "runs": 3,
+      "graders": {
+        "answer-minimum": "3/3",
+        "answer-rate": "3/3",
+        "read-used": "3/3"
+      },
+      "turns": 2,
+      "reads": 1,
+      "memoryTools": 0,
+      "cacheWrite": 13822.333333333334,
+      "cacheRead": 18685.666666666668,
+      "output": 1498.3333333333333,
+      "cost": 0.07214923333333333
+    }
+  ]
+}

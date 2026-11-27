@@ -1,0 +1,38 @@
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index ad436cf..aa4e266 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -498,13 +498,9 @@ class AlterUniqueTogether(FieldRelatedOptionOperation):
+         return self.database_forwards(app_label, schema_editor, from_state, to_state)
+ 
+     def references_field(self, model_name, name, app_label=None):
+-        return (
+-            self.references_model(model_name, app_label) and
+-            (
+-                not self.unique_together or
+-                any((name in together) for together in self.unique_together)
+-            )
+-        )
++        # The option may have been changed to drop the field, so any operation
++        # on the model must stay ordered relative to field operations.
++        return self.references_model(model_name, app_label)
+ 
+     def describe(self):
+         return "Alter %s for %s (%s constraint(s))" % (self.option_name, self.name, len(self.unique_together or ''))
+@@ -552,13 +548,9 @@ class AlterIndexTogether(FieldRelatedOptionOperation):
+         return self.database_forwards(app_label, schema_editor, from_state, to_state)
+ 
+     def references_field(self, model_name, name, app_label=None):
+-        return (
+-            self.references_model(model_name, app_label) and
+-            (
+-                not self.index_together or
+-                any((name in together) for together in self.index_together)
+-            )
+-        )
++        # The option may have been changed to drop the field, so any operation
++        # on the model must stay ordered relative to field operations.
++        return self.references_model(model_name, app_label)
+ 
+     def describe(self):
+         return "Alter %s for %s (%s constraint(s))" % (self.option_name, self.name, len(self.index_together or ''))

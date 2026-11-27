@@ -7,7 +7,9 @@ import { VERSION } from "../config.ts";
 import { callWorker } from "../worker/client.ts";
 import { runTool, TOOLS } from "./tools.ts";
 
-const TOOL_TIMEOUT_MS = 15_000;
+// Lookups answer in milliseconds. remember waits for a model verdict on how the new item relates to
+// what is known, which has taken 7 to 13 seconds; a timeout below that makes the agent retry a write that succeeded.
+const TOOL_TIMEOUT_MS = 60_000;
 // Claude Code starts the server in the session's project directory.
 const cwd = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 

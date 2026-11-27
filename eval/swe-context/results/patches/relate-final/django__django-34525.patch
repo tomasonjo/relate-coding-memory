@@ -1,0 +1,34 @@
+diff --git a/django/db/migrations/state.py b/django/db/migrations/state.py
+index ae55967..75fe067 100644
+--- a/django/db/migrations/state.py
++++ b/django/db/migrations/state.py
+@@ -1,4 +1,5 @@
+ import copy
++import warnings
+ from collections import defaultdict
+ from contextlib import contextmanager
+ from functools import partial
+@@ -14,6 +15,7 @@ from django.db.models import NOT_PROVIDED
+ from django.db.models.fields.related import RECURSIVE_RELATIONSHIP_CONSTANT
+ from django.db.models.options import DEFAULT_NAMES, normalize_together
+ from django.db.models.utils import make_model_tuple
++from django.utils.deprecation import RemovedInDjango51Warning
+ from django.utils.functional import cached_property
+ from django.utils.module_loading import import_string
+ from django.utils.version import get_docs_version
+@@ -656,7 +658,14 @@ class StateApps(Apps):
+         if not model_states:
+             return
+         # Prevent that all model caches are expired for each render.
+-        with self.bulk_update():
++        with self.bulk_update(), warnings.catch_warnings():
++            # index_together in historical migrations is deprecated, but the
++            # warning is only useful for models in user code.
++            warnings.filterwarnings(
++                "ignore",
++                message=r"'index_together' is deprecated",
++                category=RemovedInDjango51Warning,
++            )
+             unrendered_models = model_states
+             while unrendered_models:
+                 new_unrendered_models = []

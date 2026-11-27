@@ -7,3 +7,6 @@ plugin/node_modules/
 plugin/.installing
 plugin/.install-error
 *.err
+eval/read-gate/runs/
+plugin/evals-read-gate/
+eval/swe-context/.claude-mem-plugin/

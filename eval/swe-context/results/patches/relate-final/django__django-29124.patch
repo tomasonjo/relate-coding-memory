@@ -1,0 +1,30 @@
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index ad436cf..89296bb 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -449,7 +449,10 @@ class ModelOptionOperation(ModelOperation):
+ 
+ class FieldRelatedOptionOperation(ModelOptionOperation):
+     def reduce(self, operation, app_label=None):
++        # Don't move a RemoveField before this operation: the field may still
++        # be referenced by the previous value of the option.
+         if (isinstance(operation, FieldOperation) and
++                not isinstance(operation, RemoveField) and
+                 self.name_lower == operation.model_name_lower and
+                 not self.references_field(operation.model_name, operation.name)):
+             return [operation, self]
+diff --git a/repro_tmp.py b/repro_tmp.py
+new file mode 100644
+index 0000000..763c85e
+--- /dev/null
++++ b/repro_tmp.py
+@@ -0,0 +1,9 @@
++from django.db.migrations.autodetector import MigrationAutodetector
++from django.db.migrations.state import ProjectState, ModelState
++from django.db import models
++def ms(f, ut):
++    return ModelState("a","Push",[("id",models.AutoField(primary_key=True)),("repository",models.CharField(max_length=5)),("revision",models.CharField(max_length=5))]+f,{"unique_together":ut})
++a=ProjectState(); a.add_model(ms([("foo",models.CharField(max_length=5))],{("repository","revision","foo")}))
++b=ProjectState(); b.add_model(ms([],{("repository","revision")}))
++c=MigrationAutodetector(a,b)._detect_changes()
++print(c["a"][0].operations)

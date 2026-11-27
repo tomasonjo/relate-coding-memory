@@ -21,7 +21,8 @@ function loadConfig(env = process.env) {
     logFile: path.join(dataDir, "worker.log"),
     vectorFile: path.join(dataDir, "vectors.bin"),
     port: env.RELATE_MEMORY_PORT ? Number(env.RELATE_MEMORY_PORT) : 0,
-    model: env.RELATE_MEMORY_MODEL || "claude-haiku-5-5"
+    model: env.RELATE_MEMORY_MODEL || "claude-haiku-5-5",
+    capture: env.RELATE_MEMORY_CAPTURE !== "off"
   };
 }
 

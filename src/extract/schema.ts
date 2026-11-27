@@ -1,6 +1,6 @@
 import type { ExtractedMemory, ExtractedSummary, KnowledgeRelation, RelationKind } from "../core/capture.ts";
-import { EVENT_KINDS, KNOWLEDGE_KINDS } from "../core/types.ts";
-import type { EntityKind, EntityRef, EventKind, FileTouch, KnowledgeKind } from "../core/types.ts";
+import { EVENT_KINDS, KNOWLEDGE_KINDS, VERIFIED } from "../core/types.ts";
+import type { EntityKind, EntityRef, EventKind, FileTouch, KnowledgeKind, Verified } from "../core/types.ts";
 
 const ENTITY_KINDS: readonly EntityKind[] = ["symbol", "module", "dependency", "config", "command", "error"];
 
@@ -47,6 +47,9 @@ export const MEMORIES_SCHEMA = {
           entities: { type: "array", items: entitySchema },
           applies_to_files: { type: "array", items: { type: "string" }, description: "Knowledge only: files it governs." },
           applies_to_entities: { type: "array", items: entitySchema, description: "Knowledge only: entities it governs." },
+          replaces: { type: "array", items: { type: "integer" }, description: "Knowledge only: ids of listed knowledge that this session's work made no longer true." },
+          from_change: { type: "boolean", description: "Knowledge only: true when this holds only because of code this session wrote or changed, false when it was already so before the session changed anything." },
+          verified: { type: "string", enum: VERIFIED, description: "Events only: yes when a test or reproduction was run after the change and passed, failed when it was run and still fails, no when nothing was run after the change or it could not be run." },
         },
       },
     },
@@ -112,8 +115,10 @@ function files(value: unknown): FileTouch[] {
 /**
  * Validates model output into memories. The model's output is untrusted:
  * anything malformed is dropped item by item rather than failing the batch.
+ * `offeredIds` are the ids of the knowledge the model was shown and may name as replaced.
  */
-export function parseMemories(raw: unknown): ExtractedMemory[] {
+export function parseMemories(raw: unknown, offeredIds: readonly number[] = []): ExtractedMemory[] {
+  const offered = new Set(offeredIds);
   const list = raw !== null && typeof raw === "object" ? (raw as Record<string, unknown>).memories : undefined;
   if (!Array.isArray(list)) return [];
   const out: ExtractedMemory[] = [];
@@ -130,11 +135,13 @@ export function parseMemories(raw: unknown): ExtractedMemory[] {
       entities: entities(m.entities),
     };
     if (m.type === "event" && EVENT_KINDS.includes(m.kind as EventKind)) {
-      out.push({ ...base, type: "event", kind: m.kind as EventKind });
+      out.push({ ...base, type: "event", kind: m.kind as EventKind, ...(VERIFIED.includes(m.verified as Verified) ? { verified: m.verified as Verified } : {}) });
     } else if (m.type === "knowledge" && KNOWLEDGE_KINDS.includes(m.kind as KnowledgeKind)) {
       const statement = text(m.statement, 500);
       if (!statement) continue;
       const rationale = text(m.rationale, MAX_TEXT);
+      // Only ids that were shown can be replaced; the model must not be able to retire anything else.
+      const replaces = Array.isArray(m.replaces) ? [...new Set(m.replaces.filter((id): id is number => typeof id === "number" && offered.has(id)))] : [];
       out.push({
         ...base,
         type: "knowledge",
@@ -142,6 +149,8 @@ export function parseMemories(raw: unknown): ExtractedMemory[] {
         statement,
         ...(rationale ? { rationale } : {}),
         appliesTo: { files: strings(m.applies_to_files, MAX_LINKS, 1000), entities: entities(m.applies_to_entities) },
+        ...(typeof m.from_change === "boolean" ? { fromChange: m.from_change } : {}),
+        ...(replaces.length > 0 ? { replaces } : {}),
       });
     }
   }

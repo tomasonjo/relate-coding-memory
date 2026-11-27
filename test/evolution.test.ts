@@ -53,6 +53,35 @@ const k = (statement: string, extra: Partial<NewKnowledge> = {}): NewKnowledge =
 const all = (relation: KnowledgeRelation["relation"], confidence: number, reason = "because") => (input: RelationInput) =>
   input.existing.map((e) => ({ id: e.id, relation, confidence, reason }));
 
+test("an explicit replacement is applied as given and the model is not asked about it", async () => {
+  const { store, judge, evolution, recall } = setup();
+  const file = "src/deploy.ts";
+  const old = (await evolution.place(k("Deploys go out on Fridays", { kind: "convention", appliesTo: { files: [file] } }))).memory;
+  recall.index(old);
+  const other = (await evolution.place(k("Deploys need a green build", { kind: "convention", appliesTo: { files: [file] } }))).memory;
+  recall.index(other);
+  judge.asked = [];
+  // Whatever the model would say about the others, the replaced item is settled.
+  judge.verdict = all("contradicts", 0.9);
+  const next = await evolution.place(k("Deploys go out on Tuesdays", { kind: "convention", appliesTo: { files: [file] } }), { replaces: [old.id] });
+
+  assert.deepEqual(judge.asked[0].existing.map((e) => e.id), [other.id]);
+  assert.deepEqual(next.actions, [`superseded #${old.id}`, `contradicts #${other.id}`]);
+  assert.deepEqual(store.history(old.id).map((h) => [h.knowledge.id, h.knowledge.status, h.supersededBecause]), [
+    [old.id, "superseded", "replaced explicitly"],
+    [next.memory.id, "active", undefined],
+  ]);
+  assert.ok(!store.why(next.memory.id)?.evidence.some((e) => e.memory.id === old.id), "no conflict link to the item it replaced");
+
+  // A replacement that turns out to repeat something known makes that known item the successor.
+  const friday = (await evolution.place(k("Releases are cut on Fridays", { kind: "convention" }))).memory;
+  judge.verdict = (input) => input.existing.filter((e) => e.id === next.memory.id).map((e) => ({ id: e.id, relation: "same", confidence: 0.95, reason: "repeat" }));
+  const repeat = await evolution.place(k("We deploy on Tuesdays", { kind: "convention" }), { replaces: [friday.id] });
+  assert.equal(repeat.stored, false);
+  assert.deepEqual(repeat.actions, [`reinforced #${next.memory.id}`, `superseded #${friday.id}`]);
+  assert.equal(store.currentVersion(friday.id)?.id, next.memory.id);
+});
+
 test("the first knowledge in a project is stored without asking the model", async () => {
   const { judge, place } = setup();
   const placed = await place(k("Use pnpm", { kind: "convention" }));
@@ -169,6 +198,30 @@ test("the relation prompt shows the new item, each candidate with its id, and th
   const prompt = buildRelationPrompt({ incoming: { kind: "decision", statement: "Persist sessions in Postgres", appliesTo: ["src/db/client.ts"] }, existing: [existing] });
   assert.match(prompt, /New knowledge:\n\[decision\] Persist sessions in Postgres\nApplies to: src\/db\/client\.ts/);
   assert.match(prompt, new RegExp(`<item id="${existing.id}" kind="decision" recorded="\\d{4}-\\d\\d-\\d\\d">\\nPersist sessions in SQLite\\nRationale: Zero setup\\.\\n</item>`));
+});
+
+test("the judge is told the request and how the new item came about; a conflict left open is shown as a dispute", async () => {
+  const { store, judge, recall, place } = setup();
+  const file = "src/queue.js";
+  store.addPrompt({ sessionId: "s1", number: 1, text: "Make retrying jobs give up their slot.", createdAt: 1 });
+  const old = (await place(k("A retrying job keeps its concurrency slot", { kind: "gotcha", appliesTo: { files: [file] } }))).memory;
+  judge.verdict = all("supersedes", 0.8);
+  const next = await place(k("A retrying job releases its slot while it waits", { kind: "fact", narrative: "#run now makes one attempt per slot.", sessionId: "s1", promptNumber: 1, appliesTo: { files: [file] } }));
+
+  assert.equal(judge.asked.at(-1)?.incoming.request, "Make retrying jobs give up their slot.");
+  assert.equal(judge.asked.at(-1)?.incoming.narrative, "#run now makes one attempt per slot.");
+  assert.match(buildRelationPrompt(judge.asked.at(-1) as RelationInput), /How it was recorded: #run now makes one attempt per slot\.\nThe user request being worked on: Make retrying jobs give up their slot\./);
+
+  // Not sure enough to retire the old item, so both stay current and the old one carries a warning wherever it is shown.
+  assert.deepEqual(next.actions, [`contradicts #${old.id}`]);
+  assert.deepEqual([...store.disputes([old.id, next.memory.id])], [[old.id, [next.memory.id]]]);
+  const warning = new RegExp(`\\[gotcha #${old.id}\\] \\(DISPUTED by #${next.memory.id}: check before relying on it\\) A retrying job keeps`);
+  assert.match(recall.fileContext("s2", P, file) as string, warning);
+  assert.match(recall.sessionContext(P) as string, warning);
+
+  // Once the disputing item is itself retracted, the warning goes.
+  store.retract(next.memory.id, "wrong", 9_000);
+  assert.equal(store.disputes([old.id]).size, 0);
 });
 
 test("within a session, findings support a later decision and later edits implement it", async () => {

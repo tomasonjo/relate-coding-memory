@@ -1,3 +1,5 @@
+import { clipMiddle } from "../../core/clip.ts";
+import { pathsInCommand } from "../../core/keys.ts";
 import { stripPrivate, stripPrivateDeep } from "../../core/privacy.ts";
 
 export const HOST = "claude-code";
@@ -12,9 +14,7 @@ export interface WorkerRequest {
 const MAX_STRING_CHARS = 20_000;
 
 function clipDeep(value: unknown): unknown {
-  if (typeof value === "string") {
-    return value.length <= MAX_STRING_CHARS ? value : `${value.slice(0, MAX_STRING_CHARS)} [truncated ${value.length - MAX_STRING_CHARS} chars]`;
-  }
+  if (typeof value === "string") return clipMiddle(value, MAX_STRING_CHARS);
   if (Array.isArray(value)) return value.map(clipDeep);
   if (value !== null && typeof value === "object") {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clipDeep(v)]));
@@ -23,6 +23,48 @@ function clipDeep(value: unknown): unknown {
 }
 
 const clean = (value: unknown): unknown => clipDeep(stripPrivateDeep(value));
+
+const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+
+/**
+ * Reduces a Claude Code tool result to what the tool call's input does not already say.
+ *
+ * An Edit result repeats both strings and carries the whole original file; a
+ * Write result repeats the content. Left as they are, those copies use up the
+ * space extraction has for the call and push out the part worth reading.
+ * Anything not recognised is passed through unchanged.
+ */
+export function compactToolResponse(toolName: string, response: unknown): unknown {
+  if (!isRecord(response)) return response;
+  switch (toolName) {
+    case "Read": {
+      const file = response.file;
+      if (!isRecord(file) || typeof file.content !== "string") return response;
+      const from = typeof file.startLine === "number" ? file.startLine : 1;
+      const count = typeof file.numLines === "number" ? file.numLines : undefined;
+      const total = typeof file.totalLines === "number" ? file.totalLines : undefined;
+      const partial = count !== undefined && total !== undefined && count < total;
+      return partial ? `[lines ${from} to ${from + count - 1} of ${total}]\n${file.content}` : file.content;
+    }
+    case "Edit":
+    case "MultiEdit":
+    case "NotebookEdit":
+      if (typeof response.filePath !== "string" && typeof response.notebook_path !== "string") return response;
+      return response.userModified === true ? "File updated. The user changed the edit before accepting it." : "File updated.";
+    case "Write":
+      if (typeof response.filePath !== "string") return response;
+      return response.type === "create" ? "File created." : "File overwritten.";
+    case "Bash": {
+      if (typeof response.stdout !== "string") return response;
+      const parts = [response.stdout];
+      if (typeof response.stderr === "string" && response.stderr.trim()) parts.push(`[stderr]\n${response.stderr}`);
+      if (response.interrupted === true) parts.push("[interrupted]");
+      return parts.join("\n").trim() || "(no output)";
+    }
+    default:
+      return response;
+  }
+}
 
 /**
  * Translates one Claude Code hook payload into a worker request.
@@ -56,7 +98,7 @@ export function toWorkerRequest(event: string, raw: unknown): WorkerRequest | nu
           ...base,
           toolName: r.tool_name,
           toolInput: clean(r.tool_input),
-          toolResponse: clean(failed ? { error: r.error, interrupted: r.is_interrupt === true } : r.tool_response),
+          toolResponse: clean(failed ? { error: r.error, interrupted: r.is_interrupt === true } : compactToolResponse(r.tool_name, r.tool_response)),
           isError: failed,
         },
       };
@@ -87,6 +129,12 @@ export function toContextRequest(event: string, raw: unknown): ContextRequest | 
   }
   if (event === "PreToolUse") {
     const input = (r.tool_input ?? {}) as Record<string, unknown>;
+    // Agents often read and edit files through the shell instead of the file tools.
+    if (r.tool_name === "Bash") {
+      // A command that names no file has nothing to look up; skip the round trip.
+      if (typeof input.command !== "string" || pathsInCommand(input.command).length === 0) return null;
+      return { hookEventName: "PreToolUse", path: "/v1/context/command", body: { sessionId: r.session_id, cwd: r.cwd, command: input.command.slice(0, 4_000) } };
+    }
     const filePath = typeof input.file_path === "string" ? input.file_path : typeof input.notebook_path === "string" ? input.notebook_path : undefined;
     if (!filePath) return null;
     return { hookEventName: "PreToolUse", path: "/v1/context/file", body: { sessionId: r.session_id, cwd: r.cwd, filePath } };

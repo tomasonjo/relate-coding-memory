@@ -1,0 +1,16 @@
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index ad436cf..85959ab 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -452,6 +452,11 @@ class FieldRelatedOptionOperation(ModelOptionOperation):
+         if (isinstance(operation, FieldOperation) and
+                 self.name_lower == operation.model_name_lower and
+                 not self.references_field(operation.model_name, operation.name)):
++            # A RemoveField must not be moved before this operation: this
++            # operation may be what stops referencing the removed field.
++            # It's only safe to optimize across it.
++            if isinstance(operation, RemoveField):
++                return True
+             return [operation, self]
+         return super().reduce(operation, app_label=app_label)
+ 

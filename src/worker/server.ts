@@ -2,7 +2,7 @@ import fs from "node:fs";
 import http from "node:http";
 import nodePath from "node:path";
 import { TOKEN_HEADER, VERSION } from "../config.ts";
-import { normalizeFilePath } from "../core/keys.ts";
+import { normalizeFilePath, pathsInCommand } from "../core/keys.ts";
 import { MemoryStoreError } from "../core/store.ts";
 import type { MemoryStore } from "../core/store.ts";
 import { KNOWLEDGE_KINDS } from "../core/types.ts";
@@ -21,6 +21,8 @@ export interface ServerDeps {
   resolveProject: ProjectResolver;
   /** Shared secret every request except /health must present. */
   token: string;
+  /** False turns the capture routes into no-ops; see Config.capture. Default true. */
+  captureEnabled?: boolean;
   log: (message: string, detail?: unknown) => void;
 }
 
@@ -72,15 +74,19 @@ async function readJson(req: http.IncomingMessage): Promise<Record<string, unkno
  */
 export function createServer(deps: ServerDeps): http.Server {
   const { capture, store, recall, evolution, resolveProject, token, log } = deps;
+  const recording = deps.captureEnabled !== false;
 
   const routes: Record<string, (body: Record<string, unknown>, url: URL) => unknown> = {
     "POST /v1/session/start": (b) => {
+      if (!recording) return;
       capture.sessionStart({ sessionId: str(b, "sessionId"), cwd: str(b, "cwd"), host: str(b, "host") });
     },
     "POST /v1/prompt": (b) => {
+      if (!recording) return;
       capture.prompt({ sessionId: str(b, "sessionId"), cwd: str(b, "cwd"), host: str(b, "host"), text: str(b, "text") });
     },
     "POST /v1/tool": (b) => {
+      if (!recording) return;
       capture.toolUse({
         sessionId: str(b, "sessionId"),
         cwd: str(b, "cwd"),
@@ -92,21 +98,30 @@ export function createServer(deps: ServerDeps): http.Server {
       });
     },
     "POST /v1/session/stop": (b) => {
+      if (!recording) return;
       const last = typeof b.lastAssistantMessage === "string" ? b.lastAssistantMessage : undefined;
       // Not awaited: the hook must return while extraction and the note are still being written.
       void capture.stop({ sessionId: str(b, "sessionId"), cwd: str(b, "cwd"), host: str(b, "host"), ...(last !== undefined ? { lastAssistantMessage: last } : {}) });
     },
     "POST /v1/session/end": (b) => {
+      if (!recording) return recall.forgetSession(str(b, "sessionId"));
       void capture.end({ sessionId: str(b, "sessionId") });
     },
     "POST /v1/flush": async () => {
       await capture.idle();
     },
     // --- recall: context for hooks ---
-    "POST /v1/context/session": (b) => ({ text: recall.sessionContext(resolveProject(str(b, "cwd")).project) }),
+    "POST /v1/context/session": (b) => {
+      const { root, project } = resolveProject(str(b, "cwd"));
+      return { text: recall.sessionContext(project, { root }) };
+    },
     "POST /v1/context/file": (b) => {
       const { root, project } = resolveProject(str(b, "cwd"));
-      return { text: recall.fileContext(str(b, "sessionId"), project, normalizeFilePath(str(b, "filePath"), root)) };
+      return { text: recall.fileContext(str(b, "sessionId"), project, normalizeFilePath(str(b, "filePath"), root), root) };
+    },
+    "POST /v1/context/command": (b) => {
+      const { root, project } = resolveProject(str(b, "cwd"));
+      return { text: recall.commandContext(str(b, "sessionId"), project, pathsInCommand(str(b, "command"), root), root) };
     },
 
     // --- recall: tools. Replies are text written for the agent to read. ---
@@ -131,10 +146,14 @@ export function createServer(deps: ServerDeps): http.Server {
       if (typeof b.file === "string" && b.file) {
         const file = normalizeFilePath(b.file, root);
         const items = store.knowledgeForFile(project, file);
-        return { text: items.length > 0 ? formatFileContext(file, items) : `No current knowledge is recorded for ${file}.` };
+        const about = items.map((i) => i.knowledge);
+        return { text: items.length > 0 ? formatFileContext(file, items, store.disputes(about.map((k) => k.id)), recall.gone(about, root)) : `No current knowledge is recorded for ${file}.` };
       }
       const knowledge = store.activeKnowledge(project, 40);
-      return { text: knowledge.length > 0 ? [`Current knowledge for "${project}":`, ...knowledge.map((k) => `- ${memoryLine(k)}`)].join("\n") : `No knowledge is recorded for "${project}" yet.` };
+      const disputes = store.disputes(knowledge.map((k) => k.id));
+      // Knowledge whose edits are not in this checkout is labelled, as it is in the context the hooks give.
+      const gone = recall.gone(knowledge, root);
+      return { text: knowledge.length > 0 ? [`Current knowledge for "${project}":`, ...knowledge.map((k) => `- ${memoryLine(k, 260, disputes, gone)}`)].join("\n") : `No knowledge is recorded for "${project}" yet.` };
     },
     "POST /v1/why": (b) => {
       const id = int(b, "id");
@@ -151,26 +170,36 @@ export function createServer(deps: ServerDeps): http.Server {
       const files = Array.isArray(b.files) ? b.files.filter((f): f is string => typeof f === "string" && f !== "").map((f) => normalizeFilePath(f, root)) : [];
       const supersedes = b.supersedes === undefined ? undefined : int(b, "supersedes");
       // Checked before anything is written, so a bad id cannot leave a half-applied change.
-      if (supersedes !== undefined && store.getMemories([supersedes]).length === 0) throw new HttpError(404, `Memory ${supersedes} does not exist.`);
-      store.upsertProject({ key: project, name: project, root });
-      const placed = await evolution.place({
-        type: "knowledge",
-        kind,
-        project,
-        title: statement.length > 120 ? `${statement.slice(0, 119)}…` : statement,
-        narrative: "Recorded explicitly with the remember tool.",
-        statement,
-        ...(typeof b.rationale === "string" && b.rationale.trim() ? { rationale: b.rationale.trim() } : {}),
-        appliesTo: { files },
-      });
-      if (!placed.stored) return { text: `Already known: ${memoryLine(placed.memory)} (now seen ${(placed.memory as { seenCount: number }).seenCount} times).`, id: placed.memory.id };
-      recall.index(placed.memory);
-      const actions = [...placed.actions];
-      if (supersedes !== undefined && !actions.includes(`superseded #${supersedes}`)) {
-        store.supersede(placed.memory.id, supersedes, { confidence: 1, source: "user", reason: "replaced explicitly with the remember tool" });
-        actions.push(`superseded #${supersedes}`);
+      if (supersedes !== undefined) {
+        const [target] = store.getMemories([supersedes]);
+        if (!target) throw new HttpError(404, `Memory ${supersedes} does not exist.`);
+        if (target.type !== "knowledge") throw new HttpError(400, `Memory ${supersedes} is an event; only knowledge can be replaced.`);
+        if (target.project !== project) throw new HttpError(400, `Memory ${supersedes} belongs to another project.`);
+        if (target.status !== "active") {
+          const current = target.status === "superseded" ? store.currentVersion(supersedes) : undefined;
+          throw new HttpError(400, `Memory ${supersedes} is already ${target.status}${current ? `; its current version is #${current.id}` : ""}.`);
+        }
       }
-      return { text: `Saved as ${memoryLine(placed.memory)}${actions.length > 0 ? ` (${actions.join(", ")})` : ""}`, id: placed.memory.id };
+      store.upsertProject({ key: project, name: project, root });
+      const placed = await evolution.place(
+        {
+          type: "knowledge",
+          kind,
+          project,
+          title: statement.length > 120 ? `${statement.slice(0, 119)}…` : statement,
+          narrative: "Recorded explicitly with the remember tool.",
+          statement,
+          ...(typeof b.rationale === "string" && b.rationale.trim() ? { rationale: b.rationale.trim() } : {}),
+          appliesTo: { files },
+        },
+        supersedes !== undefined ? { replaces: [supersedes] } : {},
+      );
+      if (!placed.stored) {
+        const replaced = supersedes !== undefined ? ` It now replaces #${supersedes}.` : "";
+        return { text: `Already known: ${memoryLine(placed.memory)} (now seen ${(placed.memory as { seenCount: number }).seenCount} times).${replaced}`, id: placed.memory.id };
+      }
+      recall.index(placed.memory);
+      return { text: `Saved as ${memoryLine(placed.memory)}${placed.actions.length > 0 ? ` (${placed.actions.join(", ")})` : ""}`, id: placed.memory.id };
     },
     "POST /v1/retract": (b) => {
       const id = int(b, "id");

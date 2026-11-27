@@ -9,19 +9,44 @@ export interface SearchResult {
 }
 
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+/** One line of at most `max` characters, ended at a sentence where one closes late enough, otherwise at a word. */
 const oneLine = (text: string, max: number) => {
   const flat = text.replace(/\s+/g, " ").trim();
-  return flat.length <= max ? flat : `${flat.slice(0, max - 1)}…`;
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max);
+  const sentence = cut.lastIndexOf(". ");
+  if (sentence >= max * 0.6) return cut.slice(0, sentence + 1);
+  const word = cut.lastIndexOf(" ");
+  return `${cut.slice(0, word >= max * 0.6 ? word : max - 1)}…`;
 };
 
 function statusTag(memory: Memory): string {
   return memory.type === "knowledge" && memory.status !== "active" ? ` (${memory.status.toUpperCase()})` : "";
 }
 
-/** One line: what it is, its id, and the sentence worth reading. */
-export function memoryLine(memory: Memory, max = 260): string {
+/** Which knowledge is contradicted by which memories; see MemoryStore.disputes. */
+export type Disputes = ReadonlyMap<number, readonly number[]>;
+
+/**
+ * Memories that rest on edits which are no longer in the code, with the files those edits were in.
+ * See core/anchors.ts.
+ */
+export type Gone = ReadonlyMap<number, readonly string[]>;
+
+/** Work that was not shown working says so wherever it is listed. */
+function verifiedTag(memory: Memory): string {
+  if (memory.type !== "event") return "";
+  return memory.verified === "no" ? " (not verified by a run)" : memory.verified === "failed" ? " (still failing when recorded)" : "";
+}
+
+/** One line: what it is, its id, and the sentence worth reading. Knowledge in doubt says so. */
+export function memoryLine(memory: Memory, max = 260, disputes?: Disputes, gone?: Gone): string {
   const text = memory.type === "knowledge" ? memory.statement : memory.title;
-  return `[${memory.kind} #${memory.id}]${statusTag(memory)} ${oneLine(text, max)}`;
+  const by = disputes?.get(memory.id);
+  const doubt = by && by.length > 0 ? ` (DISPUTED by ${by.map((id) => `#${id}`).join(", ")}: check before relying on it)` : "";
+  const files = gone?.get(memory.id);
+  const absent = files && files.length > 0 ? ` (NOT IN THE CODE NOW: the edit this rests on is gone from ${files.join(", ")})` : "";
+  return `[${memory.kind} #${memory.id}]${statusTag(memory)}${doubt}${absent} ${oneLine(text, max)}${verifiedTag(memory)}`;
 }
 
 export interface SessionContextInput {
@@ -29,6 +54,11 @@ export interface SessionContextInput {
   knowledge: KnowledgeMemory[];
   summaries: Summary[];
   events: Memory[];
+  disputes?: Disputes;
+  /** Memories whose edits are no longer in the code. They are listed apart from what holds. */
+  gone?: Gone;
+  /** Sessions all of whose recorded edits are gone. */
+  goneSessions?: ReadonlySet<string>;
   /** Hard cap in characters. Claude Code truncates hook context at 10,000. */
   budget: number;
 }
@@ -39,25 +69,40 @@ export function formatSessionContext(input: SessionContextInput): string | null 
   if (input.knowledge.length === 0 && input.summaries.length === 0 && input.events.length === 0) return null;
   const header = [
     `# Memory for project "${input.project}"`,
-    "Recorded by relate-memory from earlier sessions. It can be out of date: check the code before relying on it. Use the memory tools (search, decisions, why, history) for detail by #id.",
+    "Recorded by relate-memory from earlier sessions. It can be out of date: check the code before relying on it. Use the memory tools (get, search, why, history) for detail by #id.",
   ];
+  const isGone = (memory: Memory) => (input.gone?.get(memory.id)?.length ?? 0) > 0;
+  const where = (memory: Memory) => ` — ${(input.gone?.get(memory.id) ?? []).join(", ")}`;
   // Conventions first: they apply to every task. Within a kind the store's order (most recently seen) is kept.
   const knowledge = [...input.knowledge].sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9));
-  const sections: { title: string; lines: string[] }[] = [
-    { title: "## What currently holds", lines: knowledge.map((k) => `- ${memoryLine(k)}`) },
+  const sections: { title: string; intro?: string; lines: string[] }[] = [
+    { title: "## What currently holds", lines: knowledge.filter((k) => !isGone(k)).map((k) => `- ${memoryLine(k, 260, input.disputes)}`) },
+    {
+      title: "## Earlier work that is not in the code now",
+      intro:
+        "The lines these sessions wrote are no longer in the files named: reverted, rewritten, or made on another branch. This is what was done before, not how the code behaves now. If the same problem comes up here it is a starting point, not a verdict (get #id has the detail).",
+      lines: [
+        ...input.events.filter(isGone).map((e) => `- ${day(e.createdAt)} ${memoryLine(e, 160)}${where(e)}`),
+        ...knowledge.filter(isGone).map((k) => `- ${memoryLine(k, 260, input.disputes)}${where(k)}`),
+      ],
+    },
     {
       title: "## Recent sessions",
-      lines: input.summaries.map((s) => {
-        const next = s.nextSteps ? ` Next: ${oneLine(s.nextSteps, 220)}` : "";
-        return `- ${day(s.createdAt)}: ${oneLine(s.request, 160)} Done: ${oneLine(s.completed, 220)}${next}`;
+      // The latest session is the one most likely being continued, so it gets room to finish its sentences.
+      lines: input.summaries.map((s, index) => {
+        const room = index === 0 ? { request: 240, done: 480, next: 320 } : { request: 160, done: 220, next: 220 };
+        const next = s.nextSteps ? ` Next: ${oneLine(s.nextSteps, room.next)}` : "";
+        const absent = input.goneSessions?.has(s.sessionId) ? " (Its edits are not in the code now.)" : "";
+        return `- ${day(s.createdAt)}: ${oneLine(s.request, room.request)} Done: ${oneLine(s.completed, room.done)}${next}${absent}`;
       }),
     },
-    { title: "## Recent work", lines: input.events.map((e) => `- ${day(e.createdAt)} ${memoryLine(e, 160)}`) },
+    { title: "## Recent work", lines: input.events.filter((e) => !isGone(e)).map((e) => `- ${day(e.createdAt)} ${memoryLine(e, 160)}`) },
   ];
-  const render = () => [...header, ...sections.filter((s) => s.lines.length > 0).flatMap((s) => ["", s.title, ...s.lines])].join("\n");
-  // Over budget: drop whole lines, least valuable first (old work, then old sessions, then the tail of knowledge).
+  const render = () =>
+    [...header, ...sections.filter((s) => s.lines.length > 0).flatMap((s) => ["", s.title, ...(s.intro ? [s.intro] : []), ...s.lines])].join("\n");
+  // Over budget: drop whole lines, least valuable first (old work, then old sessions, then absent work, then the tail of knowledge).
   let text = render();
-  for (const section of [sections[2], sections[1], sections[0]]) {
+  for (const section of [sections[3], sections[2], sections[1], sections[0]]) {
     while (text.length > input.budget && section.lines.length > 0) {
       section.lines.pop();
       text = render();
@@ -66,11 +111,11 @@ export function formatSessionContext(input: SessionContextInput): string | null 
   return text.length > input.budget ? text.slice(0, input.budget) : text;
 }
 
-export function formatFileContext(path: string, items: ScopedKnowledge[]): string {
+export function formatFileContext(path: string, items: ScopedKnowledge[], disputes?: Disputes, gone?: Gone): string {
   const lines = items.map((item) => {
     const scope = item.via === path ? "" : ` (via ${item.via})`;
     const why = item.knowledge.rationale ? ` Why: ${oneLine(item.knowledge.rationale, 200)}` : "";
-    return `- ${memoryLine(item.knowledge)}${scope}${why}`;
+    return `- ${memoryLine(item.knowledge, 260, disputes, gone)}${scope}${why}`;
   });
   return [`Memory about ${path} (recorded in earlier sessions; verify against the code):`, ...lines].join("\n");
 }

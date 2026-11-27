@@ -27,9 +27,10 @@ export class AgentSdkExtractor implements Extractor {
   }
 
   async extractMemories(context: ExtractionContext, events: ToolEvent[]): Promise<ExtractedMemory[]> {
-    if (events.length === 0) return [];
+    if (events.length === 0 && !context.prompt?.trim() && !context.agentMessage?.trim()) return [];
     const output = await this.complete(EXTRACTION_SYSTEM_PROMPT, buildExtractionPrompt(context, events), MEMORIES_SCHEMA);
-    return parseMemories(output);
+    const replaceable = [...(context.known ?? []).map((k) => k.id), ...(context.alreadyRecorded ?? []).flatMap((r) => (r.id !== undefined ? [r.id] : []))];
+    return parseMemories(output, replaceable);
   }
 
   async summarize(input: SummaryInput): Promise<ExtractedSummary | null> {

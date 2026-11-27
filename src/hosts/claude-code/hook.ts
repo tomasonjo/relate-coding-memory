@@ -34,6 +34,8 @@ async function main(): Promise<void> {
 
 main()
   .catch((err) => {
+    // Failures are silent by design. With RELATE_MEMORY_DEBUG set they are written to stderr, which Claude Code shows only in its debug output.
+    if (process.env.RELATE_MEMORY_DEBUG) process.stderr.write(`relate-memory hook ${process.argv[2] ?? ""} failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}\nHOME=${process.env.HOME ?? ""}\n`);
     // Once per session, say why memory is not working yet (first-run install, or a failed one). Otherwise stay silent.
     if (process.argv[2] === "SessionStart" && err instanceof WorkerError && err.status === 503) {
       process.stdout.write(JSON.stringify({ systemMessage: err.message }));

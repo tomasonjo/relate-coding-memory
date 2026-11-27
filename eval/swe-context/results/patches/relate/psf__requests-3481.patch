@@ -1,0 +1,27 @@
+diff --git a/requests/utils.py b/requests/utils.py
+index 6a3ed90..44ec55e 100644
+--- a/requests/utils.py
++++ b/requests/utils.py
+@@ -368,12 +368,20 @@ def get_encoding_from_headers(headers):
+ def stream_decode_response_unicode(iterator, r):
+     """Stream decodes a iterator."""
+ 
+-    if r.encoding is None:
++    encoding = r.encoding
++
++    # apparent_encoding reads r.content, which would drain a streamed raw
++    # body; only use it when the content is already in memory.
++    if encoding is None and getattr(r, '_content', False) is not False \
++            and r._content is not None:
++        encoding = r.apparent_encoding
++
++    if encoding is None:
+         for item in iterator:
+             yield item
+         return
+ 
+-    decoder = codecs.getincrementaldecoder(r.encoding)(errors='replace')
++    decoder = codecs.getincrementaldecoder(encoding)(errors='replace')
+     for chunk in iterator:
+         rv = decoder.decode(chunk)
+         if rv:

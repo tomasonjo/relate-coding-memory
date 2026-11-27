@@ -209,6 +209,16 @@ test("session context lists conventions first and is null for an empty project",
   assert.match(text, /## Recent work\n- \d{4}-\d\d-\d\d \[bugfix #\d+\] Fixed token refresh race/);
 });
 
+test("an old convention stays in session context however many newer facts there are", () => {
+  const { add, recall } = setup(false);
+  add(knowledge("Always use pnpm", { kind: "convention" }));
+  for (let n = 0; n < 40; n++) add(knowledge(`Fact number ${n} about the system`, { kind: "fact" }));
+  const text = recall.sessionContext(P) as string;
+  assert.match(text, /Always use pnpm/);
+  assert.match(text, /Fact number 39 /);
+  assert.doesNotMatch(text, /Fact number 5 /, "the oldest facts make room");
+});
+
 test("session context drops old work first to fit its budget", () => {
   const k = (id: number) => ({ id, type: "knowledge" as const, kind: "decision" as const, project: P, title: "t", narrative: "", facts: [], createdAt: NOW, statement: `Decision number ${id} ${"x".repeat(80)}`, status: "active" as const, validFrom: NOW, seenCount: 1, lastSeen: NOW });
   const e = (id: number) => ({ id, type: "event" as const, kind: "change" as const, project: P, title: `Event number ${id} ${"y".repeat(80)}`, narrative: "", facts: [], createdAt: NOW });

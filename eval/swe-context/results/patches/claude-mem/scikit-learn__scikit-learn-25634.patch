@@ -1,0 +1,36 @@
+diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py
+index 5eaef2f..5c7d735 100644
+--- a/sklearn/utils/multiclass.py
++++ b/sklearn/utils/multiclass.py
+@@ -295,6 +295,31 @@ def type_of_target(y, input_name=""):
+     if sparse_pandas:
+         raise ValueError("y cannot be class 'SparseSeries' or 'SparseArray'")
+ 
++    if hasattr(y, "dtype") and getattr(y.dtype, "name", None) in (
++        "Int8",
++        "Int16",
++        "Int32",
++        "Int64",
++        "UInt8",
++        "UInt16",
++        "UInt32",
++        "UInt64",
++        "Float32",
++        "Float64",
++        "boolean",
++    ):
++        # pandas nullable dtypes would become object arrays with np.asarray
++        dtype_name = y.dtype.name
++        if dtype_name == "boolean":
++            np_dtype = "bool"
++        else:
++            np_dtype = dtype_name.lower()
++        try:
++            y = y.to_numpy(dtype=np_dtype)
++        except (TypeError, ValueError):
++            # missing values: fall back to float with NaN
++            y = y.to_numpy(dtype="float64", na_value=np.nan)
++
+     if is_multilabel(y):
+         return "multilabel-indicator"
+ 
