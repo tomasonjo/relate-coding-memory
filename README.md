@@ -1,36 +1,83 @@
-# relate-memory
+# relate-coding-memory
 
-Memory across sessions for Claude Code, stored as a graph in
-[RelateDB](https://github.com/relatedb/relate). It watches what the agent does,
-keeps what a future session would want to know, and puts it back in front of
-the agent at the right moment. Inspired by
+Memory across sessions for coding agents, stored as a graph in
+[RelateDB](https://github.com/relatedb/relate). This repository holds
+**relate-memory**, a Claude Code plugin. It watches what the agent does, keeps
+what a future session would want to know, and puts it back in front of the
+agent at the right moment. Inspired by
 [claude-mem](https://github.com/thedotmack/claude-mem).
 
-Status: early. It works end to end on small projects; see
+Status: early. It works end to end, and no benefit on task success has been
+measured yet; see [the benchmark](#swe-contextbench) and
 [Limitations](#limitations).
 
-## What it remembers
+- [The plugin](#the-plugin)
+- [RelateDB](#relatedb)
+- [Graph model](#graph-model)
+- [Hooks and MCP tools](#hooks-and-mcp-tools)
+- [SWE-ContextBench](#swe-contextbench)
 
-Two kinds of memory, connected to the code they concern:
+## The plugin
 
-- **Events** are things that were done: a fix, a feature, a refactor. They are
-  history and never change. Each says whether the session showed it working (a
-  test or reproduction run after the change); work that was not is listed as
-  `not verified by a run`.
-- **Knowledge** is what holds until replaced: a decision, a fact about the
-  system, a gotcha, a convention. Each item has a status, so the current
-  decision about something is a direct lookup.
+The plugin does three things:
 
-When new knowledge arrives it is compared with what is already known:
+1. **Capture.** Hooks send each request and tool call to a local worker. When a
+   turn ends, a small model (Haiku by default) turns it into memories.
+2. **Store.** Memories and how they relate go into a graph: which session and
+   request they came from, which files and symbols they concern, and which
+   older memory they replace.
+3. **Recall.** The agent gets memory at session start, when it touches a file,
+   and when it asks through a tool.
 
-- A repeat strengthens the existing item instead of being stored again.
-- A change of mind supersedes the old item, which stays in history with the
-  reason. So does work that makes an item untrue: extraction is shown what is
-  known about the files a session touched and says which items the work replaced.
-  That includes what the same session wrote down earlier: in a long turn, a
-  description of the code before a change is retired once the change is made.
-- Added detail and unresolved conflicts are linked, and both stay current. An
-  item something still contradicts is shown with a `DISPUTED by #id` warning.
+### Install
+
+Requires Node 22.18 or newer, npm, and Claude Code. Inside Claude Code:
+
+```
+/plugin marketplace add /path/to/this/repo
+/plugin install relate-memory@relate-memory
+```
+
+The first line also takes the GitHub path, `tomasonjo/relate-coding-memory`.
+Only the local-folder route has been tested.
+
+The plugin folder ships its JavaScript pre-built. Three packages with native
+code (RelateDB, the embedding runtime and the Claude Agent SDK) cannot be
+bundled, so they are installed into the plugin folder from its lockfile: by the
+plugin's Setup hook, or in the background the first time a session starts. That
+download is about 930 MB on disk. Until it finishes, the session shows a notice
+and memory is off; nothing else is affected.
+
+No configuration is required. Extraction calls Claude through the Claude Agent
+SDK; set `ANTHROPIC_API_KEY` for it. On a machine already logged in to Claude
+Code the SDK used that login in testing, but Anthropic's Agent SDK
+documentation says third-party products may not offer claude.ai login without
+approval, so treat the API key as the supported route.
+
+### How it runs
+
+```
+Claude Code hooks ──HTTP──▶ worker ──▶ RelateDB graph (system of record)
+MCP memory tools  ──HTTP──▶   │
+                              ├──▶ text index and vector index (in memory, rebuildable)
+                              └──▶ Claude (extraction, summaries, relation verdicts)
+```
+
+- One **worker** process per data directory owns the store. The first hook
+  starts it, and it keeps running between sessions. Hooks and the MCP server
+  are thin clients of it over loopback HTTP.
+- A **project** is a git repository, named after its main directory. Linked
+  worktrees of one repository share its memory.
+- Embeddings are computed locally with all-MiniLM-L6-v2. The model (about
+  25 MB) is downloaded from the Hugging Face hub on first use.
+
+### What the agent sees
+
+- **At session start**: current knowledge for the project, earlier work whose
+  edits are not in this checkout, the last few session notes, and recent work.
+- **When it opens a file, or names one in a shell command**: the knowledge that
+  applies to that file. Each item is given once per session.
+- **On request**: the [memory tools](#mcp-tools).
 
 Memory is checked against the code in front of the agent. A memory about a
 file its session edited keeps a few of the lines that session wrote. When those
@@ -38,31 +85,137 @@ lines are no longer in the file (the change was reverted or rewritten, or the
 agent is on a branch that never had it) the memory is listed under "Earlier
 work that is not in the code now" instead of under what holds.
 
-## What the agent sees
+## RelateDB
 
-- **At session start**: current knowledge for the project, earlier work whose
-  edits are not in this checkout, the last few session notes, and recent work.
-- **When it opens a file, or names one in a shell command**: the knowledge that
-  applies to that file. Each item is given once per session.
-- **On request**, through tools:
+RelateDB is an embedded graph database queried with Cypher. The plugin uses it
+through the Node client `@relate/relate`, pinned at 1.3.0, as the only store.
 
-| Tool | Purpose |
-|---|---|
-| `search` | Find memories by words or meaning; says why each result matched |
-| `get` | Full detail for chosen ids |
-| `decisions` | What currently holds, for the project or one file |
-| `why` | Rationale, originating request, scope and evidence for a memory |
-| `history` | The chain of versions that replaced one another |
-| `timeline` | What was recorded around a memory |
-| `remember` | Record something explicitly, optionally replacing an older item |
-| `retract` | Mark knowledge as wrong |
+What RelateDB is used for, and why the design looks the way it does:
 
-## What it captures from
+| RelateDB fact | Consequence here |
+| --- | --- |
+| The whole graph lives in memory; durability is a write-ahead log plus snapshots | Compressed memories are stored, not raw tool output |
+| One writer process per store; a second writable open fails | A single worker owns the store, and everything else calls it over HTTP |
+| Graph reads, writes and traversals are fast at every size tested | The graph is the system of record for all memories and their links |
+| Built-in full-text search and vector storage did not scale at this version | Text and vector indexes live in the worker, outside the graph, and are rebuilt from it at start |
+| A traversal is fast when anchored on a bound node and slow otherwise | Query shapes are fixed in one adapter, `src/store/relate-store.ts`, and covered by tests |
+| The on-disk format only migrates forward | The version is pinned, and a JSON-lines export is the backup and the way out |
 
-The plugin registers these Claude Code hooks. None of them needs configuring.
+The measurements behind this table are in
+[eval/spike/RESULTS.md](eval/spike/RESULTS.md). With the search indexes moved
+into the worker, the whole stack measures as follows
+([eval/RESULTS.md](eval/RESULTS.md)):
+
+| Operation (p50) | 10k memories | 50k memories |
+| --- | ---: | ---: |
+| Store one memory with its edges | 1.1 ms | 1.2 ms |
+| Knowledge that applies to a file | 0.3 ms | 0.9 ms |
+| Session-start context | 8 ms | 32 ms |
+| Search end to end (seed, expand, rank) | 5.9 ms | 16.7 ms |
+| Graph on disk | 7.6 MB | 38 MB |
+
+Two of the queries the graph exists for. What applies to a file the agent is
+about to open:
+
+```cypher
+MATCH (f:File {key: $key})<-[:APPLIES_TO]-(k:Knowledge)
+WHERE k.status = 'active'
+RETURN k, f.path AS via
+```
+
+And the current version of a piece of knowledge, however many times it was
+replaced:
+
+```cypher
+MATCH (k:Knowledge {id: $id})<-[:SUPERSEDES*1..50]-(h:Knowledge)
+WHERE h.status <> 'superseded'
+RETURN h
+```
+
+## Graph model
+
+The model separates **what happened** from **what currently holds**, and ties
+both to the code they concern.
+
+```mermaid
+graph LR
+  S[Session] -- IN_PROJECT --> PJ[Project]
+  S -- HAS_PROMPT --> P[Prompt]
+  SU[Summary] -- SUMMARIZES --> S
+  M["Memory<br/>(Event or Knowledge)"] -- IN_SESSION --> S
+  M -- FROM_PROMPT --> P
+  M -- "TOUCHES {mode}" --> F[File]
+  M -- MENTIONS --> E[Entity]
+  E -- DEFINED_IN --> F
+  F -- RENAMED_TO --> F
+  K[Knowledge] -- APPLIES_TO --> F
+  K -- APPLIES_TO --> E
+  K -- SUPERSEDES --> K
+  K -- REFINES --> K
+  K -- SUPPORTED_BY --> M
+  M -- CONTRADICTS --> K
+  EV[Event] -- IMPLEMENTS --> K
+```
+
+### Nodes
+
+| Node | What it is | Main properties |
+| --- | --- | --- |
+| `Project` | A repository | `key`, `name`, `root` |
+| `Session` | One agent session | `id`, `host`, `started_at`, `ended_at` |
+| `Prompt` | A user request within a session | `number`, `text` |
+| `Summary` | The note written when a session stops | `request`, `learned`, `completed`, `next_steps` |
+| `Memory:Event` | Something that was done: `bugfix`, `feature`, `refactor`, `change` | `id`, `title`, `narrative`, `facts[]`, `verified`, `anchors` |
+| `Memory:Knowledge` | Something that holds until replaced: `decision`, `fact`, `gotcha`, `convention` | as Event, plus `statement`, `rationale`, `status`, `valid_from`, `valid_to`, `seen_count`, `last_seen` |
+| `File` | A path in a project | `path` |
+| `Entity` | A recurring thing that is not a file: symbol, module, dependency, config key, command, error | `kind`, `name` |
+
+- **Events** are history. They never change. Each says whether the session
+  showed it working (`verified`: yes, no, failed).
+- **Knowledge** has a `status` (`active`, `superseded`, `retracted`), so "what
+  is the current decision about X" is a direct lookup, not something the agent
+  infers from old notes.
+
+### Relationships
+
+- `TOUCHES` records that a memory is about a file, with `mode` `read` or
+  `modified`. `MENTIONS` does the same for entities.
+- `APPLIES_TO` is the scope of a piece of knowledge: the code it governs.
+  Opening a file brings up what applies to it, directly, through an entity
+  defined in it, or through a path it used to have (`RENAMED_TO`).
+- `SUPERSEDES` points from the newer item to the one it replaced, and sets the
+  older item's `status` and `valid_to`. The current item is the active head of
+  the chain.
+- `SUPPORTED_BY`, `CONTRADICTS`, `IMPLEMENTS` and `REFINES` are the evidence
+  trail. Each carries `confidence`, `source` (`extraction`, `heuristic`, `llm`,
+  `user`) and a reason, so a link can be weighted, audited and undone.
+
+### How knowledge changes
+
+When new knowledge arrives it is compared with what is already known, by scope
+in the graph and by similarity in the search indexes:
+
+- A repeat strengthens the existing item (`seen_count`, `last_seen`) instead of
+  being stored again.
+- A change of mind supersedes the old item, which stays in history with the
+  reason. So does work that makes an item untrue: extraction is shown what is
+  known about the files a session touched, and what the same session wrote
+  down earlier, and says which items its work replaced.
+- Added detail and unresolved conflicts are linked, and both stay current. An
+  item something still contradicts is shown with a `DISPUTED by #id` warning.
+
+Nothing is deleted. Every decision above can be read back with the `why` and
+`history` tools.
+
+## Hooks and MCP tools
+
+### Hooks
+
+The plugin registers these Claude Code hooks. None of them needs configuring,
+and none can fail a session: every error is swallowed and the hook exits 0.
 
 | Hook | What it does |
-|---|---|
+| --- | --- |
 | `SessionStart` | Starts the worker if needed and injects the session-start context |
 | `UserPromptSubmit` | Records the request |
 | `PostToolUse`, `PostToolUseFailure` | Buffers the tool call for extraction (asynchronous, does not delay the agent) |
@@ -75,75 +228,84 @@ calls and the agent's closing message. A turn with no tool calls is extracted
 too, because rules and decisions are often settled in conversation. Only a very
 long turn (20 tool calls or about 60,000 characters) is cut into batches.
 
-## Install
+A hook call costs about 100 ms, most of it Node starting up.
 
-Requires Node 22.18 or newer, npm, and Claude Code.
+### MCP tools
 
-From a checkout of this repository, inside Claude Code:
+The plugin's MCP server is called `memory`, so the tools appear in Claude Code
+as `mcp__plugin_relate-memory_memory__<name>`. Replies are short text written
+for the agent, with ids to follow up on.
 
-```
-/plugin marketplace add /path/to/this/repo
-/plugin install relate-memory@relate-memory
-```
+| Tool | Purpose |
+| --- | --- |
+| `search` | Find memories by words or meaning; says why each result matched |
+| `get` | Full detail for chosen ids |
+| `decisions` | What currently holds, for the project or one file |
+| `why` | Rationale, originating request, scope and evidence for a memory |
+| `history` | The chain of versions that replaced one another |
+| `timeline` | What was recorded around a memory |
+| `remember` | Record something explicitly, optionally replacing an older item |
+| `retract` | Mark knowledge as wrong |
 
-Once the repository is on GitHub, the first line becomes
-`/plugin marketplace add <owner>/<repo>`.
+`search` seeds from the text and vector indexes, then follows the graph: from
+a matching memory to the knowledge that governs the same files, and from a
+superseded item to its current version.
 
-The plugin folder ships its JavaScript pre-built. Three packages with native
-code (RelateDB, the embedding runtime and the Claude Agent SDK) cannot be
-bundled, so they are installed into the plugin folder from its lockfile: by the
-plugin's Setup hook, or in the background the first time a session starts. That
-download is about 930 MB on disk. Until it finishes, the session shows a notice
-and memory is off; nothing else is affected.
+## SWE-ContextBench
 
-To work on the plugin itself:
+[SWE-ContextBench](https://github.com/jiayuanz3/SWEContextBench) pairs each
+coding task with an earlier, linked task in the same repository and asks
+whether experience from the earlier one helps. It was run here inside Claude
+Code with no plugin, with claude-mem 17.0.0 and with relate-memory: the earlier
+task's recorded session (35 to 65 tool calls) is replayed through each plugin's
+hooks, then a fresh session solves the later task and hidden tests grade the
+patch. Full write-up: [eval/swe-context/README.md](eval/swe-context/README.md).
 
-```bash
-npm install
-npm run build                                   # rebuilds ./plugin
-claude --plugin-dir ./plugin                    # the built plugin
-claude --plugin-dir ./src/hosts/claude-code     # or straight from source
-```
+20 tasks, one run per task and arm, `claude-sonnet-5-5` solving,
+`claude-haiku-5-5` for memory in both plugins:
 
-`./plugin` is committed so the marketplace can serve it; rebuild it before
-committing changes under `src/`.
+| Arm | Resolved | Turns | Solve cost |
+| --- | ---: | ---: | ---: |
+| No plugin | 7 / 20 | 187 | $1.50 |
+| claude-mem | 7 / 20 | 181 | $2.00 |
+| relate-memory, before the changes below | 7 / 20 | 156 | $1.48 |
+| relate-memory, after (two runs) | 6 and 7 / 20 | 172 and 165 | $1.56 and $1.39 |
 
-No configuration is required. Extraction calls Claude through the Claude Agent
-SDK. Set `ANTHROPIC_API_KEY` for it. On a machine already logged in to Claude Code the SDK used that login
-in testing, but Anthropic's Agent SDK documentation says third-party products
-may not offer claude.ai login without approval, so treat the API key as the
-supported route.
+**Task success does not separate the arms.** 18 of the 20 tasks had the same
+outcome in every run, and one of the other two flipped between two runs of the
+same plugin code.
 
-## How it works
+What the benchmark was useful for is finding what relate-memory got wrong on
+long sessions. The first 10 tasks were used to find and fix problems; the
+second 10 were held out and only used to check the fixes. An independent model
+checked every item the plugin listed as currently holding against the task's
+checkout:
 
-```
-Claude Code hooks ──HTTP──▶ worker ──▶ RelateDB graph (system of record)
-MCP memory tools  ──HTTP──▶   │
-                              ├──▶ text index and vector index (in memory, rebuildable)
-                              └──▶ Claude (extraction, summaries, relation verdicts)
-```
+| Over 20 tasks | Before | After, run 1 | After, run 2 |
+| --- | ---: | ---: | ---: |
+| Listed as currently holding | 78 | 55 | 64 |
+| of which false of the checkout | 27 | 9 | 9 |
+| of which marked disputed | 9 | 1 | 0 |
+| Listed as earlier work not in the code | 0 | 23 | 20 |
+| of which really absent | | 22 | 20 |
 
-- One **worker** process per machine owns the store. RelateDB allows a single
-  writer, so hooks and the MCP server are thin clients of it. The first hook
-  starts it; it keeps running between sessions.
-- The **graph** holds sessions, prompts, memories, files, entities and the
-  links between them.
-- A **project** is a git repository, named after its main directory. Linked
-  worktrees of one repository share its memory.
-- **Search indexes** live in the worker, outside the graph, and are rebuilt
-  from it at start. `eval/spike/RESULTS.md` explains why.
-- Embeddings are computed locally with all-MiniLM-L6-v2. The model (about
-  25 MB) is downloaded from the Hugging Face hub on first use.
+The held-out tasks improved as much as the tuning ones. Most of the false
+claims that remain are facts read from a different version of the code than
+the one checked out, which the check on edits cannot see.
 
-The code is layered so other agent hosts can be added: `src/core` has the types
-and interfaces, `src/pipeline` the capture, evolution and recall logic,
-`src/store` the RelateDB adapter, and `src/hosts/claude-code` everything
-specific to Claude Code.
+What the benchmark does not show: whether memory helps when the earlier
+session's result is still in the code (in this benchmark it never is), any
+ranking of the two plugins, and retrieval among many memories (each store held
+one earlier session).
+
+Other evaluations are summarised in [eval/RESULTS.md](eval/RESULTS.md):
+performance at scale, retrieval quality, extraction behaviour, relation
+verdicts, and claude-mem's own read-gate suite run on relate-memory.
 
 ## Configuration
 
 | Variable | Default | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `RELATE_MEMORY_DATA_DIR` | `~/.relate-memory` | Where the graph, embeddings and log live |
 | `RELATE_MEMORY_MODEL` | `claude-haiku-5-5` | Model for extraction, summaries and relation verdicts |
 | `RELATE_MEMORY_PORT` | free port | Worker port; the chosen one is written to `worker.json` |
@@ -176,36 +338,51 @@ not depend on RelateDB.
 ## Development
 
 ```bash
+npm install
 npm test             # unit and integration tests, in-memory store
 npm run typecheck
 npm run build        # bundle the plugin into ./plugin
+claude --plugin-dir ./plugin                    # the built plugin
+claude --plugin-dir ./src/hosts/claude-code     # or straight from source
 ```
 
-Evaluations, with results in [eval/RESULTS.md](eval/RESULTS.md):
+`./plugin` is committed so the marketplace can serve it; rebuild it before
+committing changes under `src/`.
+
+The code is layered so other agent hosts can be added: `src/core` has the types
+and interfaces, `src/pipeline` the capture, evolution and recall logic,
+`src/store` the RelateDB adapter, and `src/hosts/claude-code` everything
+specific to Claude Code. [PLAN.md](PLAN.md) is the design document;
+[CLAUDE.md](CLAUDE.md) is the short guide for agents working in this
+repository.
+
+Evaluations:
 
 ```bash
 node eval/perf/bench.ts build /tmp/perf 10000   # speed and memory at scale
 node eval/retrieval/eval.ts                     # search quality, real embedder
 node eval/llm/extraction.ts                     # extraction behaviour, real model
 node eval/llm/relations.ts                      # relation verdicts, real model
+npm run eval:read-gate                          # claude-mem's read-gate suite, real sessions
+npm run eval:swe-context -- solve --work <dir> --arm relate   # needs Docker to grade; see its README
 ```
 
-The last two make real model calls (about 40 small ones in total).
+The two `eval/llm` scripts make about 60 small model calls in total.
 
 ## Limitations
 
 - Tested end to end on one small throwaway project and on replays of 20 recorded
-  sessions of 35 to 65 tool calls (see `eval/RESULTS.md`). No benefit on task
-  success has been measured.
+  sessions. No benefit on task success has been measured.
 - The check against the code only sees edits made with the file tools. A change
   made through the shell (`sed`, a heredoc) leaves no lines to compare, so
   memories that rest on it are never reported as missing from the code.
+- A memory recorded at a different commit than the one checked out is not
+  flagged unless it rests on an edit.
 - Session notes are shown at session start but are not searchable.
 - Entities are matched by exact key or unique name only; near-duplicates are not
   merged.
 - The worker uses about 250 MB with the embedding model loaded, and more as
   memory grows (about 860 MB at 50,000 memories).
-- A hook call costs about 100 ms, most of it Node starting up.
 - Unprocessed tool calls are held in memory; if the worker dies mid-session they
   are lost. Stored memories are not.
 - Installing through a marketplace was tested from a local folder. The GitHub

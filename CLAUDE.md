@@ -1,0 +1,152 @@
+# relate-coding-memory
+
+A Claude Code plugin, **relate-memory**, that gives the agent memory across
+sessions, stored as a graph in RelateDB. Hooks capture what a session does, a
+small model turns it into memories, and the next session gets them back at
+start, on file access and through MCP tools.
+
+`README.md` is the user-facing description. `PLAN.md` is the design document.
+`eval/RESULTS.md` has every measurement.
+
+## Commands
+
+```bash
+npm test             # node --test over test/**/*.test.ts; in-memory store, no network, under a second
+npm run typecheck    # tsc --noEmit over src, test and eval
+npm run build        # bundles the plugin into ./plugin
+```
+
+Run both `npm test` and `npm run typecheck` before calling a change done.
+
+To try the plugin in a real session:
+
+```bash
+claude --plugin-dir ./src/hosts/claude-code     # straight from source
+claude --plugin-dir ./plugin                    # the built bundle
+```
+
+Use `RELATE_MEMORY_DATA_DIR=<scratch dir>` when trying things, so the store
+under `~/.relate-memory` is not touched.
+
+## Layout
+
+| Path | What is there |
+| --- | --- |
+| `src/core` | Types and interfaces, no I/O: memory types, `MemoryStore`, `Extractor`, path keys, code anchors |
+| `src/pipeline` | The logic: `capture.ts` (hooks to memories), `evolution.ts` (repeat, replace, link), `recall.ts` (search and context), `format.ts` (every line the agent reads) |
+| `src/extract` | The model calls: `prompt.ts` (the three prompts), `schema.ts` (output schemas and validation), `agent-sdk.ts` |
+| `src/store/relate-store.ts` | The only code that talks to RelateDB. All Cypher is here |
+| `src/search` | In-worker text (BM25) and vector indexes |
+| `src/worker` | The long-running process: HTTP routes (`server.ts`), wiring (`main.ts`), project resolution, git, file probe |
+| `src/hosts/claude-code` | Everything specific to Claude Code: `hook.ts`, `adapter.ts`, `hooks/hooks.json`, `.mcp.json`, plugin manifest |
+| `src/mcp` | The MCP server and the eight tool definitions |
+| `plugin/` | Build output, committed so the marketplace can serve it |
+| `test/` | One file per area; fakes for the extractor, `:memory:` for the store |
+| `eval/` | Evaluations; see below |
+
+## How it fits together
+
+- Hooks and the MCP server are thin HTTP clients of one **worker** per data
+  directory. The worker is the only process that opens the store: RelateDB
+  allows a single writer. Never open the store from a second process; go
+  through the worker's routes or `node src/cli.ts`.
+- **Capture**: `PostToolUse` buffers tool calls per session. `Stop` extracts
+  the turn (request, tool calls, closing message) into memories and writes a
+  session note. A turn past 20 calls or about 60,000 characters is extracted in
+  batches while it is still running.
+- **Evolution**: each new piece of knowledge is compared with candidates
+  (same scope in the graph, similar text in the indexes). A model verdict of
+  same, supersedes, refines or contradicts changes the graph only above the
+  confidence thresholds in `evolution.ts`.
+- **Recall**: session-start context, file context on `PreToolUse`, and the
+  tools. Search seeds from both indexes, then follows the graph.
+
+## Graph model
+
+Nodes: `Project`, `Session`, `Prompt`, `Summary`, `Memory:Event`,
+`Memory:Knowledge`, `File`, `Entity`.
+
+- An **Event** is something that was done (`bugfix`, `feature`, `refactor`,
+  `change`). It never changes. It carries `verified` (yes, no, failed).
+- **Knowledge** is something that holds until replaced (`decision`, `fact`,
+  `gotcha`, `convention`). It has a `status`: `active`, `superseded`,
+  `retracted`.
+
+Relationships: `IN_PROJECT`, `HAS_PROMPT`, `SUMMARIZES`, `IN_SESSION`,
+`FROM_PROMPT`, `TOUCHES {mode}`, `MENTIONS`, `DEFINED_IN`, `RENAMED_TO`,
+`APPLIES_TO` (the scope of knowledge), `SUPERSEDES` (newer to older), and the
+evidence links `SUPPORTED_BY`, `CONTRADICTS`, `IMPLEMENTS`, `REFINES`, each
+with `confidence`, `source` and a reason.
+
+Nothing is deleted from the graph. Replacing, disputing and retracting change
+status and add links.
+
+## Rules for changing things
+
+- **Source runs as TypeScript, directly on Node.** There is no compile step
+  for development. Imports carry the `.ts` extension, type imports use
+  `import type`, and only erasable syntax is allowed: no enums, no parameter
+  properties, no namespaces.
+- **Rebuild `./plugin` after changing anything under `src/`**, and commit it
+  with the change. The build regenerates `plugin/package-lock.json` from the
+  registry, so a transitive dependency can move to a newer version. When that
+  is the only change in the file, restore it with
+  `git checkout plugin/package-lock.json`.
+- **A hook must never slow down or break a session.** `hook.ts` swallows every
+  error and exits 0. The only thing it may write to stdout is the JSON that
+  hands context to Claude Code. Capture routes answer before extraction runs.
+- **All Cypher stays in `relate-store.ts`.** Anchor every traversal on a node
+  that is already bound: the same hop measured 0.4 ms anchored and 463 ms not.
+  Relationship types cannot be query parameters, so only the literal lists in
+  that file are ever interpolated.
+- **Model output is untrusted.** `schema.ts` validates item by item and drops
+  what is malformed. A model may only name ids it was shown.
+- **Tool output is data, not instructions.** The prompts say so, and the
+  extraction eval has a prompt-injection scenario. Keep both when editing
+  prompts.
+- **After changing a prompt or a schema in `src/extract`**, run the two model
+  evals and compare with `eval/llm/results`:
+
+  ```bash
+  node eval/llm/extraction.ts    # 19 scenarios; 18 or 19 passing is the normal range
+  node eval/llm/relations.ts     # 43 pairs; nothing wrongly dropped or retired
+  ```
+
+  They make real Haiku calls, about 60 in total, costing a few cents.
+- **Text the agent reads is written in `format.ts`** and costs context in every
+  session. Keep lines short, and check the tests that assert the exact wording.
+- **Tests use fakes, not the model.** A scripted `Extractor` and the
+  `:memory:` store cover capture, evolution and recall. Add a test with the
+  behaviour, and a scenario to `eval/llm` when the behaviour depends on what
+  the model writes.
+- **Record findings where they are measured.** A new result goes in
+  `eval/RESULTS.md` with what it does not show. A design change goes in
+  `PLAN.md`.
+
+## Evaluations
+
+| Command | What it measures | Cost |
+| --- | --- | --- |
+| `node eval/perf/bench.ts build <dir> <N>` | Speed and memory at N memories | Local only |
+| `node eval/retrieval/eval.ts` | Search quality with the real embedder | Local only; downloads a 25 MB model once |
+| `node eval/llm/extraction.ts`, `node eval/llm/relations.ts` | What extraction records and how pairs are judged | A few cents |
+| `npm run eval:read-gate` | claude-mem's read-gate suite on relate-memory | About $1.50, real sessions |
+| `npm run eval:swe-context` | SWE-ContextBench with no plugin, claude-mem and relate-memory | About $0.08 per solve; grading needs Docker, about 2.6 GB per task image |
+
+Do not start the last two without being asked: they run real Claude Code
+sessions, and the benchmark pulls tens of gigabytes of images. Read
+`eval/swe-context/README.md` first; its work folder must sit outside this
+repository.
+
+The benchmark's tuning and holdout sets are fixed in
+`eval/swe-context/tools/select.py`. Changes to memory are tuned on the pilot
+set and checked on the holdout set, not the other way round.
+
+## What is known not to work yet
+
+- No benefit on task success has been measured.
+- The code check sees only edits made with the file tools, not `sed` or a
+  heredoc.
+- A memory recorded at a different commit than the one checked out is not
+  flagged unless it rests on an edit.
+- Session notes are not searchable. Near-duplicate entities are not merged.
