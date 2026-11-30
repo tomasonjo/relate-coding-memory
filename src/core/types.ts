@@ -45,13 +45,16 @@ export interface Summary {
 }
 
 /**
- * Lines a session wrote into a file, kept so a later session can tell whether
- * that edit is still in the code it is looking at.
+ * Lines of a file that a memory rests on, kept so a later session can tell
+ * whether they are still in the code it is looking at. Either lines the session
+ * wrote with a file tool, or lines it saw and extraction quoted as evidence.
  */
 export interface CodeAnchor {
   /** Repo-relative path, see normalizeFilePath. */
   path: string;
   lines: string[];
+  /** True when the lines were quoted from what the session saw of the file, not taken from an edit it made. */
+  read?: boolean;
 }
 
 /** Whether the session showed a piece of work working: a test or reproduction run after the change. */
@@ -89,7 +92,7 @@ interface MemoryBase {
   createdAt: number;
   sessionId?: string;
   promptNumber?: number;
-  /** Set when the memory rests on edits its session made; see CodeAnchor. */
+  /** Set when the memory rests on edits its session made, or on lines it quoted from the code; see CodeAnchor. */
   anchors?: CodeAnchor[];
 }
 

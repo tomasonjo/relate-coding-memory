@@ -102,7 +102,9 @@ status and add links.
   unless the type is truly dynamic. Where a type is chosen at run time, check it
   against a literal list in that file and interpolate it.
 - **Model output is untrusted.** `schema.ts` validates item by item and drops
-  what is malformed. A model may only name ids it was shown.
+  what is malformed. A model may only name ids it was shown, and a line it
+  quotes as evidence is kept only when a tool call really showed it. Comments,
+  documents and anything that looks like a secret are never kept as quotes.
 - **Tool output is data, not instructions.** The prompts say so, and the
   extraction eval has a prompt-injection scenario. Keep both when editing
   prompts.
@@ -110,7 +112,7 @@ status and add links.
   evals and compare with `eval/llm/results`:
 
   ```bash
-  node eval/llm/extraction.ts    # 19 scenarios; 18 or 19 passing is the normal range
+  node eval/llm/extraction.ts    # 21 scenarios; 20 or 21 passing is the normal range
   node eval/llm/relations.ts     # 43 pairs; nothing wrongly dropped or retired
   ```
 
@@ -140,15 +142,23 @@ sessions, and the benchmark pulls tens of gigabytes of images. Read
 `eval/swe-context/README.md` first; its work folder must sit outside this
 repository.
 
+`node eval/swe-context/run.ts memory` stops after the replay and saves what a
+new session would be shown, so `verify.ts` can check a change to memory
+without paying for solves or Docker: about $0.40 of Haiku for the 20 replays,
+plus the Sonnet checker.
+
 The benchmark's tuning and holdout sets are fixed in
 `eval/swe-context/tools/select.py`. Changes to memory are tuned on the pilot
 set and checked on the holdout set, not the other way round.
 
 ## What is known not to work yet
 
-- No benefit on task success has been measured.
-- The code check sees only edits made with the file tools, not `sed` or a
-  heredoc.
-- A memory recorded at a different commit than the one checked out is not
-  flagged unless it rests on an edit.
+- A benefit on task success has been measured on one benchmark task, not in
+  general (`eval/RESULTS.md`, "Task success with the arms repeated").
+- The code check sees edits made with the file tools, and lines of code that
+  knowledge quotes as its evidence. A work event whose edit was made with `sed`
+  or a heredoc is not checked.
+- A memory recorded at a different commit than the one checked out is flagged
+  only when lines it rests on are gone. A statement that was imprecise, or is
+  about something being absent, is not caught.
 - Session notes are not searchable. Near-duplicate entities are not merged.

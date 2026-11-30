@@ -1,0 +1,65 @@
+diff --git a/sklearn/preprocessing/_label.py b/sklearn/preprocessing/_label.py
+index b9da225..4dcf827 100644
+--- a/sklearn/preprocessing/_label.py
++++ b/sklearn/preprocessing/_label.py
+@@ -21,7 +21,7 @@ from ..utils.sparsefuncs import min_max_axis
+ from ..utils import column_or_1d
+ from ..utils.validation import _num_samples, check_array, check_is_fitted
+ from ..utils.multiclass import unique_labels
+-from ..utils.multiclass import type_of_target
++from ..utils.multiclass import type_of_target, _convert_nullable_pandas
+ from ..utils._encode import _encode, _unique
+ 
+ 
+@@ -482,6 +482,7 @@ def label_binarize(y, *, classes, neg_label=0, pos_label=1, sparse_output=False)
+            [0],
+            [1]])
+     """
++    y = _convert_nullable_pandas(y)
+     if not isinstance(y, list):
+         # XXX Workaround that will be removed when list of list format is
+         # dropped
+diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py
+index f14b981..504905a 100644
+--- a/sklearn/utils/multiclass.py
++++ b/sklearn/utils/multiclass.py
+@@ -41,6 +41,23 @@ _FN_UNIQUE_LABELS = {
+ }
+ 
+ 
++def _convert_nullable_pandas(y):
++    """Convert pandas nullable Int/Float/boolean data to a numpy array."""
++    dtype = getattr(y, "dtype", None)
++    name = getattr(dtype, "name", None)
++    if name in {
++        "Int8", "Int16", "Int32", "Int64",
++        "UInt8", "UInt16", "UInt32", "UInt64",
++        "Float32", "Float64", "boolean",
++    } and hasattr(y, "to_numpy"):
++        try:
++            return y.to_numpy(dtype=name.lower() if name != "boolean" else "bool")
++        except (ValueError, TypeError):
++            # contains missing values: fall back to object -> float
++            return y.to_numpy(dtype="float64", na_value=np.nan)
++    return y
++
++
+ def unique_labels(*ys):
+     """Extract an ordered array of unique labels.
+ 
+@@ -73,6 +90,7 @@ def unique_labels(*ys):
+     >>> unique_labels([1, 2, 10], [5, 11])
+     array([ 1,  2,  5, 10, 11])
+     """
++    ys = tuple(_convert_nullable_pandas(y) for y in ys)
+     xp, is_array_api = get_namespace(*ys)
+     if not ys:
+         raise ValueError("No argument has been passed.")
+@@ -290,6 +308,7 @@ def type_of_target(y, input_name=""):
+     >>> type_of_target(np.array([[0, 1], [1, 1]]))
+     'multilabel-indicator'
+     """
++    y = _convert_nullable_pandas(y)
+     xp, is_array_api = get_namespace(y)
+     valid = (
+         (isinstance(y, Sequence) or issparse(y) or hasattr(y, "__array__"))

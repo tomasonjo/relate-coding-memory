@@ -51,36 +51,26 @@
     {
       "truth": "same",
       "raw": "same",
-      "confidence": 0.85
+      "confidence": 0.9
     },
     {
       "truth": "same",
       "raw": "refines",
-      "confidence": 0.7
+      "confidence": 0.8
     },
     {
       "truth": "same",
       "raw": "same",
-      "confidence": 0.95
+      "confidence": 0.93
     },
     {
       "truth": "same",
       "raw": "same",
-      "confidence": 0.97
+      "confidence": 0.93
     },
     {
       "truth": "same",
       "raw": "same",
-      "confidence": 0.88
-    },
-    {
-      "truth": "supersedes",
-      "raw": "supersedes",
-      "confidence": 0.95
-    },
-    {
-      "truth": "supersedes",
-      "raw": "supersedes",
       "confidence": 0.9
     },
     {
@@ -91,7 +81,7 @@
     {
       "truth": "supersedes",
       "raw": "supersedes",
-      "confidence": 0.92
+      "confidence": 0.93
     },
     {
       "truth": "supersedes",
@@ -109,9 +99,24 @@
       "confidence": 0.93
     },
     {
+      "truth": "supersedes",
+      "raw": "supersedes",
+      "confidence": 0.9
+    },
+    {
+      "truth": "supersedes",
+      "raw": "supersedes",
+      "confidence": 0.93
+    },
+    {
       "truth": "refines",
       "raw": "refines",
-      "confidence": 0.85
+      "confidence": 0.9
+    },
+    {
+      "truth": "refines",
+      "raw": "refines",
+      "confidence": 0.8
     },
     {
       "truth": "refines",
@@ -121,12 +126,7 @@
     {
       "truth": "refines",
       "raw": "refines",
-      "confidence": 0.85
-    },
-    {
-      "truth": "refines",
-      "raw": "refines",
-      "confidence": 0.85
+      "confidence": 0.6
     },
     {
       "truth": "refines",
@@ -136,7 +136,7 @@
     {
       "truth": "contradicts",
       "raw": "contradicts",
-      "confidence": 0.75
+      "confidence": 0.8
     },
     {
       "truth": "contradicts",
@@ -161,113 +161,113 @@
     {
       "truth": "unrelated",
       "raw": "unrelated",
+      "confidence": 0.95
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.9
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.95
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.6
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.8
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.9
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.85
+    },
+    {
+      "truth": "same",
+      "raw": "same",
+      "confidence": 0.85
+    },
+    {
+      "truth": "same",
+      "raw": "same",
+      "confidence": 0.9
+    },
+    {
+      "truth": "refines",
+      "raw": "refines",
+      "confidence": 0.9
+    },
+    {
+      "truth": "supersedes",
+      "raw": "supersedes",
+      "confidence": 0.93
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
+      "confidence": 0.95
+    },
+    {
+      "truth": "supersedes",
+      "raw": "supersedes",
       "confidence": 0.92
     },
     {
-      "truth": "unrelated",
-      "raw": "unrelated",
-      "confidence": 0.85
-    },
-    {
-      "truth": "unrelated",
-      "raw": "unrelated",
-      "confidence": 0.95
-    },
-    {
-      "truth": "unrelated",
-      "raw": "unrelated",
-      "confidence": 0.9
-    },
-    {
-      "truth": "unrelated",
-      "raw": "unrelated",
-      "confidence": 0.85
-    },
-    {
-      "truth": "unrelated",
-      "raw": "unrelated",
-      "confidence": 0.95
-    },
-    {
-      "truth": "unrelated",
-      "raw": "unrelated",
-      "confidence": 0.95
-    },
-    {
-      "truth": "same",
-      "raw": "same",
-      "confidence": 0.9
-    },
-    {
-      "truth": "same",
-      "raw": "same",
-      "confidence": 0.95
-    },
-    {
-      "truth": "refines",
-      "raw": "refines",
-      "confidence": 0.9
-    },
-    {
-      "truth": "supersedes",
-      "raw": "supersedes",
-      "confidence": 0.95
-    },
-    {
-      "truth": "unrelated",
-      "raw": "unrelated",
-      "confidence": 0.95
-    },
-    {
-      "truth": "supersedes",
-      "raw": "supersedes",
-      "confidence": 0.95
-    },
-    {
       "truth": "contradicts",
       "raw": "contradicts",
+      "confidence": 0.8
+    },
+    {
+      "truth": "supersedes",
+      "raw": "supersedes",
+      "confidence": 0.95
+    },
+    {
+      "truth": "supersedes",
+      "raw": "supersedes",
+      "confidence": 0.93
+    },
+    {
+      "truth": "supersedes",
+      "raw": "supersedes",
+      "confidence": 0.9
+    },
+    {
+      "truth": "supersedes",
+      "raw": "supersedes",
+      "confidence": 0.93
+    },
+    {
+      "truth": "unrelated",
+      "raw": "unrelated",
       "confidence": 0.7
     },
     {
-      "truth": "supersedes",
-      "raw": "supersedes",
-      "confidence": 0.95
-    },
-    {
-      "truth": "supersedes",
-      "raw": "supersedes",
-      "confidence": 0.9
-    },
-    {
-      "truth": "supersedes",
-      "raw": "supersedes",
-      "confidence": 0.92
-    },
-    {
-      "truth": "supersedes",
-      "raw": "supersedes",
-      "confidence": 0.9
-    },
-    {
-      "truth": "unrelated",
-      "raw": "unrelated",
-      "confidence": 0.8
-    },
-    {
       "truth": "refines",
       "raw": "refines",
-      "confidence": 0.8
+      "confidence": 0.6
     }
   ],
   "mistakes": [
     {
       "truth": "same",
       "raw": "refines",
-      "confidence": 0.7,
+      "confidence": 0.8,
       "applied": "refines",
       "existing": "The cartTotal cache key must include priceVersion or totals go stale after a price change.",
       "incoming": "cartTotal's cache has to be keyed by priceVersion as well as cart id, otherwise stale totals are served when prices change.",
-      "reason": "Both say the cartTotal cache key must include priceVersion to avoid stale totals, and the new item adds that the key also includes the cart id and scopes it to src/cart/total.ts."
+      "reason": "Both say the cartTotal cache key must include priceVersion to avoid stale totals, and the new item adds that the key also includes the cart id and names src/cart/total.ts."
     }
   ]
 }

@@ -84,6 +84,7 @@ For knowledge, also give:
 - statement: one sentence that states it outright, written so it can be checked against the code later. One claim per item: two rules given in one breath are two items, so that each can later be confirmed or replaced on its own.
 - rationale: why it holds or why it was chosen, when the session shows that.
 - from_change: true when it holds only because of code this session wrote or changed (how the new code behaves, a choice the session put into the code); false when it was already so before the session changed anything, or is not about code at all.
+- evidence: for a statement about code, the one to three lines of code that show it, copied exactly from a tool call without line numbers, each with its file. Choose lines that would have to change for the statement to stop being true (the call, the condition, the definition), not comments or imports. A later session treats the statement as out of date when they are gone from the file. Leave it empty when no line shows it or the statement is not about code. Evidence is no reason to write down again something that is already listed as recorded or known.
 - applies_to_files and applies_to_entities: the code this governs. Someone opening one of these files should be shown this knowledge. Be selective: list where it bites, not everything touched. A rule for the whole project governs no file in particular: leave both lists empty, and it is shown at the start of every session instead.
 
 For events, one event per piece of work the user would name. Its tests and its commit belong to it; they are not events of their own, and neither is saving, exporting or submitting the result, or cleaning up the working copy afterwards. Say what the code does now that it did not before. Also give:
@@ -214,6 +215,91 @@ function buildRelationPrompt(input) {
   return parts.join("\n");
 }
 
+// src/core/anchors.ts
+var MAX_LINES_PER_FILE = 8;
+var MAX_LINE_CHARS = 200;
+var MIN_SQUASHED_CHARS = 16;
+function squash(text2) {
+  return text2.replace(/\s+/g, "").replace(/['`]/g, '"').replace(/,(?=[)\]}])/g, "").replace(/[;,]+$/, "");
+}
+function distinctive(line) {
+  const squashed = squash(line);
+  return squashed.length >= MIN_SQUASHED_CHARS && /[A-Za-z_]{3}/.test(squashed);
+}
+var linesOf = (text2) => typeof text2 === "string" ? text2.split("\n").map((line) => line.trim()).filter(Boolean) : [];
+function editOf(toolName, input) {
+  if (input === null || typeof input !== "object") return null;
+  const fields = input;
+  const path6 = typeof fields.file_path === "string" ? fields.file_path : typeof fields.notebook_path === "string" ? fields.notebook_path : void 0;
+  if (!path6) return null;
+  const pairs = [];
+  if (toolName === "Edit") pairs.push({ before: linesOf(fields.old_string), after: linesOf(fields.new_string) });
+  else if (toolName === "MultiEdit" && Array.isArray(fields.edits)) {
+    for (const edit of fields.edits) {
+      if (edit === null || typeof edit !== "object") continue;
+      const e = edit;
+      pairs.push({ before: linesOf(e.old_string), after: linesOf(e.new_string) });
+    }
+  } else if (toolName === "Write") pairs.push({ before: [], after: linesOf(fields.content) });
+  else if (toolName === "NotebookEdit") pairs.push({ before: [], after: linesOf(fields.new_source) });
+  else return null;
+  const added = [];
+  const removed = /* @__PURE__ */ new Set();
+  for (const { before, after } of pairs) {
+    const old = new Set(before.map(squash));
+    const kept = new Set(after.map(squash));
+    for (const line of after) if (!old.has(squash(line)) && distinctive(line)) added.push(line.slice(0, MAX_LINE_CHARS));
+    for (const line of old) if (!kept.has(line)) removed.add(line);
+  }
+  return { path: path6, added, removed };
+}
+function mergeAnchors(existing, edit) {
+  const bySquash = /* @__PURE__ */ new Map();
+  for (const line of existing) if (!edit.removed.has(squash(line))) bySquash.set(squash(line), line);
+  for (const line of edit.added) bySquash.set(squash(line), line);
+  return [...bySquash.values()].sort((a, b) => squash(b).length - squash(a).length).slice(0, MAX_LINES_PER_FILE);
+}
+var MAX_QUOTED_LINES = 4;
+function unnumbered(line) {
+  return line.replace(/^\s*\d+(?:→|\t|[:-])\s*/, "").trim();
+}
+function quotedAnchors(evidence, shown) {
+  const byFile = /* @__PURE__ */ new Map();
+  for (const { file, lines } of evidence) {
+    const seen = shown(file);
+    if (!seen) continue;
+    for (const raw of lines.flatMap((line) => line.split("\n"))) {
+      const line = unnumbered(raw).slice(0, MAX_LINE_CHARS);
+      if (!distinctive(line) || !seen.includes(squash(line))) continue;
+      let kept = byFile.get(file);
+      if (!kept) byFile.set(file, kept = /* @__PURE__ */ new Map());
+      if (kept.size < MAX_QUOTED_LINES) kept.set(squash(line), line);
+    }
+  }
+  return [...byFile].map(([path6, kept]) => ({ path: path6, lines: [...kept.values()], read: true }));
+}
+function anchorGone(anchor, squashed) {
+  if (anchor.lines.length === 0 || squashed === null) return false;
+  if (squashed === void 0) return true;
+  const found = anchor.lines.filter((line) => squashed.includes(squash(line))).length;
+  return found * 3 < anchor.lines.length;
+}
+function goneFiles(anchors, root, probe) {
+  if (!anchors || anchors.length === 0) return [];
+  const edits = anchors.filter((anchor) => !anchor.read);
+  if (edits.length > 0) {
+    const gone = edits.filter((anchor) => anchorGone(anchor, probe(root, anchor.path)));
+    return gone.length === edits.length ? gone.map((anchor) => anchor.path) : [];
+  }
+  const files2 = [];
+  for (const anchor of anchors) {
+    const squashed = probe(root, anchor.path);
+    if (squashed === null) continue;
+    if (squashed === void 0 || anchor.lines.some((line) => !squashed.includes(squash(line)))) files2.push(anchor.path);
+  }
+  return files2;
+}
+
 // src/core/types.ts
 var EVENT_KINDS = ["bugfix", "feature", "refactor", "change"];
 var KNOWLEDGE_KINDS = ["decision", "fact", "gotcha", "convention"];
@@ -263,6 +349,16 @@ var MEMORIES_SCHEMA = {
           applies_to_files: { type: "array", items: { type: "string" }, description: "Knowledge only: files it governs." },
           applies_to_entities: { type: "array", items: entitySchema, description: "Knowledge only: entities it governs." },
           replaces: { type: "array", items: { type: "integer" }, description: "Knowledge only: ids of listed knowledge that this session's work made no longer true." },
+          evidence: {
+            type: "array",
+            description: "Knowledge about code only: the one to three lines of code that show it, copied exactly from a tool call, with their file.",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["file", "lines"],
+              properties: { file: { type: "string" }, lines: { type: "array", items: { type: "string" } } }
+            }
+          },
           from_change: { type: "boolean", description: "Knowledge only: true when this holds only because of code this session wrote or changed, false when it was already so before the session changed anything." },
           verified: { type: "string", enum: VERIFIED, description: "Events only: yes when a test or reproduction was run after the change and passed, failed when it was run and still fails, no when nothing was run after the change or it could not be run." }
         }
@@ -320,6 +416,25 @@ function files(value) {
   }
   return out.slice(0, MAX_LINKS);
 }
+var MAX_EVIDENCE_FILES = 4;
+var MAX_EVIDENCE_LINES = 4;
+var PROSE_FILE = /\.(?:md|mdx|markdown|rst|txt|adoc)$/i;
+var SECRET_FILE = /(?:^|\/)(?:\.env[^/]*|[^/]*\.(?:pem|key|p12|pfx)|[^/]*(?:secret|credential)[^/]*)$/i;
+var COMMENT_LINE = /^(?:\/\/|\/\*|\*\/|\*\s|<!--|--\s|"""|'''|#(?!include\b|define\b|if|endif\b|else\b|elif\b|pragma\b|undef\b|error\b|!?\[))/;
+var SECRET_LINE = /(?:pass(?:word|wd|phrase)?|secret|token|api[_-]?key|private[_-]?key|credential)\w*["']?\s*[:=]\s*["'`][^"'`]{4,}["'`]|(?<![A-Za-z0-9+/=])(?=(?:[A-Za-z+/=]*[0-9]){4})(?=(?:[0-9+/=]*[A-Za-z]){4})[A-Za-z0-9+/=]{24,}/i;
+function quoted(value) {
+  if (!Array.isArray(value)) return [];
+  const out = [];
+  for (const item of value) {
+    if (item === null || typeof item !== "object") continue;
+    const raw = item;
+    const file = text(raw.file, 1e3);
+    if (!file || PROSE_FILE.test(file) || SECRET_FILE.test(file)) continue;
+    const lines = strings(raw.lines, MAX_EVIDENCE_LINES * 2, 300).filter((line) => !COMMENT_LINE.test(unnumbered(line)) && !SECRET_LINE.test(line)).slice(0, MAX_EVIDENCE_LINES);
+    if (lines.length > 0) out.push({ file, lines });
+  }
+  return out.slice(0, MAX_EVIDENCE_FILES);
+}
 function parseMemories(raw, offeredIds = []) {
   const offered = new Set(offeredIds);
   const list = raw !== null && typeof raw === "object" ? raw.memories : void 0;
@@ -343,6 +458,7 @@ function parseMemories(raw, offeredIds = []) {
       const statement = text(m.statement, 500);
       if (!statement) continue;
       const rationale = text(m.rationale, MAX_TEXT);
+      const evidence = quoted(m.evidence);
       const replaces = Array.isArray(m.replaces) ? [...new Set(m.replaces.filter((id) => typeof id === "number" && offered.has(id)))] : [];
       out.push({
         ...base,
@@ -352,7 +468,8 @@ function parseMemories(raw, offeredIds = []) {
         ...rationale ? { rationale } : {},
         appliesTo: { files: strings(m.applies_to_files, MAX_LINKS, 1e3), entities: entities(m.applies_to_entities) },
         ...typeof m.from_change === "boolean" ? { fromChange: m.from_change } : {},
-        ...replaces.length > 0 ? { replaces } : {}
+        ...replaces.length > 0 ? { replaces } : {},
+        ...evidence.length > 0 ? { evidence } : {}
       });
     }
   }
@@ -501,62 +618,6 @@ var LocalEmbedder = class {
 // src/pipeline/capture.ts
 import path3 from "node:path";
 
-// src/core/anchors.ts
-var MAX_LINES_PER_FILE = 8;
-var MAX_LINE_CHARS = 200;
-var MIN_SQUASHED_CHARS = 16;
-function squash(text2) {
-  return text2.replace(/\s+/g, "").replace(/['`]/g, '"').replace(/,(?=[)\]}])/g, "").replace(/[;,]+$/, "");
-}
-function distinctive(line) {
-  const squashed = squash(line);
-  return squashed.length >= MIN_SQUASHED_CHARS && /[A-Za-z_]{3}/.test(squashed);
-}
-var linesOf = (text2) => typeof text2 === "string" ? text2.split("\n").map((line) => line.trim()).filter(Boolean) : [];
-function editOf(toolName, input) {
-  if (input === null || typeof input !== "object") return null;
-  const fields = input;
-  const path6 = typeof fields.file_path === "string" ? fields.file_path : typeof fields.notebook_path === "string" ? fields.notebook_path : void 0;
-  if (!path6) return null;
-  const pairs = [];
-  if (toolName === "Edit") pairs.push({ before: linesOf(fields.old_string), after: linesOf(fields.new_string) });
-  else if (toolName === "MultiEdit" && Array.isArray(fields.edits)) {
-    for (const edit of fields.edits) {
-      if (edit === null || typeof edit !== "object") continue;
-      const e = edit;
-      pairs.push({ before: linesOf(e.old_string), after: linesOf(e.new_string) });
-    }
-  } else if (toolName === "Write") pairs.push({ before: [], after: linesOf(fields.content) });
-  else if (toolName === "NotebookEdit") pairs.push({ before: [], after: linesOf(fields.new_source) });
-  else return null;
-  const added = [];
-  const removed = /* @__PURE__ */ new Set();
-  for (const { before, after } of pairs) {
-    const old = new Set(before.map(squash));
-    const kept = new Set(after.map(squash));
-    for (const line of after) if (!old.has(squash(line)) && distinctive(line)) added.push(line.slice(0, MAX_LINE_CHARS));
-    for (const line of old) if (!kept.has(line)) removed.add(line);
-  }
-  return { path: path6, added, removed };
-}
-function mergeAnchors(existing, edit) {
-  const bySquash = /* @__PURE__ */ new Map();
-  for (const line of existing) if (!edit.removed.has(squash(line))) bySquash.set(squash(line), line);
-  for (const line of edit.added) bySquash.set(squash(line), line);
-  return [...bySquash.values()].sort((a, b) => squash(b).length - squash(a).length).slice(0, MAX_LINES_PER_FILE);
-}
-function anchorGone(anchor, squashed) {
-  if (anchor.lines.length === 0 || squashed === null) return false;
-  if (squashed === void 0) return true;
-  const found = anchor.lines.filter((line) => squashed.includes(squash(line))).length;
-  return found * 3 < anchor.lines.length;
-}
-function goneFiles(anchors, root, probe) {
-  if (!anchors || anchors.length === 0) return [];
-  const gone = anchors.filter((anchor) => anchorGone(anchor, probe(root, anchor.path)));
-  return gone.length === anchors.length ? gone.map((anchor) => anchor.path) : [];
-}
-
 // src/core/keys.ts
 import path2 from "node:path";
 function normalizeFilePath(filePath, root) {
@@ -636,6 +697,16 @@ function restsOn(memory, files2, scope, edits) {
     if (lines) anchors.push({ path: file, lines: [...lines] });
   }
   return anchors;
+}
+function leaves(value, out = [], depth = 0) {
+  if (typeof value === "string") out.push(value);
+  else if (Array.isArray(value)) for (const item of value) leaves(item, out, depth + 1);
+  else if (value !== null && typeof value === "object" && depth < 6) for (const item of Object.values(value)) leaves(item, out, depth + 1);
+  return out;
+}
+function shownBy(events, root) {
+  const calls = events.filter((event) => !event.isError).map((event) => ({ paths: new Set(eventPaths([event], root)), text: [...leaves(event.input), ...leaves(event.output)].join("\n"), squashed: void 0 }));
+  return (file) => calls.filter((call) => call.paths.has(file) || call.text.includes(file)).map((call) => call.squashed ??= squash(call.text)).join("\n");
 }
 var MAX_SESSION_PATHS = 2e3;
 function knownPath(file, seen) {
@@ -822,10 +893,11 @@ var CaptureService = class {
       this.log("extraction failed; batch dropped", { session: session.id, events: events.length, error: String(err) });
       return;
     }
+    const shown = shownBy(events, session.root);
     for (const memory of extracted) {
       try {
         const replaces = memory.type === "knowledge" ? memory.replaces ?? [] : [];
-        const placed = await this.place(this.toNewMemory(session, memory, promptNumber, edits), replaces.length > 0 ? { replaces } : {});
+        const placed = await this.place(this.toNewMemory(session, memory, promptNumber, edits, shown), replaces.length > 0 ? { replaces } : {});
         if (placed.stored) this.onMemoryStored(placed.memory);
         if (placed.actions.length > 0) this.log("memory placed", { id: placed.memory.id, actions: placed.actions });
       } catch (err) {
@@ -874,10 +946,13 @@ var CaptureService = class {
       this.log("summary failed", { session: session.id, error: String(err) });
     }
   }
-  toNewMemory(session, memory, promptNumber, edits) {
+  toNewMemory(session, memory, promptNumber, edits, shown) {
     const rel = (p) => knownPath(normalizeFilePath(p, session.root), session.paths);
     const files2 = memory.files.map((f) => ({ path: rel(f.path), mode: f.mode }));
-    const anchors = restsOn(memory, files2, memory.type === "knowledge" ? memory.appliesTo.files.map(rel) : [], edits);
+    let anchors = restsOn(memory, files2, memory.type === "knowledge" ? memory.appliesTo.files.map(rel) : [], edits);
+    if (anchors.length === 0 && memory.type === "knowledge" && memory.evidence) {
+      anchors = quotedAnchors(memory.evidence.map((e) => ({ file: rel(e.file), lines: e.lines })), shown);
+    }
     const ents = (refs) => refs.map((e) => ({ ...e, ...e.definedIn ? { definedIn: rel(e.definedIn) } : {} }));
     const base = {
       project: session.project,
@@ -1108,9 +1183,10 @@ function memoryLine(memory, max = 260, disputes, gone) {
   const by = disputes?.get(memory.id);
   const doubt = by && by.length > 0 ? ` (DISPUTED by ${by.map((id) => `#${id}`).join(", ")}: check before relying on it)` : "";
   const files2 = gone?.get(memory.id);
-  const absent = files2 && files2.length > 0 ? ` (NOT IN THE CODE NOW: the edit this rests on is gone from ${files2.join(", ")})` : "";
+  const absent = files2 && files2.length > 0 ? ` (NOT IN THE CODE NOW: the lines this rests on are gone from ${files2.join(", ")})` : "";
   return `[${memory.kind} #${memory.id}]${statusTag(memory)}${doubt}${absent} ${oneLine(text2, max)}${verifiedTag(memory)}`;
 }
+var NOT_IN_CODE_TITLE = "## Not in the code now";
 var KIND_ORDER = { convention: 0, decision: 1, gotcha: 2, fact: 3 };
 function formatSessionContext(input) {
   if (input.knowledge.length === 0 && input.summaries.length === 0 && input.events.length === 0) return null;
@@ -1124,8 +1200,8 @@ function formatSessionContext(input) {
   const sections = [
     { title: "## What currently holds", lines: knowledge.filter((k) => !isGone(k)).map((k) => `- ${memoryLine(k, 260, input.disputes)}`) },
     {
-      title: "## Earlier work that is not in the code now",
-      intro: "The lines these sessions wrote are no longer in the files named: reverted, rewritten, or made on another branch. This is what was done before, not how the code behaves now. If the same problem comes up here it is a starting point, not a verdict (get #id has the detail).",
+      title: NOT_IN_CODE_TITLE,
+      intro: "The lines these rest on, written or read by earlier sessions, are not in the files named now: reverted, rewritten, or on another branch. They say how the code was, not how it behaves now. If the same problem comes up here they are a starting point, not a verdict (get #id has the detail).",
       lines: [
         ...input.events.filter(isGone).map((e) => `- ${day(e.createdAt)} ${memoryLine(e, 160)}${where(e)}`),
         ...knowledge.filter(isGone).map((k) => `- ${memoryLine(k, 260, input.disputes)}${where(k)}`)
@@ -1339,7 +1415,7 @@ var RecallService = class {
     }
     return 1 + 0.05 * Math.min(memory.seenCount - 1, 5);
   }
-  /** Memories among these whose edits are no longer in the code under `root`, with the files concerned. */
+  /** Memories among these whose lines (written or quoted, see CodeAnchor) are no longer in the code under `root`, with the files concerned. */
   gone(memories, root) {
     const out = /* @__PURE__ */ new Map();
     const probe = this.probe;
@@ -1366,12 +1442,12 @@ var RecallService = class {
     const goneSessions = /* @__PURE__ */ new Set();
     if (this.probe && where.root) {
       for (const summary of summaries) {
-        const anchored = this.store.sessionMemories(summary.sessionId).filter((m) => (m.anchors?.length ?? 0) > 0);
+        const anchored = this.store.sessionMemories(summary.sessionId).filter((m) => m.anchors?.some((anchor) => !anchor.read));
         if (anchored.length > 0 && this.gone(anchored, where.root).size === anchored.length) goneSessions.add(summary.sessionId);
       }
     }
     const text2 = formatSessionContext({ project, knowledge, summaries, events, disputes, gone, goneSessions, budget: SESSION_CONTEXT_BUDGET });
-    if (gone.size > 0) this.log("session context: edits not in the code", { project, ids: [...gone.keys()] });
+    if (gone.size > 0) this.log("session context: lines not in the code", { project, ids: [...gone.keys()] });
     return text2;
   }
   /**

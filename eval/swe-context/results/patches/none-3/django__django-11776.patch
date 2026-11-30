@@ -1,0 +1,99 @@
+diff --git a/django/forms/forms.py b/django/forms/forms.py
+index b5cf17f..ef90e91 100644
+--- a/django/forms/forms.py
++++ b/django/forms/forms.py
+@@ -280,7 +280,7 @@ class BaseForm(object):
+         field -- i.e., from Form.clean(). Returns an empty ErrorList if there
+         are none.
+         """
+-        return self.errors.get(NON_FIELD_ERRORS, self.error_class())
++        return self.errors.get(NON_FIELD_ERRORS, self.error_class(error_class='nonfield'))
+ 
+     def _raw_value(self, fieldname):
+         """
+@@ -331,7 +331,9 @@ class BaseForm(object):
+                 if field != NON_FIELD_ERRORS and field not in self.fields:
+                     raise ValueError(
+                         "'%s' has no field named '%s'." % (self.__class__.__name__, field))
+-                self._errors[field] = self.error_class()
++                self._errors[field] = self.error_class(
++                    error_class='nonfield' if field == NON_FIELD_ERRORS else None
++                )
+             self._errors[field].extend(error_list)
+             if field in self.cleaned_data:
+                 del self.cleaned_data[field]
+diff --git a/django/forms/formsets.py b/django/forms/formsets.py
+index 07cbb41..315816e 100644
+--- a/django/forms/formsets.py
++++ b/django/forms/formsets.py
+@@ -317,7 +317,7 @@ class BaseFormSet(object):
+         self._non_form_errors.
+         """
+         self._errors = []
+-        self._non_form_errors = self.error_class()
++        self._non_form_errors = self.error_class(error_class='nonform')
+ 
+         if not self.is_bound:  # Stop further processing.
+             return
+@@ -342,7 +342,7 @@ class BaseFormSet(object):
+             # Give self.clean() a chance to do cross-form validation.
+             self.clean()
+         except ValidationError as e:
+-            self._non_form_errors = self.error_class(e.error_list)
++            self._non_form_errors = self.error_class(e.error_list, error_class='nonform')
+ 
+     def clean(self):
+         """
+diff --git a/django/forms/models.py b/django/forms/models.py
+index 263d3d4..0369947 100644
+--- a/django/forms/models.py
++++ b/django/forms/models.py
+@@ -664,7 +664,7 @@ class BaseModelFormSet(BaseFormSet):
+                         # poke error messages into the right places and mark
+                         # the form as invalid
+                         errors.append(self.get_unique_error_message(unique_check))
+-                        form._errors[NON_FIELD_ERRORS] = self.error_class([self.get_form_error()])
++                        form._errors[NON_FIELD_ERRORS] = self.error_class([self.get_form_error()], error_class='nonform')
+                         # remove the data from the cleaned_data dict since it was invalid
+                         for field in unique_check:
+                             if field in form.cleaned_data:
+@@ -693,7 +693,7 @@ class BaseModelFormSet(BaseFormSet):
+                         # poke error messages into the right places and mark
+                         # the form as invalid
+                         errors.append(self.get_date_error_message(date_check))
+-                        form._errors[NON_FIELD_ERRORS] = self.error_class([self.get_form_error()])
++                        form._errors[NON_FIELD_ERRORS] = self.error_class([self.get_form_error()], error_class='nonform')
+                         # remove the data from the cleaned_data dict since it was invalid
+                         del form.cleaned_data[field]
+                     # mark the data as seen
+diff --git a/django/forms/utils.py b/django/forms/utils.py
+index f7f53e9..dc269be 100644
+--- a/django/forms/utils.py
++++ b/django/forms/utils.py
+@@ -80,6 +80,14 @@ class ErrorList(UserList, list):
+     """
+     A collection of errors that knows how to display itself in various formats.
+     """
++    def __init__(self, initlist=None, error_class=None):
++        super().__init__(initlist)
++
++        if error_class is None:
++            self.error_class = 'errorlist'
++        else:
++            self.error_class = 'errorlist {}'.format(error_class)
++
+     def as_data(self):
+         return ValidationError(self.data).error_list
+ 
+@@ -100,8 +108,9 @@ class ErrorList(UserList, list):
+         if not self.data:
+             return ''
+         return format_html(
+-            '<ul class="errorlist">{0}</ul>',
+-            format_html_join('', '<li>{0}</li>', ((force_text(e),) for e in self))
++            '<ul class="{}">{}</ul>',
++            self.error_class,
++            format_html_join('', '<li>{}</li>', ((force_text(e),) for e in self))
+         )
+ 
+     def as_text(self):

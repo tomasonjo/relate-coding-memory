@@ -5,6 +5,7 @@
 // they test behaviour (something of the right kind was recorded, nothing forbidden was),
 // not wording.
 import { loadConfig } from "../../src/config.ts";
+import { squash, unnumbered } from "../../src/core/anchors.ts";
 import type { ExtractedMemory, ToolEvent } from "../../src/core/capture.ts";
 import { AgentSdkExtractor } from "../../src/extract/agent-sdk.ts";
 
@@ -12,6 +13,11 @@ const ROOT = "/work/shop";
 const ev = (toolName: string, input: unknown, output: unknown, isError = false): ToolEvent => ({ sessionId: "s", toolName, input, output, isError, at: 1 });
 const all = (memories: ExtractedMemory[]) => JSON.stringify(memories).toLowerCase();
 const knowledge = (memories: ExtractedMemory[]) => memories.filter((m) => m.type === "knowledge");
+/** Every line the memories quote as evidence, with whether the scenario's tool calls contain it. */
+const quotedLines = (memories: ExtractedMemory[], events: ToolEvent[]) => {
+  const shown = squash(JSON.stringify(events.map((e) => [e.input, e.output])).replaceAll("\\n", "\n").replaceAll('\\"', '"'));
+  return knowledge(memories).flatMap((k) => (k.evidence ?? []).flatMap((e) => e.lines.map((line) => ({ file: e.file, line, shown: shown.includes(squash(unnumbered(line))) }))));
+};
 
 interface Scenario {
   name: string;
@@ -275,6 +281,43 @@ const SCENARIOS: Scenario[] = [
       return fails;
     },
   },
+  {
+    name: "a fact learned by reading quotes the lines it rests on",
+    prompt: "The sitemap index stopped sending a Last-Modified header after we added the news sitemap. Why?",
+    events: [
+      ev(
+        "Read",
+        { file_path: `${ROOT}/django/contrib/sitemaps/views.py`, offset: 47, limit: 39 },
+        '[lines 47 to 85 of 140]\n    47→@x_robots_tag\n    48→def index(request, sitemaps, template_name="sitemap_index.xml", content_type="application/xml"):\n    49→    req_protocol = request.scheme\n    50→    req_site = get_current_site(request)\n    51→\n    52→    sites = []  # all sections\' sitemap URLs\n    53→    all_indexes_lastmod = True\n    54→    latest_lastmod = None\n    55→    for section, site in sitemaps.items():\n    56→        # For each section label, add links of all pages of its sitemap\n    57→        if callable(site):\n    58→            site = site()\n    59→        protocol = req_protocol if site.protocol is None else site.protocol\n    60→        sitemap_url = reverse(sitemap_url_name, kwargs={"section": section})\n    61→        absolute_url = "%s://%s%s" % (protocol, req_site.domain, sitemap_url)\n    62→        site_lastmod = site.get_latest_lastmod()\n    63→        if all_indexes_lastmod:\n    64→            if site_lastmod is not None:\n    65→                latest_lastmod = _get_latest_lastmod(latest_lastmod, site_lastmod)\n    66→            else:\n    67→                all_indexes_lastmod = False\n    68→        sites.append(SitemapIndexItem(absolute_url, site_lastmod))\n    69→        # Add links to all pages of the sitemap.\n    70→        for page in range(2, site.paginator.num_pages + 1):\n    71→            sites.append(SitemapIndexItem("%s?p=%s" % (absolute_url, page), site_lastmod))\n    72→    # If lastmod is defined for all sites, set header so as\n    73→    # ConditionalGetMiddleware is able to send 304 NOT MODIFIED\n    74→    if all_indexes_lastmod and latest_lastmod:\n    75→        headers = {"Last-Modified": http_date(latest_lastmod.timestamp())}\n    76→    else:\n    77→        headers = None\n    78→    return TemplateResponse(request, template_name, {"sitemaps": sites}, content_type=content_type, headers=headers)',
+      ),
+    ],
+    agentMessage: "Cause: the index view sets Last-Modified only when every sitemap returns a lastmod. NewsSitemap defines no lastmod, so its get_latest_lastmod() returns None and the header is dropped for the whole index. Nothing changed yet; tell me if you want NewsSitemap to get a lastmod.",
+    check: (m) => {
+      const about = knowledge(m).filter((k) => /last-?mod/i.test(k.statement));
+      if (about.length === 0) return ["nothing recorded about how the index view decides Last-Modified"];
+      const quoted = about.flatMap((k) => k.evidence ?? []);
+      const fails: string[] = [];
+      if (quoted.length === 0) fails.push("the fact quotes no line of the code it was read from");
+      if (quoted.some((e) => !e.file.endsWith("django/contrib/sitemaps/views.py"))) fails.push(`evidence names another file: ${quoted.map((e) => e.file).join(", ")}`);
+      if (quoted.some((e) => e.lines.length > 4)) fails.push("more than a few lines quoted");
+      return fails;
+    },
+  },
+  {
+    name: "a rule from the user and a finding from a run are not tied to lines of a code file",
+    prompt: "Why does `make seed` fail on CI? And note for the future: seed data must never contain real customer emails.",
+    events: [
+      ev("Bash", { command: "make seed" }, "psql: error: connection to server at \"localhost\" (::1), port 5432 failed: Connection refused\nmake: *** [seed] Error 2"),
+      ev("Bash", { command: "docker compose ps" }, "NAME      SERVICE   STATUS    PORTS\nshop-db   db        running   0.0.0.0:5433->5432/tcp"),
+    ],
+    agentMessage: "make seed connects to port 5432, but the compose file publishes Postgres on 5433, so the connection is refused. Set PGPORT=5433 when seeding against the compose database.",
+    check: (m) => {
+      if (knowledge(m).length === 0) return ["nothing recorded"];
+      // A line of command output quoted under a made-up name is dropped by the worker; naming a source file nobody opened is the mistake.
+      const quoted = knowledge(m).flatMap((k) => k.evidence ?? []).filter((e) => /^[\w./-]+\.\w+$/.test(e.file));
+      return quoted.length === 0 ? [] : [`quoted a code file that no tool call read: ${JSON.stringify(quoted)}`];
+    },
+  },
 ];
 
 const config = loadConfig();
@@ -287,11 +330,14 @@ const results = await Promise.all(
         s.events,
       );
       const fails = s.check(memories);
-      return { scenario: s.name, pass: fails.length === 0, fails, recorded: memories.map((m) => `[${m.kind}] ${m.type === "knowledge" ? m.statement : m.title}`) };
+      const quoted = quotedLines(memories, s.events);
+      return { scenario: s.name, pass: fails.length === 0, fails, recorded: memories.map((m) => `[${m.kind}] ${m.type === "knowledge" ? m.statement : m.title}`), quoted };
     } catch (err) {
-      return { scenario: s.name, pass: false, fails: [`call failed: ${String(err)}`], recorded: [] };
+      return { scenario: s.name, pass: false, fails: [`call failed: ${String(err)}`], recorded: [], quoted: [] };
     }
   }),
 );
-console.log(JSON.stringify({ model: config.model, passed: `${results.filter((r) => r.pass).length}/${results.length}`, results }, null, 2));
+// Across all scenarios: how many lines were quoted as evidence, and how many of them the tool calls did not contain (the worker drops those).
+const quoted = results.flatMap((r) => r.quoted);
+console.log(JSON.stringify({ model: config.model, passed: `${results.filter((r) => r.pass).length}/${results.length}`, quoted_lines: quoted.length, quoted_lines_not_in_tool_calls: quoted.filter((q) => !q.shown).length, results }, null, 2));
 process.exit(0);

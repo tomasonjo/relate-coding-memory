@@ -73,17 +73,18 @@ MCP memory tools  ──HTTP──▶   │
 
 ### What the agent sees
 
-- **At session start**: current knowledge for the project, earlier work whose
-  edits are not in this checkout, the last few session notes, and recent work.
+- **At session start**: current knowledge for the project, memories whose
+  lines are not in this checkout, the last few session notes, and recent work.
 - **When it opens a file, or names one in a shell command**: the knowledge that
   applies to that file. Each item is given once per session.
 - **On request**: the [memory tools](#mcp-tools).
 
 Memory is checked against the code in front of the agent. A memory about a
-file its session edited keeps a few of the lines that session wrote. When those
-lines are no longer in the file (the change was reverted or rewritten, or the
-agent is on a branch that never had it) the memory is listed under "Earlier
-work that is not in the code now" instead of under what holds.
+file its session edited keeps a few of the lines that session wrote, and a fact
+learned by reading keeps the one to three lines of code that show it. When
+those lines are no longer in the file (the change was reverted or rewritten, or
+the agent is on a branch or commit that never had it) the memory is listed
+under "Not in the code now" instead of under what holds.
 
 ## RelateDB
 
@@ -261,19 +262,26 @@ task's recorded session (35 to 65 tool calls) is replayed through each plugin's
 hooks, then a fresh session solves the later task and hidden tests grade the
 patch. Full write-up: [eval/swe-context/README.md](eval/swe-context/README.md).
 
-20 tasks, one run per task and arm, `claude-sonnet-5-5` solving,
+20 tasks, one to three runs per arm, `claude-sonnet-5-5` solving,
 `claude-haiku-5-5` for memory in both plugins:
 
 | Arm | Resolved | Turns | Solve cost |
 | --- | ---: | ---: | ---: |
-| No plugin | 7 / 20 | 187 | $1.50 |
-| claude-mem | 7 / 20 | 181 | $2.00 |
+| No plugin (three runs) | 7, 6 and 7 / 20 | 187, 196 and 206 | $1.50, $1.75 and $1.69 |
+| claude-mem (two runs) | 7 and 8 / 20 | 181 and 149 | $2.00 and $1.65 |
 | relate-memory, before the changes below | 7 / 20 | 156 | $1.48 |
 | relate-memory, after (two runs) | 6 and 7 / 20 | 172 and 165 | $1.56 and $1.39 |
+| relate-memory, with quoted lines (four runs) | 10, 8, 8 and 7 / 20 | 187, 180, 195 and 176 | $1.69, $1.50, $1.60 and $1.65 |
 
-**Task success does not separate the arms.** 18 of the 20 tasks had the same
-outcome in every run, and one of the other two flipped between two runs of the
-same plugin code.
+**Task success, with the arms repeated:** no plugin 7, 6 and 7 of 20,
+claude-mem 7 and 8, relate-memory with quoted lines 10, 8, 8 and 7. The means
+are 8.3 against 6.7 without a plugin, and the ranges touch at 7. 16 of the 20
+tasks had the same outcome in all twelve runs. Of the 1.6 tasks a run, 1.0 is
+one task, which relate-memory solved 4 times of 4 and no plugin 0 of 3. There
+the reason can be read off: a fact the earlier session read in a later
+version of the code is no longer shown as true of this one. The rest is no
+more than three other tasks vary by themselves, so this is an effect on one
+task, not a general gain. Against claude-mem's two runs nothing is separated.
 
 What the benchmark was useful for is finding what relate-memory got wrong on
 long sessions. The first 10 tasks were used to find and fix problems; the
@@ -290,8 +298,19 @@ checkout:
 | of which really absent | | 22 | 20 |
 
 The held-out tasks improved as much as the tuning ones. Most of the false
-claims that remain are facts read from a different version of the code than
-the one checked out, which the check on edits cannot see.
+claims that remained looked like facts read from a different version of the
+code than the one checked out, which the check on edits cannot see. Knowledge
+now quotes the lines of code it rests on, and those are checked too. Four
+more runs left 8, 5, 4 and 8 false claims among what was listed as holding, so
+the totals alone show no improvement. Of 154 items that rested on quoted
+lines, the check moved 9 false ones out of that list and wrongly moved 6 true
+ones (none on the tuning tasks, 6 of 65 on the held-out ones). Those runs kept
+an item while half of its quoted lines were there; the rule is now every
+line, which on the same stored items catches 16 of the 27 false ones and
+flags 7 of the 125 true ones. One run made with the new rule left 2 false
+claims of 52, but none of its items put the rule to the test. Most false
+claims that are left kept every quoted line; they were inexact when written,
+not out of date.
 
 What the benchmark does not show: whether memory helps when the earlier
 session's result is still in the code (in this benchmark it never is), any

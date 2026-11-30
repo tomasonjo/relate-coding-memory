@@ -1,0 +1,43 @@
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index b89b6b5..4c7aece 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -199,6 +199,38 @@ class CreateModel(ModelOperation):
+                     managers=self.managers,
+                 ),
+             ]
++        elif (
++            isinstance(operation, RenameIndex)
++            and operation.old_fields
++            and self.name_lower == operation.model_name_lower
++        ):
++            old_fields = tuple(operation.old_fields)
++            index_together = [
++                tuple(fields) for fields in self.options.get("index_together", ())
++            ]
++            if old_fields not in index_together:
++                return super().reduce(operation, app_label)
++            index_together.remove(old_fields)
++            options = {
++                **self.options,
++                "indexes": [
++                    *self.options.get("indexes", []),
++                    models.Index(fields=list(old_fields), name=operation.new_name),
++                ],
++            }
++            if index_together:
++                options["index_together"] = set(index_together)
++            else:
++                options.pop("index_together", None)
++            return [
++                CreateModel(
++                    self.name,
++                    fields=self.fields,
++                    options=options,
++                    bases=self.bases,
++                    managers=self.managers,
++                ),
++            ]
+         elif (
+             isinstance(operation, AlterOrderWithRespectTo)
+             and self.name_lower == operation.name_lower

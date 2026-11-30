@@ -1,0 +1,37 @@
+diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py
+index 5eaef2f..5c5c3a9 100644
+--- a/sklearn/utils/multiclass.py
++++ b/sklearn/utils/multiclass.py
+@@ -20,7 +20,23 @@ from .validation import check_array, _assert_all_finite
+ from ..utils._array_api import get_namespace
+ 
+ 
++def _convert_nullable_pandas(y):
++    """Convert pandas nullable Int/UInt/Float/boolean Series to numpy."""
++    dtype = getattr(y, "dtype", None)
++    name = getattr(dtype, "name", None)
++    if (
++        isinstance(name, str)
++        and hasattr(y, "to_numpy")
++        and name.startswith(("Int", "UInt", "Float", "boolean"))
++    ):
++        if y.isna().any():
++            return y.to_numpy(dtype="float64", na_value=np.nan)
++        return y.to_numpy(dtype="bool" if name == "boolean" else name.lower())
++    return y
++
++
+ def _unique_multiclass(y):
++    y = _convert_nullable_pandas(y)
+     xp, is_array_api = get_namespace(y)
+     if hasattr(y, "__array__") or is_array_api:
+         return xp.unique_values(xp.asarray(y))
+@@ -295,6 +311,8 @@ def type_of_target(y, input_name=""):
+     if sparse_pandas:
+         raise ValueError("y cannot be class 'SparseSeries' or 'SparseArray'")
+ 
++    y = _convert_nullable_pandas(y)
++
+     if is_multilabel(y):
+         return "multilabel-indicator"
+ 

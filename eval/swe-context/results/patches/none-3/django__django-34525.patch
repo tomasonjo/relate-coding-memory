@@ -1,0 +1,33 @@
+diff --git a/django/db/migrations/state.py b/django/db/migrations/state.py
+index ae55967..9ca1fe4 100644
+--- a/django/db/migrations/state.py
++++ b/django/db/migrations/state.py
+@@ -1,4 +1,5 @@
+ import copy
++import warnings
+ from collections import defaultdict
+ from contextlib import contextmanager
+ from functools import partial
+@@ -14,6 +15,7 @@ from django.db.models import NOT_PROVIDED
+ from django.db.models.fields.related import RECURSIVE_RELATIONSHIP_CONSTANT
+ from django.db.models.options import DEFAULT_NAMES, normalize_together
+ from django.db.models.utils import make_model_tuple
++from django.utils.deprecation import RemovedInDjango51Warning
+ from django.utils.functional import cached_property
+ from django.utils.module_loading import import_string
+ from django.utils.version import get_docs_version
+@@ -953,7 +955,13 @@ class ModelState:
+         # Restore managers
+         body.update(self.construct_managers())
+         # Then, make a Model object (apps.register_model is called in __new__)
+-        return type(self.name, bases, body)
++        # index_together may still be present in intermediate migration states;
++        # don't warn about it when rendering historical models.
++        with warnings.catch_warnings():
++            warnings.filterwarnings(
++                "ignore", category=RemovedInDjango51Warning, message="'index_together'"
++            )
++            return type(self.name, bases, body)
+ 
+     def get_index_by_name(self, name):
+         for index in self.options["indexes"]:

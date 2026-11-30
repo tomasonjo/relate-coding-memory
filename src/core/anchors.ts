@@ -1,7 +1,9 @@
-// Code anchors: a few lines a session wrote into a file, kept with the memories
-// that rest on that edit. A later session compares them with the file it has in
-// front of it, and a memory whose lines are gone is shown as earlier work, not
-// as something that holds. No I/O here.
+// Code anchors: a few lines of a file, kept with the memories that rest on them.
+// They are lines a session wrote into the file, or lines it saw there and
+// extraction quoted as the evidence for a statement. A later session compares
+// them with the file it has in front of it, and a memory whose lines are gone is
+// shown as how the code was, not as something that holds. No I/O here.
+import type { QuotedLines } from "./capture.ts";
 import type { CodeAnchor } from "./types.ts";
 
 const MAX_LINES_PER_FILE = 8;
@@ -77,6 +79,35 @@ export function mergeAnchors(existing: readonly string[], edit: Pick<FileEdit, "
   return [...bySquash.values()].sort((a, b) => squash(b).length - squash(a).length).slice(0, MAX_LINES_PER_FILE);
 }
 
+const MAX_QUOTED_LINES = 4;
+
+/** A line quoted from a numbered listing (the Read tool, `cat -n`, `grep -n`) without its number. */
+export function unnumbered(line: string): string {
+  return line.replace(/^\s*\d+(?:→|\t|[:-])\s*/, "").trim();
+}
+
+/**
+ * Anchors from the lines extraction quoted as evidence. Model output is untrusted, so a
+ * line is kept only when the session's tool calls really showed it for that file:
+ * `shown` returns the squashed text of the calls that name a file. Lines too short
+ * to prove anything are dropped, and a file with no line left gives no anchor.
+ */
+export function quotedAnchors(evidence: readonly QuotedLines[], shown: (file: string) => string): CodeAnchor[] {
+  const byFile = new Map<string, Map<string, string>>();
+  for (const { file, lines } of evidence) {
+    const seen = shown(file);
+    if (!seen) continue;
+    for (const raw of lines.flatMap((line) => line.split("\n"))) {
+      const line = unnumbered(raw).slice(0, MAX_LINE_CHARS);
+      if (!distinctive(line) || !seen.includes(squash(line))) continue;
+      let kept = byFile.get(file);
+      if (!kept) byFile.set(file, (kept = new Map()));
+      if (kept.size < MAX_QUOTED_LINES) kept.set(squash(line), line);
+    }
+  }
+  return [...byFile].map(([path, kept]) => ({ path, lines: [...kept.values()], read: true }));
+}
+
 /**
  * Reads a project file for comparison with anchors: its text squashed, undefined
  * when the file does not exist, null when it cannot be judged (outside the
@@ -96,9 +127,27 @@ export function anchorGone(anchor: CodeAnchor, squashed: string | undefined | nu
   return found * 3 < anchor.lines.length;
 }
 
-/** The anchored files of a memory whose lines are all gone; empty unless every one of them is. */
+/**
+ * The files of a memory's anchors that no longer hold its lines; empty while the memory still stands.
+ *
+ * A memory that rests on edits stands until every edited file has lost them. One that
+ * rests on quoted lines stands only while all of them are still there: they are the
+ * one to three lines the statement depends on, and in the benchmark replays the line
+ * that had gone was the one a false statement came from far more often than not.
+ */
 export function goneFiles(anchors: readonly CodeAnchor[] | undefined, root: string, probe: CodeProbe): string[] {
   if (!anchors || anchors.length === 0) return [];
-  const gone = anchors.filter((anchor) => anchorGone(anchor, probe(root, anchor.path)));
-  return gone.length === anchors.length ? gone.map((anchor) => anchor.path) : [];
+  const edits = anchors.filter((anchor) => !anchor.read);
+  if (edits.length > 0) {
+    const gone = edits.filter((anchor) => anchorGone(anchor, probe(root, anchor.path)));
+    return gone.length === edits.length ? gone.map((anchor) => anchor.path) : [];
+  }
+  const files: string[] = [];
+  for (const anchor of anchors) {
+    const squashed = probe(root, anchor.path);
+    // A file that cannot be judged is given the benefit of the doubt.
+    if (squashed === null) continue;
+    if (squashed === undefined || anchor.lines.some((line) => !squashed.includes(squash(line)))) files.push(anchor.path);
+  }
+  return files;
 }

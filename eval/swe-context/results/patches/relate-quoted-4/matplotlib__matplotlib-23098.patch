@@ -1,0 +1,23 @@
+diff --git a/lib/mpl_toolkits/mplot3d/axes3d.py b/lib/mpl_toolkits/mplot3d/axes3d.py
+index 0b6cc83..d74dca2 100644
+--- a/lib/mpl_toolkits/mplot3d/axes3d.py
++++ b/lib/mpl_toolkits/mplot3d/axes3d.py
+@@ -2372,15 +2372,15 @@ class Axes3D(Axes):
+ 
+         color = list(mcolors.to_rgba_array(color))
+ 
+-        if len(color) == len(x):
++        if len(color) == x.size:
+             # bar colors specified, need to expand to number of faces
+             for c in color:
+                 facecolors.extend([c] * 6)
+         else:
+             # a single color specified, or face colors specified explicitly
+             facecolors = color
+-            if len(facecolors) < len(x):
+-                facecolors *= (6 * len(x))
++            if len(facecolors) < x.size:
++                facecolors *= (6 * x.size)
+ 
+         if shade:
+             normals = self._generate_normals(polys)

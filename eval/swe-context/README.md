@@ -19,28 +19,47 @@ drawn next in the same order and only used to check the changes.
 ## Result
 
 2026-11-27, Claude Code 2.1.325, solver `claude-sonnet-5-5`, memory model
-`claude-haiku-5-5` for both plugins, claude-mem 17.0.0, one run per task and
-arm. "relate-memory before" is the plugin as it was for the first pilot;
-"after" is the plugin with the changes listed below, run twice (the second run
-is the code as it stands, see the last section). Per-task numbers are in
-[results/results.json](results/results.json) under the labels `none`,
-`claude-mem`, `relate`, `relate-v2` and `relate-final`, the patches in
-[results/patches](results/patches).
+`claude-haiku-5-5` for both plugins, claude-mem 17.0.0. "relate-memory before"
+is the plugin as it was for the first pilot; "after" is the plugin with the
+changes listed below; "quoted lines" is the plugin with the later change
+described under that heading; its fourth run is the code as it stands, the
+first three predate one rule that is also described there. No plugin,
+claude-mem and "quoted lines" were each run more than once. Per-task numbers
+are in [results/results.json](results/results.json) under the labels `none`,
+`none-2`, `none-3`, `claude-mem`, `claude-mem-2`, `relate`, `relate-v2`,
+`relate-final`, `relate-quoted`, `relate-quoted-2`, `relate-quoted-3` and
+`relate-quoted-4`, the patches in [results/patches](results/patches).
 
 | Arm | Pilot resolved | Holdout resolved | Turns (20 tasks) | Solve cost (20 tasks) |
 | --- | ---: | ---: | ---: | ---: |
-| No plugin | 4 / 10 | 3 / 10 | 187 | $1.50 |
-| claude-mem | 3 / 10 | 4 / 10 | 181 | $2.00 |
+| No plugin, run 1 | 4 / 10 | 3 / 10 | 187 | $1.50 |
+| No plugin, run 2 | 3 / 10 | 3 / 10 | 196 | $1.75 |
+| No plugin, run 3 | 3 / 10 | 4 / 10 | 206 | $1.69 |
+| claude-mem, run 1 | 3 / 10 | 4 / 10 | 181 | $2.00 |
+| claude-mem, run 2 | 4 / 10 | 4 / 10 | 149 | $1.65 |
 | relate-memory before | 3 / 10 | 4 / 10 | 156 | $1.48 |
 | relate-memory after, run 1 | 3 / 10 | 3 / 10 | 172 | $1.56 |
 | relate-memory after, run 2 | 3 / 10 | 4 / 10 | 165 | $1.39 |
+| relate-memory quoted lines, run 1 | 5 / 10 | 5 / 10 | 187 | $1.69 |
+| relate-memory quoted lines, run 2 | 4 / 10 | 4 / 10 | 180 | $1.50 |
+| relate-memory quoted lines, run 3 | 5 / 10 | 3 / 10 | 195 | $1.60 |
+| relate-memory quoted lines, run 4 (every line) | 4 / 10 | 3 / 10 | 176 | $1.65 |
 
 The grader's reference fixes pass 20 / 20 on this machine, and regrading the
 pilot predictions a second time gave the same verdicts.
 
-**No arm is better than another on task success.** Every run solved 6 or 7 of
-the 20 tasks, and 18 of the 20 had the same outcome in all five runs. The two
-that differ:
+**Out of 20 tasks: no plugin 7, 6, 7; claude-mem 7, 8; relate-memory before
+quoted lines 7, 6, 7; with quoted lines 10, 8, 8, 7.** The ranges with quoted
+lines and without a plugin touch at 7, and the means are 8.3 and 6.7. 16 of
+the 20 tasks had the same outcome in all twelve runs. Of the difference of
+1.6 tasks a run, 1.0 is one task, solved in every run with quoted lines and
+in none without a plugin; the rest is no more than three other tasks vary by
+themselves. The runs support an effect on that one task, described under
+"Quoted lines" below, not a general gain. Against claude-mem's two runs
+nothing is separated.
+
+The first five runs (one per arm, and the three relate-memory versions before
+quoted lines) solved 6 or 7 each, and differed on two tasks:
 
 - `matplotlib__matplotlib-23098` (pilot): passed only without a plugin. The
   issue text does not contain the error. The memory arms recognised the crash
@@ -110,9 +129,77 @@ What is still wrong after the change:
 - On tasks where upstream had already merged the earlier fix, the anchors are
   found and the memory stays current, which is right.
 
+### Quoted lines
+
+A later change, made for the first point above. Knowledge that rests on no
+edit quotes the one to three lines of code that show it. A quote is kept only
+when a tool call of that batch really showed the line for that file, and it is
+checked against the checkout like an edit's lines. The wording of the
+instruction was tuned on the pilot set (`relate-quoted-pilot` in
+[results/verify.json](results/verify.json)), then memory was rebuilt four
+times on all 20 tasks: once without solving (`relate-quoted-memory`, see "How
+it runs") and in the first three solve runs. A fourth solve run followed a
+change of rule and is described after the table.
+
+| 20 tasks per column | After, run 1 | After, run 2 | Quoted, memory only | Quoted, run 1 | Quoted, run 2 | Quoted, run 3 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Knowledge listed as currently holding | 55 | 64 | 59 | 54 | 66 | 61 |
+| of which false of the checkout | 9 | 9 | 8 | 5 | 4 | 8 |
+| Knowledge listed as not in the code | 23 | 20 | 26 | 23 | 29 | 20 |
+| of which really absent | 22 | 20 | 22 | 21 | 25 | 19 |
+
+The totals alone show no improvement: runs of the same code gave 4 and 8
+false claims. Of 154 checked items that rested on quoted lines, 125 were true
+and 27 false. The check moved 9 of the false ones out of the current list and
+wrongly moved 6 true ones. On the pilot tasks that is 5 of 11 false caught
+and 0 of 60 true flagged; on the holdout tasks 4 of 16 and 6 of 65. The wrong
+flags are a file at another path in that checkout (three times), a line
+quoted from a scratch test file, a helper with another name, and a fact that
+quoted the session's own fix. Of the 18 false items left as current, 11 kept
+every quoted line: they were inexact when written, which no check on lines
+can see.
+
+In these runs an item stood while at least half of its quoted lines were in
+the checkout. The other 7 false items had lost one line of several, so the
+rule is now every line: on the stored items that catches 8 of 11 false ones
+on the pilot tasks for 1 of 60 true ones flagged, and on the holdout tasks 8
+of 16 with no more true ones flagged than before. That is a recount of
+memories already recorded. The fourth solve run (`relate-quoted-4`) was made
+with the new rule: 2 false of 52 listed as current and 22 of 26 listed as not
+in the code really absent. It shows the rule does no harm end to end and does
+not test it, because none of that run's quoted items had lost only some of
+its lines. [RESULTS.md](../RESULTS.md) has the full comparison of rules.
+
+Four tasks account for every difference in task success among the twelve
+runs, as solved runs out of runs:
+
+| Task | No plugin | claude-mem | relate-memory before | With quoted lines |
+| --- | ---: | ---: | ---: | ---: |
+| `django__django-11776` (pilot) | 0 of 3 | 1 of 2 | 0 of 3 | 4 of 4 |
+| `matplotlib__matplotlib-23098` (pilot) | 1 of 3 | 0 of 2 | 0 of 3 | 2 of 4 |
+| `django__django-35356` (holdout) | 0 of 3 | 0 of 2 | 0 of 3 | 1 of 4 |
+| `sympy__sympy-19235` (holdout) | 1 of 3 | 2 of 2 | 2 of 3 | 2 of 4 |
+
+`django__django-11776` asks for a `nonfield` CSS class on a form's non-field
+errors, in a Django old enough to run on Python 2; the earlier session added
+`nonform` to formsets in a much later Django that already has `nonfield`.
+Without a plugin all three sessions also changed `formsets.py`, and an
+existing formset test fails. In the three earlier relate-memory runs the
+context listed facts about the later code as currently holding; those sessions
+left formsets alone but wrote `super().__init__()`, which that Python rejects.
+With quoted lines nothing about the later code was listed as currently holding
+in any of the four runs: in three the same fact was listed under "Not in the
+code now", because the line it quotes is not in this checkout, and in the
+fourth it was not recorded. Those sessions left formsets alone and wrote
+`super(ErrorList, self).__init__()`, as the surrounding code does, and all
+four pass. That the listing is what changed the patch is an inference from
+these seven runs; nothing was varied to test it.
+The other three tasks give no such reading. [RESULTS.md](../RESULTS.md) has
+the detail.
+
 ### What did not change
 
-- **Task success**, as above.
+- **Task success** in the first five runs, as above.
 - **Effort.** relate-memory sessions took 156 turns in total before, and 172
   and 165 after, against 187 without a plugin and 181 with claude-mem. Before
   and after differ by three or four sessions that explored more, which is
@@ -172,6 +259,12 @@ node eval/swe-context/run.ts report --work $SWECB_WORK
 node eval/swe-context/verify.ts --work $SWECB_WORK --labels relate
 ```
 
+To measure what memory records and shows without solving anything, replace
+`solve` with `memory`: it replays, saves the session-start context
+(`context.md`) and the store's contents (`export.jsonl`) in the run folder, and
+stops. `verify.ts` reads `context.md` when a run has no solve. The 20 replays
+cost about $0.40 of Haiku and take about 12 minutes with `-j 4`.
+
 `--set pilot` or `--set holdout` limits a run to one set. To compare two
 versions of a plugin, give the second a `--label` of its own and point
 `--plugin` at the other copy; `report` and `verify.ts` then list it beside the
@@ -213,4 +306,13 @@ from the 97 tasks whose earlier task has a recorded session
   changes: the path matching in the last row of the findings table, the
   `decisions` tool applying the same code check as the hooks, and one sentence
   in the context saying that earlier work missing from the code is a starting
-  point if the same problem comes up. Run 2 is the code as it stands.
+  point if the same problem comes up. The first three "quoted lines" runs are
+  the same code. The fourth, and the code as it stands, require every quoted
+  line where they required half. In those runs the section for memories whose lines
+  are gone is headed "Not in the code now"; before it was "Earlier work that
+  is not in the code now".
+- **One session in the first "quoted lines" run did not exit by itself.** The
+  solver had left a `cat` waiting for input. The session's result was already
+  written; the `cat` was ended by hand so the run could go on to grading.
+  Since then `run.ts` ends a session whose trace finishes with a result and
+  has not changed for five minutes.

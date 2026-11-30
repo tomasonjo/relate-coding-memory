@@ -1,0 +1,26 @@
+diff --git a/django/db/models/query_utils.py b/django/db/models/query_utils.py
+index 7162c4f..3c5eb68 100644
+--- a/django/db/models/query_utils.py
++++ b/django/db/models/query_utils.py
+@@ -369,7 +369,7 @@ def select_related_descend(field, restricted, requested, select_mask, reverse=Fa
+     if (
+         restricted
+         and select_mask
+-        and field.name in requested
++        and (field.related_query_name() if reverse else field.name) in requested
+         and field not in select_mask
+     ):
+         raise FieldError(
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index 676625d..ecdbb7d 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -1263,7 +1263,7 @@ class SQLCompiler:
+                     related_field,
+                     restricted,
+                     requested,
+-                    related_select_mask,
++                    select_mask,
+                     reverse=True,
+                 ):
+                     continue

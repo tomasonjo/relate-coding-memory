@@ -1,0 +1,13 @@
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index bf9a455..0de8f9b 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -1095,6 +1095,8 @@ class MigrationAutodetector:
+                 for foo_togethers in new_value:
+                     for field_name in foo_togethers:
+                         field = self.new_apps.get_model(app_label, model_name)._meta.get_field(field_name)
++                        # The option must come after its fields are added.
++                        dependencies.append((app_label, model_name, field_name, True))
+                         if field.remote_field and field.remote_field.model:
+                             dependencies.extend(self._get_dependencies_for_foreign_key(field))
+ 

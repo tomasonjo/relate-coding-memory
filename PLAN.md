@@ -59,7 +59,7 @@ they concern.
 | `Session` | One agent session | `id`, `host`, `started_at`, `ended_at` |
 | `Prompt` | A user request within a session | `number`, `text`, `created_at` |
 | `Summary` | End-of-session digest | `request`, `learned`, `completed`, `next_steps`, `embedding` |
-| `Memory:Event` | Something that was done: a fix, a feature, a refactor, a change | `id`, `kind`, `title`, `narrative`, `facts[]`, `created_at`, `embedding`, `verified` (yes, no, failed), `anchors` (lines its session wrote, as JSON) |
+| `Memory:Event` | Something that was done: a fix, a feature, a refactor, a change | `id`, `kind`, `title`, `narrative`, `facts[]`, `created_at`, `embedding`, `verified` (yes, no, failed), `anchors` (lines its session wrote or quoted, as JSON) |
 | `Memory:Knowledge` | Something that holds until replaced: a decision, a fact about the system, a gotcha, a convention | Same as Event without `verified`, plus `statement`, `rationale`, `status`, `valid_from`, `valid_to`, `seen_count`, `last_seen` |
 | `File` | A path in a project | `path`, `project` |
 | `Entity` | A recurring thing that is not a file: symbol, module, dependency, config key, command, error | `key`, `kind`, `name` |
@@ -185,9 +185,22 @@ worker after a memory is stored, so capture never waits on it.
   of the lines that session wrote there (`core/anchors.ts`). At session start
   and on file context the worker compares them with the file in the current
   checkout, ignoring whitespace, quote style and trailing commas. Fewer than a
-  third found means the edit is gone, and the memory is shown as earlier work
-  instead of as something that holds. Nothing in the graph changes: on a
-  checkout that has the edit, the same memory is current.
+  third found means the edit is gone, and the memory is listed under "Not in
+  the code now" instead of as something that holds. Nothing in the graph
+  changes: on a checkout that has the edit, the same memory is current.
+- **Quoted lines.** Knowledge that rests on no edit (a fact read from a file,
+  a change made through the shell) is tied to the code another way: extraction
+  quotes the one to three lines that show it, with their file. A quote is kept
+  only when a tool call of that batch naming the file really contains the line,
+  so the model cannot invent one; comments, documents, files that hold secrets
+  and lines that look like one are never kept. They are stored as anchors marked
+  `read` and checked like edits, with a stricter bar: the memory stands only
+  while every quoted line is in the checkout. (It was "at least half" at first;
+  the benchmark replays showed that the one line gone is usually the line a
+  false statement came from, see `eval/RESULTS.md`.) This catches a fact
+  read on another branch or at an older commit, which the edit check cannot.
+  It does not catch a statement whose lines are all still there but which was
+  imprecise, or a fact about something being absent.
 - **Evidence.** Within a session, earlier memories sharing files or entities
   with a decision become `SUPPORTED_BY`; later events touching its scope become
   `IMPLEMENTS`. These start at low confidence.

@@ -1,0 +1,55 @@
+diff --git a/astropy/nddata/mixins/ndarithmetic.py b/astropy/nddata/mixins/ndarithmetic.py
+index 9727950..bb63f5c 100644
+--- a/astropy/nddata/mixins/ndarithmetic.py
++++ b/astropy/nddata/mixins/ndarithmetic.py
+@@ -263,8 +263,7 @@ class NDArithmeticMixin:
+         # the astropy.utils.masked or np.ma modules should use those modules to
+         # do the arithmetic on the data and propagate masks.
+         use_masked_arith = operand is None and self.mask is not None
+-        if use_masked_arith:
+-            # if we're *including* masked values in the operation,
++        if use_masked_arith:            # if we're *including* masked values in the operation,
+             # use the astropy Masked module:
+             if not operation_ignores_mask:
+                 # call the numpy operation on a Masked NDDataArray
+@@ -375,14 +374,16 @@ class NDArithmeticMixin:
+             Quantity.
+         """
+         # Do the calculation with or without units
+-        if self.unit is None:
++        if self.unit is None and operand is None:
++            result = operation(self.data, axis=kwds["axis"])
++        elif self.unit is None:
+             if operand.unit is None:
+                 result = operation(self.data, operand.data)
+             else:
+                 result = operation(
+                     self.data << dimensionless_unscaled, operand.data << operand.unit
+                 )
+-        elif hasattr(operand, "unit"):
++        elif operand is not None and hasattr(operand, "unit"):
+             if operand.unit is not None:
+                 result = operation(self.data << self.unit, operand.data << operand.unit)
+             else:
+@@ -392,7 +393,7 @@ class NDArithmeticMixin:
+         elif operand is not None:
+             result = operation(self.data << self.unit, operand.data << operand.unit)
+         else:
+-            result = operation(self.data, axis=kwds["axis"])
++            result = operation(self.data << self.unit, axis=kwds["axis"])
+ 
+         return result
+ 
+@@ -514,8 +515,10 @@ class NDArithmeticMixin:
+         """
+         # If only one mask is present we need not bother about any type checks
+         if (
+-            self.mask is None and operand is not None and operand.mask is None
+-        ) or handle_mask is None:
++            (self.mask is None and operand is not None and operand.mask is None)
++            or handle_mask is None
++            or (operand is None and self.mask is None)
++        ):
+             return None
+         elif self.mask is None and operand is not None:
+             # Make a copy so there is no reference in the result.

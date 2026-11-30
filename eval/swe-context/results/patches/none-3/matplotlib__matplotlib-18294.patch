@@ -1,0 +1,18 @@
+diff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py
+index 05922c9..b242e79 100644
+--- a/lib/matplotlib/colors.py
++++ b/lib/matplotlib/colors.py
+@@ -1389,9 +1389,11 @@ class Normalize:
+         """If vmin or vmax are not set, use the min/max of *A* to set them."""
+         A = np.asanyarray(A)
+         if self.vmin is None and A.size:
+-            self.vmin = A.min()
++            vmin = A.min()
++            self.vmin = None if vmin is np.ma.masked else vmin
+         if self.vmax is None and A.size:
+-            self.vmax = A.max()
++            vmax = A.max()
++            self.vmax = None if vmax is np.ma.masked else vmax
+ 
+     def scaled(self):
+         """Return whether vmin and vmax are set."""

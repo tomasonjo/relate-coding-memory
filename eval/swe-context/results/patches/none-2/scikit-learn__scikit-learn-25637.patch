@@ -1,0 +1,43 @@
+diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py
+index f14b981..d56efc4 100644
+--- a/sklearn/utils/multiclass.py
++++ b/sklearn/utils/multiclass.py
+@@ -20,6 +20,21 @@ from .validation import check_array, _assert_all_finite
+ from ..utils._array_api import get_namespace
+ 
+ 
++def _convert_nullable_pandas(y):
++    """Convert nullable pandas dtypes (Int64, Float64, boolean) to numpy dtypes."""
++    dtype = getattr(y, "dtype", None)
++    name = getattr(dtype, "name", None)
++    if name in ("Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32",
++                "UInt64", "Float32", "Float64", "boolean"):
++        np_name = "bool" if name == "boolean" else name.lower()
++        try:
++            return y.astype(np_name)
++        except (ValueError, TypeError):
++            # contains missing values: fall back to object/float handling
++            return y.astype("float64") if name != "boolean" else y.astype(object)
++    return y
++
++
+ def _unique_multiclass(y):
+     xp, is_array_api = get_namespace(y)
+     if hasattr(y, "__array__") or is_array_api:
+@@ -111,6 +126,7 @@ def unique_labels(*ys):
+         unique_ys = xp.concat([_unique_labels(y) for y in ys])
+         return xp.unique_values(unique_ys)
+ 
++    ys = [_convert_nullable_pandas(y) for y in ys]
+     ys_labels = set(chain.from_iterable((i for i in _unique_labels(y)) for y in ys))
+     # Check that we don't mix string type with number type
+     if len(set(isinstance(label, str) for label in ys_labels)) > 1:
+@@ -309,6 +325,8 @@ def type_of_target(y, input_name=""):
+     if is_multilabel(y):
+         return "multilabel-indicator"
+ 
++    y = _convert_nullable_pandas(y)
++
+     # DeprecationWarning will be replaced by ValueError, see NEP 34
+     # https://numpy.org/neps/nep-0034-infer-dtype-is-object.html
+     # We therefore catch both deprecation (NumPy < 1.24) warning and

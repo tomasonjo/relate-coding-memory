@@ -1,4 +1,5 @@
-import type { ExtractedMemory, ExtractedSummary, KnowledgeRelation, RelationKind } from "../core/capture.ts";
+import { unnumbered } from "../core/anchors.ts";
+import type { ExtractedMemory, ExtractedSummary, KnowledgeRelation, QuotedLines, RelationKind } from "../core/capture.ts";
 import { EVENT_KINDS, KNOWLEDGE_KINDS, VERIFIED } from "../core/types.ts";
 import type { EntityKind, EntityRef, EventKind, FileTouch, KnowledgeKind, Verified } from "../core/types.ts";
 
@@ -48,6 +49,16 @@ export const MEMORIES_SCHEMA = {
           applies_to_files: { type: "array", items: { type: "string" }, description: "Knowledge only: files it governs." },
           applies_to_entities: { type: "array", items: entitySchema, description: "Knowledge only: entities it governs." },
           replaces: { type: "array", items: { type: "integer" }, description: "Knowledge only: ids of listed knowledge that this session's work made no longer true." },
+          evidence: {
+            type: "array",
+            description: "Knowledge about code only: the one to three lines of code that show it, copied exactly from a tool call, with their file.",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["file", "lines"],
+              properties: { file: { type: "string" }, lines: { type: "array", items: { type: "string" } } },
+            },
+          },
           from_change: { type: "boolean", description: "Knowledge only: true when this holds only because of code this session wrote or changed, false when it was already so before the session changed anything." },
           verified: { type: "string", enum: VERIFIED, description: "Events only: yes when a test or reproduction was run after the change and passed, failed when it was run and still fails, no when nothing was run after the change or it could not be run." },
         },
@@ -112,6 +123,32 @@ function files(value: unknown): FileTouch[] {
   return out.slice(0, MAX_LINKS);
 }
 
+const MAX_EVIDENCE_FILES = 4;
+const MAX_EVIDENCE_LINES = 4;
+
+// Evidence is code. A comment or a line of a document says nothing the code can be checked against, and
+// free text is where instructions to the model and pasted secrets sit, so neither is ever kept as a quote.
+const PROSE_FILE = /\.(?:md|mdx|markdown|rst|txt|adoc)$/i;
+const SECRET_FILE = /(?:^|\/)(?:\.env[^/]*|[^/]*\.(?:pem|key|p12|pfx)|[^/]*(?:secret|credential)[^/]*)$/i;
+const COMMENT_LINE = /^(?:\/\/|\/\*|\*\/|\*\s|<!--|--\s|"""|'''|#(?!include\b|define\b|if|endif\b|else\b|elif\b|pragma\b|undef\b|error\b|!?\[))/;
+
+// A line that assigns a literal to something named like a secret, or holds a long token of mixed letters and digits.
+const SECRET_LINE = /(?:pass(?:word|wd|phrase)?|secret|token|api[_-]?key|private[_-]?key|credential)\w*["']?\s*[:=]\s*["'`][^"'`]{4,}["'`]|(?<![A-Za-z0-9+/=])(?=(?:[A-Za-z+/=]*[0-9]){4})(?=(?:[0-9+/=]*[A-Za-z]){4})[A-Za-z0-9+/=]{24,}/i;
+
+function quoted(value: unknown): QuotedLines[] {
+  if (!Array.isArray(value)) return [];
+  const out: QuotedLines[] = [];
+  for (const item of value) {
+    if (item === null || typeof item !== "object") continue;
+    const raw = item as Record<string, unknown>;
+    const file = text(raw.file, 1000);
+    if (!file || PROSE_FILE.test(file) || SECRET_FILE.test(file)) continue;
+    const lines = strings(raw.lines, MAX_EVIDENCE_LINES * 2, 300).filter((line) => !COMMENT_LINE.test(unnumbered(line)) && !SECRET_LINE.test(line)).slice(0, MAX_EVIDENCE_LINES);
+    if (lines.length > 0) out.push({ file, lines });
+  }
+  return out.slice(0, MAX_EVIDENCE_FILES);
+}
+
 /**
  * Validates model output into memories. The model's output is untrusted:
  * anything malformed is dropped item by item rather than failing the batch.
@@ -141,6 +178,7 @@ export function parseMemories(raw: unknown, offeredIds: readonly number[] = []):
       if (!statement) continue;
       const rationale = text(m.rationale, MAX_TEXT);
       // Only ids that were shown can be replaced; the model must not be able to retire anything else.
+      const evidence = quoted(m.evidence);
       const replaces = Array.isArray(m.replaces) ? [...new Set(m.replaces.filter((id): id is number => typeof id === "number" && offered.has(id)))] : [];
       out.push({
         ...base,
@@ -151,6 +189,7 @@ export function parseMemories(raw: unknown, offeredIds: readonly number[] = []):
         appliesTo: { files: strings(m.applies_to_files, MAX_LINKS, 1000), entities: entities(m.applies_to_entities) },
         ...(typeof m.from_change === "boolean" ? { fromChange: m.from_change } : {}),
         ...(replaces.length > 0 ? { replaces } : {}),
+        ...(evidence.length > 0 ? { evidence } : {}),
       });
     }
   }

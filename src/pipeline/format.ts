@@ -28,8 +28,8 @@ function statusTag(memory: Memory): string {
 export type Disputes = ReadonlyMap<number, readonly number[]>;
 
 /**
- * Memories that rest on edits which are no longer in the code, with the files those edits were in.
- * See core/anchors.ts.
+ * Memories that rest on lines which are no longer in the code, with the files those lines were in:
+ * edits a session made, or lines it read and quoted. See core/anchors.ts.
  */
 export type Gone = ReadonlyMap<number, readonly string[]>;
 
@@ -45,7 +45,7 @@ export function memoryLine(memory: Memory, max = 260, disputes?: Disputes, gone?
   const by = disputes?.get(memory.id);
   const doubt = by && by.length > 0 ? ` (DISPUTED by ${by.map((id) => `#${id}`).join(", ")}: check before relying on it)` : "";
   const files = gone?.get(memory.id);
-  const absent = files && files.length > 0 ? ` (NOT IN THE CODE NOW: the edit this rests on is gone from ${files.join(", ")})` : "";
+  const absent = files && files.length > 0 ? ` (NOT IN THE CODE NOW: the lines this rests on are gone from ${files.join(", ")})` : "";
   return `[${memory.kind} #${memory.id}]${statusTag(memory)}${doubt}${absent} ${oneLine(text, max)}${verifiedTag(memory)}`;
 }
 
@@ -55,13 +55,16 @@ export interface SessionContextInput {
   summaries: Summary[];
   events: Memory[];
   disputes?: Disputes;
-  /** Memories whose edits are no longer in the code. They are listed apart from what holds. */
+  /** Memories whose lines are no longer in the code. They are listed apart from what holds. */
   gone?: Gone;
   /** Sessions all of whose recorded edits are gone. */
   goneSessions?: ReadonlySet<string>;
   /** Hard cap in characters. Claude Code truncates hook context at 10,000. */
   budget: number;
 }
+
+/** Heading of the session-start section for memories whose lines are gone from the code. */
+export const NOT_IN_CODE_TITLE = "## Not in the code now";
 
 const KIND_ORDER: Record<string, number> = { convention: 0, decision: 1, gotcha: 2, fact: 3 };
 
@@ -78,9 +81,9 @@ export function formatSessionContext(input: SessionContextInput): string | null 
   const sections: { title: string; intro?: string; lines: string[] }[] = [
     { title: "## What currently holds", lines: knowledge.filter((k) => !isGone(k)).map((k) => `- ${memoryLine(k, 260, input.disputes)}`) },
     {
-      title: "## Earlier work that is not in the code now",
+      title: NOT_IN_CODE_TITLE,
       intro:
-        "The lines these sessions wrote are no longer in the files named: reverted, rewritten, or made on another branch. This is what was done before, not how the code behaves now. If the same problem comes up here it is a starting point, not a verdict (get #id has the detail).",
+        "The lines these rest on, written or read by earlier sessions, are not in the files named now: reverted, rewritten, or on another branch. They say how the code was, not how it behaves now. If the same problem comes up here they are a starting point, not a verdict (get #id has the detail).",
       lines: [
         ...input.events.filter(isGone).map((e) => `- ${day(e.createdAt)} ${memoryLine(e, 160)}${where(e)}`),
         ...knowledge.filter(isGone).map((k) => `- ${memoryLine(k, 260, input.disputes)}${where(k)}`),

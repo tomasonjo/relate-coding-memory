@@ -151,7 +151,7 @@ export function createServer(deps: ServerDeps): http.Server {
       }
       const knowledge = store.activeKnowledge(project, 40);
       const disputes = store.disputes(knowledge.map((k) => k.id));
-      // Knowledge whose edits are not in this checkout is labelled, as it is in the context the hooks give.
+      // Knowledge whose lines are not in this checkout is labelled, as it is in the context the hooks give.
       const gone = recall.gone(knowledge, root);
       return { text: knowledge.length > 0 ? [`Current knowledge for "${project}":`, ...knowledge.map((k) => `- ${memoryLine(k, 260, disputes, gone)}`)].join("\n") : `No knowledge is recorded for "${project}" yet.` };
     },

@@ -1,0 +1,22 @@
+diff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py
+index 05922c9..c4d96f3 100644
+--- a/lib/matplotlib/colors.py
++++ b/lib/matplotlib/colors.py
+@@ -1344,8 +1344,15 @@ class Normalize:
+         if self.vmin is None or self.vmax is None:
+             self.autoscale_None(result)
+         # Convert at least to float, without losing precision.
+-        (vmin,), _ = self.process_value(self.vmin)
+-        (vmax,), _ = self.process_value(self.vmax)
++        # If all data are masked, autoscaling leaves vmin/vmax as np.ma.masked;
++        # use nan instead to avoid a "converting a masked element" warning.
++        vmin, vmax = self.vmin, self.vmax
++        if vmin is np.ma.masked:
++            vmin = np.nan
++        if vmax is np.ma.masked:
++            vmax = np.nan
++        (vmin,), _ = self.process_value(vmin)
++        (vmax,), _ = self.process_value(vmax)
+         if vmin == vmax:
+             result.fill(0)  # Or should it be all masked?  Or 0.5?
+         elif vmin > vmax:

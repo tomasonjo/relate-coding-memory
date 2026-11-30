@@ -68,6 +68,14 @@ export interface ExtractedKnowledge extends ExtractedBase {
   fromChange?: boolean;
   /** Ids of knowledge shown to extraction (ExtractionContext.known or alreadyRecorded) that the session's work made untrue. */
   replaces?: number[];
+  /** Lines of code the statement rests on, as extraction quoted them. Untrusted until checked against the tool calls. */
+  evidence?: QuotedLines[];
+}
+
+/** Lines quoted from one file. */
+export interface QuotedLines {
+  file: string;
+  lines: string[];
 }
 
 export type ExtractedMemory = ExtractedEvent | ExtractedKnowledge;

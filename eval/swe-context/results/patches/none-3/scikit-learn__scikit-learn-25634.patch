@@ -1,0 +1,46 @@
+diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py
+index 5eaef2f..7291046 100644
+--- a/sklearn/utils/multiclass.py
++++ b/sklearn/utils/multiclass.py
+@@ -119,6 +119,24 @@ def unique_labels(*ys):
+     return xp.asarray(sorted(ys_labels))
+ 
+ 
++def _convert_nullable_pandas(y):
++    """Convert pandas nullable Int64/Float64/boolean data to numpy dtypes."""
++    dtype = getattr(y, "dtype", None)
++    if dtype is not None and getattr(dtype, "name", None) in (
++        "Int8", "Int16", "Int32", "Int64",
++        "UInt8", "UInt16", "UInt32", "UInt64",
++        "Float32", "Float64", "boolean",
++    ):
++        try:
++            if dtype.name == "boolean":
++                return y.to_numpy(dtype="bool")
++            return y.to_numpy(dtype=dtype.name.lower())
++        except (TypeError, ValueError):
++            # e.g. missing values: fall back to default conversion
++            return y
++    return y
++
++
+ def _is_integral_float(y):
+     return y.dtype.kind == "f" and np.all(y.astype(int) == y)
+ 
+@@ -151,6 +169,7 @@ def is_multilabel(y):
+     >>> is_multilabel(np.array([[1, 0, 0]]))
+     True
+     """
++    y = _convert_nullable_pandas(y)
+     xp, is_array_api = get_namespace(y)
+     if hasattr(y, "__array__") or isinstance(y, Sequence) or is_array_api:
+         # DeprecationWarning will be replaced by ValueError, see NEP 34
+@@ -295,6 +314,8 @@ def type_of_target(y, input_name=""):
+     if sparse_pandas:
+         raise ValueError("y cannot be class 'SparseSeries' or 'SparseArray'")
+ 
++    y = _convert_nullable_pandas(y)
++
+     if is_multilabel(y):
+         return "multilabel-indicator"
+ 

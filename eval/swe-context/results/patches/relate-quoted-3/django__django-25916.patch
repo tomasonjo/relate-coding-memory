@@ -1,0 +1,69 @@
+diff --git a/django/contrib/sitemaps/__init__.py b/django/contrib/sitemaps/__init__.py
+index 7ad0f31..d3cd77e 100644
+--- a/django/contrib/sitemaps/__init__.py
++++ b/django/contrib/sitemaps/__init__.py
+@@ -157,6 +157,17 @@ class Sitemap:
+         domain = self.get_domain(site)
+         return self._urls(page, protocol, domain)
+ 
++    def get_latest_lastmod(self):
++        if not hasattr(self, 'lastmod'):
++            return None
++        if callable(self.lastmod):
++            try:
++                return max([self.lastmod(item) for item in self.items()])
++            except (TypeError, ValueError):
++                return None
++        else:
++            return self.lastmod
++
+     def _urls(self, page, protocol, domain):
+         urls = []
+         latest_lastmod = None
+diff --git a/django/contrib/sitemaps/templates/sitemap_index.xml b/django/contrib/sitemaps/templates/sitemap_index.xml
+index f19e622..325a983 100644
+--- a/django/contrib/sitemaps/templates/sitemap_index.xml
++++ b/django/contrib/sitemaps/templates/sitemap_index.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+-{% for location in sitemaps %}<sitemap><loc>{{ location }}</loc></sitemap>{% endfor %}
+-</sitemapindex>
++{% for site in sitemaps %}<sitemap><loc>{{ site.location }}</loc>{% if site.last_mod %}<lastmod>{{ site.last_mod|date:"c" }}</lastmod>{% endif %}</sitemap>
++{% endfor %}</sitemapindex>
+diff --git a/django/contrib/sitemaps/views.py b/django/contrib/sitemaps/views.py
+index 1370498..c13048a 100644
+--- a/django/contrib/sitemaps/views.py
++++ b/django/contrib/sitemaps/views.py
+@@ -1,4 +1,5 @@
+ import datetime
++from collections import namedtuple
+ from functools import wraps
+ 
+ from django.contrib.sites.shortcuts import get_current_site
+@@ -19,6 +20,9 @@ def x_robots_tag(func):
+     return inner
+ 
+ 
++SitemapIndexItem = namedtuple('SitemapIndexItem', ['location', 'last_mod'])
++
++
+ @x_robots_tag
+ def index(request, sitemaps,
+           template_name='sitemap_index.xml', content_type='application/xml',
+@@ -36,10 +40,13 @@ def index(request, sitemaps,
+         protocol = req_protocol if site.protocol is None else site.protocol
+         sitemap_url = reverse(sitemap_url_name, kwargs={'section': section})
+         absolute_url = '%s://%s%s' % (protocol, req_site.domain, sitemap_url)
+-        sites.append(absolute_url)
++        site_lastmod = site.get_latest_lastmod()
++        sites.append(SitemapIndexItem(absolute_url, site_lastmod))
+         # Add links to all pages of the sitemap.
+         for page in range(2, site.paginator.num_pages + 1):
+-            sites.append('%s?p=%s' % (absolute_url, page))
++            sites.append(
++                SitemapIndexItem('%s?p=%s' % (absolute_url, page), site_lastmod)
++            )
+ 
+     return TemplateResponse(request, template_name, {'sitemaps': sites},
+                             content_type=content_type)

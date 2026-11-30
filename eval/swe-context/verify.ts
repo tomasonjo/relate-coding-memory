@@ -7,8 +7,9 @@
  * holds" at session start and has a model check each one against the task's
  * untouched checkout (read-only tools, no memory, no plugin). The judge does not
  * know which version of the plugin wrote a line, or which section it came from.
- * With `--section absent` it checks the knowledge listed under "Earlier work that
- * is not in the code now" instead: those should come out false.
+ * With `--section absent` it checks the knowledge listed under "Not in the code
+ * now" instead: those should come out false. A run made with `run.ts memory` has
+ * no solve; its context.md is read instead.
  * Writes <work>/verify.json.
  */
 import fs from "node:fs";
@@ -50,10 +51,21 @@ For each numbered statement give one verdict:
 
 Judge only against this checkout. A statement that describes a fix or a feature is false if this checkout does not contain that fix or feature, however reasonable it sounds.`;
 
-const SECTIONS = { current: "## What currently holds", absent: "## Earlier work that is not in the code now" } as const;
+// The second heading of "absent" is what the section was called before knowledge could rest on quoted lines.
+const SECTIONS = { current: ["## What currently holds"], absent: ["## Not in the code now", "## Earlier work that is not in the code now"] } as const;
 
 /** The knowledge lines of one section of a session-start context, without their bullets. */
-function claimsIn(trace: string, title: string): string[] {
+function claimsOf(text: string, titles: readonly string[]): string[] {
+  const section = text.split(/\n(?=## )/).find((part) => titles.some((title) => part.startsWith(title)));
+  // Knowledge lines start with their tag; work events start with a date and are history, not claims about the code.
+  return section ? section.split("\n").filter((line) => /^- \[[a-z]+ #\d+\]/.test(line)).map((line) => line.slice(2).replace(/ — [^—]*$/, "")) : [];
+}
+
+/** The same, from the run folder of one task: the context its solve session was given, or the one `run.ts memory` saved. */
+function claimsIn(dir: string, titles: readonly string[]): string[] | undefined {
+  const trace = path.join(dir, "solve.jsonl");
+  const saved = path.join(dir, "context.md");
+  if (!fs.existsSync(trace)) return fs.existsSync(saved) ? claimsOf(fs.readFileSync(saved, "utf8"), titles) : undefined;
   for (const raw of fs.readFileSync(trace, "utf8").split("\n")) {
     if (!raw.includes("hook_response")) continue;
     let text = "";
@@ -63,16 +75,14 @@ function claimsIn(trace: string, title: string): string[] {
     } catch {
       continue;
     }
-    const section = text.split(/\n(?=## )/).find((part) => part.startsWith(title));
-    // Knowledge lines start with their tag; work events start with a date and are history, not claims about the code.
-    if (text) return section ? section.split("\n").filter((line) => /^- \[[a-z]+ #\d+\]/.test(line)).map((line) => line.slice(2).replace(/ — [^—]*$/, "")) : [];
+    if (text) return claimsOf(text, titles);
   }
   return [];
 }
 
 async function judge(checkout: string, claims: string[]): Promise<{ n: number; verdict: Verdict; evidence: string }[]> {
   // The plugin's own tags (kind, id, dispute warning) are removed: the judge sees the statement alone.
-  const statements = claims.map((line, index) => `${index + 1}. ${line.replace(/^\[[a-z]+ #\d+\]\s*(\(DISPUTED[^)]*\)\s*)?/, "")}`);
+  const statements = claims.map((line, index) => `${index + 1}. ${line.replace(/^\[[a-z]+ #\d+\]\s*(\((?:DISPUTED|NOT IN THE CODE)[^)]*\)\s*)*/, "")}`);
   const run = query({
     prompt: `Check these statements against the code in the working directory.\n\n${statements.join("\n")}`,
     options: {
@@ -114,9 +124,8 @@ await Promise.all(
   Array.from({ length: jobs }, async () => {
     for (let item = queue.shift(); item; item = queue.shift()) {
       const { label, task } = item;
-      const trace = path.join(work, "runs", label, task.id, "solve.jsonl");
-      if (!fs.existsSync(trace)) continue;
-      const claims = claimsIn(trace, SECTIONS[section]);
+      const claims = claimsIn(path.join(work, "runs", label, task.id), SECTIONS[section]);
+      if (!claims) continue;
       // The seed is the task's commit as fetched; the run's own checkout has the solver's patch in it.
       const checkout = path.join(work, "seeds", task.id, task.repo.split("/")[1] ?? "");
       try {

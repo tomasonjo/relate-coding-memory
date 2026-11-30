@@ -190,7 +190,7 @@ export class RecallService {
     return 1 + 0.05 * Math.min(memory.seenCount - 1, 5);
   }
 
-  /** Memories among these whose edits are no longer in the code under `root`, with the files concerned. */
+  /** Memories among these whose lines (written or quoted, see CodeAnchor) are no longer in the code under `root`, with the files concerned. */
   gone(memories: readonly Memory[], root: string | undefined): Gone {
     const out = new Map<number, string[]>();
     const probe = this.probe;
@@ -216,16 +216,16 @@ export class RecallService {
     const events = this.store.recentMemories(project, 30).filter((m) => m.type === "event").slice(0, 8);
     const disputes = this.store.disputes(knowledge.map((k) => k.id));
     const gone = this.gone([...knowledge, ...events], where.root);
-    // A session whose every anchored memory is gone left nothing of its edits in this checkout.
+    // A session whose every memory that rests on an edit is gone left nothing of its edits in this checkout.
     const goneSessions = new Set<string>();
     if (this.probe && where.root) {
       for (const summary of summaries) {
-        const anchored = this.store.sessionMemories(summary.sessionId).filter((m) => (m.anchors?.length ?? 0) > 0);
+        const anchored = this.store.sessionMemories(summary.sessionId).filter((m) => m.anchors?.some((anchor) => !anchor.read));
         if (anchored.length > 0 && this.gone(anchored, where.root).size === anchored.length) goneSessions.add(summary.sessionId);
       }
     }
     const text = formatSessionContext({ project, knowledge, summaries, events, disputes, gone, goneSessions, budget: SESSION_CONTEXT_BUDGET });
-    if (gone.size > 0) this.log("session context: edits not in the code", { project, ids: [...gone.keys()] });
+    if (gone.size > 0) this.log("session context: lines not in the code", { project, ids: [...gone.keys()] });
     return text;
   }
 

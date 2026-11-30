@@ -1,5 +1,5 @@
 import path from "node:path";
-import { editOf, mergeAnchors } from "../core/anchors.ts";
+import { editOf, mergeAnchors, quotedAnchors, squash } from "../core/anchors.ts";
 import type { ExtractedMemory, Extractor, RecordedItem, ToolEvent } from "../core/capture.ts";
 import { normalizeFilePath, pathsInCommand } from "../core/keys.ts";
 import type { MemoryStore } from "../core/store.ts";
@@ -86,6 +86,30 @@ function restsOn(memory: ExtractedMemory, files: FileTouch[], scope: string[], e
     if (lines) anchors.push({ path: file, lines: [...lines] });
   }
   return anchors;
+}
+
+/** Every string in a tool input or result, however deeply nested. */
+function leaves(value: unknown, out: string[] = [], depth = 0): string[] {
+  if (typeof value === "string") out.push(value);
+  else if (Array.isArray(value)) for (const item of value) leaves(item, out, depth + 1);
+  else if (value !== null && typeof value === "object" && depth < 6) for (const item of Object.values(value)) leaves(item, out, depth + 1);
+  return out;
+}
+
+/**
+ * What a batch of tool calls showed of a file: the squashed text of every call that names it,
+ * in its input (a path field, a shell command) or in its result (a search hit). Quoted evidence
+ * is checked against this, so a line the model made up, or took from another file, is not kept.
+ */
+function shownBy(events: ToolEvent[], root: string): (file: string) => string {
+  const calls = events
+    .filter((event) => !event.isError)
+    .map((event) => ({ paths: new Set(eventPaths([event], root)), text: [...leaves(event.input), ...leaves(event.output)].join("\n"), squashed: undefined as string | undefined }));
+  return (file) =>
+    calls
+      .filter((call) => call.paths.has(file) || call.text.includes(file))
+      .map((call) => (call.squashed ??= squash(call.text)))
+      .join("\n");
 }
 
 const MAX_SESSION_PATHS = 2_000;
@@ -344,10 +368,11 @@ export class CaptureService {
       this.log("extraction failed; batch dropped", { session: session.id, events: events.length, error: String(err) });
       return;
     }
+    const shown = shownBy(events, session.root);
     for (const memory of extracted) {
       try {
         const replaces = memory.type === "knowledge" ? (memory.replaces ?? []) : [];
-        const placed = await this.place(this.toNewMemory(session, memory, promptNumber, edits), replaces.length > 0 ? { replaces } : {});
+        const placed = await this.place(this.toNewMemory(session, memory, promptNumber, edits, shown), replaces.length > 0 ? { replaces } : {});
         if (placed.stored) this.onMemoryStored(placed.memory);
         if (placed.actions.length > 0) this.log("memory placed", { id: placed.memory.id, actions: placed.actions });
       } catch (err) {
@@ -402,10 +427,20 @@ export class CaptureService {
     }
   }
 
-  private toNewMemory(session: SessionState, memory: ExtractedMemory, promptNumber: number, edits: ReadonlyMap<string, string[]>): NewMemory {
+  private toNewMemory(
+    session: SessionState,
+    memory: ExtractedMemory,
+    promptNumber: number,
+    edits: ReadonlyMap<string, string[]>,
+    shown: (file: string) => string,
+  ): NewMemory {
     const rel = (p: string) => knownPath(normalizeFilePath(p, session.root), session.paths);
     const files: FileTouch[] = memory.files.map((f) => ({ path: rel(f.path), mode: f.mode }));
-    const anchors = restsOn(memory, files, memory.type === "knowledge" ? memory.appliesTo.files.map(rel) : [], edits);
+    let anchors = restsOn(memory, files, memory.type === "knowledge" ? memory.appliesTo.files.map(rel) : [], edits);
+    // Knowledge tied to no edit rests on the lines it quoted from what the session saw.
+    if (anchors.length === 0 && memory.type === "knowledge" && memory.evidence) {
+      anchors = quotedAnchors(memory.evidence.map((e) => ({ file: rel(e.file), lines: e.lines })), shown);
+    }
     const ents = (refs: EntityRef[]): EntityRef[] => refs.map((e) => ({ ...e, ...(e.definedIn ? { definedIn: rel(e.definedIn) } : {}) }));
     const base = {
       project: session.project,

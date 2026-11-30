@@ -4,7 +4,13 @@
  *
  *   node eval/swe-context/run.ts solve --work <dir> --arm none|relate|claude-mem [--set pilot|holdout] [--tasks id,id] [-j 3]
  *                                      [--label <name>] [--plugin <dir>]
+ *   node eval/swe-context/run.ts memory --work <dir> --arm relate [--set ...] [--tasks ...] [--label <name>] [-j 3]
  *   node eval/swe-context/run.ts report --work <dir>
+ *
+ * `memory` stops after the replay: it builds the store, saves what the plugin
+ * would put in front of a new session (context.md) and the store's contents
+ * (export.jsonl), and solves nothing. verify.ts reads context.md, so a change
+ * to what memory records or shows can be measured without paying for solves.
  *
  * `--label` names the run folder (default: the arm), so two versions of one
  * plugin can be compared; `--plugin` points the arm at another copy of it.
@@ -27,6 +33,7 @@ const SOLVER_MODEL = "claude-sonnet-5-5";
 const MEMORY_MODEL = "claude-haiku-5-5";
 const MAX_COST_USD = 2.5;
 const SOLVE_TIMEOUT_MS = 40 * 60_000;
+const DONE_IDLE_MS = 5 * 60_000;
 /** MCP servers the account loads on its own, hidden from the solver in every arm. */
 const HIDE_TOOLS = (process.env.EVAL_HIDE_TOOLS ?? "mcp__claude_ai_Claude_Docs,mcp__claude_ai_Gmail,mcp__claude_ai_Google_Calendar,mcp__claude_ai_Google_Drive,mcp__claude_ai_monday_com,mcp__plugin_semgrep_guardian").split(",").filter(Boolean);
 /** Where the recorded sessions kept the repository, mapped onto this run's checkout. */
@@ -59,6 +66,8 @@ interface Arm {
   settle(ws: Workspace): Promise<void>;
   /** What the store holds, for the report. */
   snapshot(ws: Workspace): Promise<Record<string, unknown>>;
+  /** Saves the session-start context and the store's contents into the run folder. Only for arms that can. */
+  dump?(ws: Workspace): Promise<void>;
   stop(ws: Workspace): Promise<void>;
 }
 
@@ -88,6 +97,12 @@ const relate: Arm = {
     const status = (await post(`${worker.url}/v1/status`, {}, worker.headers)) as { stats: Record<string, number> };
     const context = (await post(`${worker.url}/v1/context/session`, { cwd: ws.checkout }, worker.headers)) as { text?: string };
     return { ...status.stats, sessionContextChars: context.text?.length ?? 0 };
+  },
+  async dump(ws) {
+    const worker = relateWorker(ws);
+    const context = (await post(`${worker.url}/v1/context/session`, { cwd: ws.checkout }, worker.headers)) as { text?: string };
+    fs.writeFileSync(path.join(ws.dir, "context.md"), context.text ?? "");
+    await post(`${worker.url}/v1/export`, { path: path.join(ws.dir, "export.jsonl") }, worker.headers);
   },
   async stop(ws) {
     try {
@@ -271,8 +286,20 @@ function runClaude(args: string[], cwd: string, env: NodeJS.ProcessEnv, out: str
   return new Promise((resolve) => {
     const child = spawn("claude", args, { cwd, env, stdio: ["ignore", fs.openSync(out, "w"), fs.openSync(`${out}.err`, "w")] });
     const timer = setTimeout(() => child.kill("SIGTERM"), SOLVE_TIMEOUT_MS);
+    // A session can report its result and still not exit, kept open by something it started (a shell
+    // left waiting for input). Once the trace ends in a result and has been still for a while, it is ended.
+    const watch = setInterval(() => {
+      try {
+        if (Date.now() - fs.statSync(out).mtimeMs < DONE_IDLE_MS) return;
+        const text = fs.readFileSync(out, "utf8").trimEnd();
+        if ((JSON.parse(text.slice(text.lastIndexOf("\n") + 1)) as { type?: string }).type === "result") child.kill("SIGTERM");
+      } catch {
+        // No trace yet, or its last line is still being written.
+      }
+    }, 15_000);
     child.on("close", (code) => {
       clearTimeout(timer);
+      clearInterval(watch);
       resolve(code);
     });
   });
@@ -322,7 +349,7 @@ function readTrace(file: string): Trace {
           chars: text.length,
           holds: lineCount(text, "## What currently holds"),
           disputed: (text.match(/\(DISPUTED by /g) ?? []).length,
-          absent: lineCount(text, "## Earlier work that is not in the code now"),
+          absent: lineCount(text, "## Not in the code now") + lineCount(text, "## Earlier work that is not in the code now"),
         };
       }
     } else if (event.type === "assistant") {
@@ -340,16 +367,17 @@ function readTrace(file: string): Trace {
   return trace;
 }
 
-async function solveOne(work: string, arm: Arm, label: string, task: Task, log: (text: string) => void): Promise<void> {
+async function solveOne(work: string, arm: Arm, label: string, task: Task, log: (text: string) => void, memoryOnly = false): Promise<void> {
   const spec = JSON.parse(fs.readFileSync(path.join(work, "gold/instances", `${task.id}.json`), "utf8")) as Case;
   const dir = path.join(work, "runs", label, task.id);
-  if (fs.existsSync(path.join(dir, "result.json"))) return log(`${task.id}: already done`);
+  const resultFile = path.join(dir, memoryOnly ? "memory.json" : "result.json");
+  if (fs.existsSync(resultFile)) return log(`${task.id}: already done`);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const source = seed(work, spec);
   const ws: Workspace = { dir, checkout: path.join(dir, path.basename(source)), data: path.join(dir, "data") };
   sh("cp", ["-Rc", source, ws.checkout], dir);
-  sh("uv", ["venv", "--seed", "-q", path.join(dir, "venv")], dir);
+  if (!memoryOnly) sh("uv", ["venv", "--seed", "-q", path.join(dir, "venv")], dir);
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     ...arm.env(ws),
@@ -376,6 +404,11 @@ async function solveOne(work: string, arm: Arm, label: string, task: Task, log: 
       // Anything a plugin wrote into the checkout while building memory stays; it is part of what the plugin does.
       result.replayLeftInCheckout = sh("git", ["status", "--porcelain"], ws.checkout).trim().split("\n").filter(Boolean);
       log(`${task.id}: memory ${JSON.stringify(result.memory)}`);
+    }
+    if (memoryOnly) {
+      if (!arm.dump) throw new Error(`arm ${arm.name} cannot save its memory`);
+      await arm.dump(ws);
+      return;
     }
 
     const args = [
@@ -411,8 +444,9 @@ async function solveOne(work: string, arm: Arm, label: string, task: Task, log: 
     result.error = String(error).slice(0, 600);
   } finally {
     await arm.stop(ws).catch(() => {});
+    fs.writeFileSync(resultFile, JSON.stringify(result, null, 2));
   }
-  fs.writeFileSync(path.join(dir, "result.json"), JSON.stringify(result, null, 2));
+  if (memoryOnly) return;
   log(`${task.id}: done, $${Number(result.costUsd ?? 0).toFixed(2)}, ${String(result.turns)} turns, ${(result.patchFiles as string[] | undefined)?.length ?? 0} files changed${result.error ? `, ERROR ${String(result.error)}` : ""}`);
 }
 
@@ -423,6 +457,7 @@ interface SolveOptions {
   set?: string;
   only?: string[];
   jobs: number;
+  memoryOnly?: boolean;
 }
 
 async function solve(work: string, options: SolveOptions): Promise<void> {
@@ -437,7 +472,7 @@ async function solve(work: string, options: SolveOptions): Promise<void> {
     Array.from({ length: options.jobs }, async () => {
       for (let task = queue.shift(); task; task = queue.shift()) {
         // One task failing to set up must not take the others down with it; it has no result.json, so a rerun picks it up.
-        await solveOne(work, arm, label, task, log).catch((error: unknown) => log(`${task?.id ?? ""}: FAILED ${String(error).slice(0, 300)}`));
+        await solveOne(work, arm, label, task, log, options.memoryOnly).catch((error: unknown) => log(`${task?.id ?? ""}: FAILED ${String(error).slice(0, 300)}`));
       }
     }),
   );
@@ -482,11 +517,11 @@ const flag = (name: string): string | undefined => {
   return at >= 0 ? argv[at + 1] : undefined;
 };
 const work = path.resolve(flag("--work") ?? "");
-if (argv[0] === "solve") {
-  await solve(work, { arm: flag("--arm") ?? "none", label: flag("--label"), plugin: flag("--plugin"), set: flag("--set"), only: flag("--tasks")?.split(","), jobs: Number(flag("-j") ?? 3) });
+if (argv[0] === "solve" || argv[0] === "memory") {
+  await solve(work, { memoryOnly: argv[0] === "memory", arm: flag("--arm") ?? "none", label: flag("--label"), plugin: flag("--plugin"), set: flag("--set"), only: flag("--tasks")?.split(","), jobs: Number(flag("-j") ?? 3) });
 } else if (argv[0] === "report") {
   report(work);
 } else {
-  console.error("usage: run.ts solve|report --work <dir> [--arm none|relate|claude-mem] [--set pilot|holdout] [--tasks a,b] [--label name] [--plugin dir] [-j 3]");
+  console.error("usage: run.ts solve|memory|report --work <dir> [--arm none|relate|claude-mem] [--set pilot|holdout] [--tasks a,b] [--label name] [--plugin dir] [-j 3]");
   process.exitCode = 2;
 }
