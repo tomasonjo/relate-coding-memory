@@ -97,6 +97,11 @@ export function createServer(deps: ServerDeps): http.Server {
         isError: b.isError === true,
       });
     },
+    // For hosts whose end-of-turn hook does not carry what the agent said (Cursor).
+    "POST /v1/response": (b) => {
+      if (!recording) return;
+      capture.response({ sessionId: str(b, "sessionId"), cwd: str(b, "cwd"), host: str(b, "host"), text: str(b, "text") });
+    },
     "POST /v1/session/stop": (b) => {
       if (!recording) return;
       const last = typeof b.lastAssistantMessage === "string" ? b.lastAssistantMessage : undefined;
@@ -118,6 +123,12 @@ export function createServer(deps: ServerDeps): http.Server {
     "POST /v1/context/file": (b) => {
       const { root, project } = resolveProject(str(b, "cwd"));
       return { text: recall.fileContext(str(b, "sessionId"), project, normalizeFilePath(str(b, "filePath"), root), root) };
+    },
+    // One call that touches several files (a Codex patch).
+    "POST /v1/context/files": (b) => {
+      const { root, project } = resolveProject(str(b, "cwd"));
+      const filePaths = Array.isArray(b.filePaths) ? b.filePaths.filter((p): p is string => typeof p === "string" && p !== "").slice(0, 20) : [];
+      return { text: recall.commandContext(str(b, "sessionId"), project, filePaths.map((p) => normalizeFilePath(p, root)), root) };
     },
     "POST /v1/context/command": (b) => {
       const { root, project } = resolveProject(str(b, "cwd"));

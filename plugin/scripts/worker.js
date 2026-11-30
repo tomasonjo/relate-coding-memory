@@ -799,6 +799,7 @@ var CaptureService = class {
     this.scheduleFlush(session);
     session.promptNumber += 1;
     session.promptText = input.text;
+    delete session.lastResponse;
     this.store.addPrompt({ sessionId: session.id, number: session.promptNumber, text: input.text, createdAt: this.now() });
   }
   toolUse(input) {
@@ -827,11 +828,17 @@ var CaptureService = class {
     if (lines.length > 0) session.edits.set(file, lines);
     else session.edits.delete(file);
   }
+  /** The agent said something. Kept until the turn ends, for hosts whose stop event does not carry it. */
+  response(input) {
+    this.sessionStart(input).lastResponse = input.text;
+  }
   /** The agent finished a turn: extract what is buffered, then write the session note. */
   stop(input) {
     const session = this.sessionStart(input);
-    this.scheduleFlush(session, input.lastAssistantMessage);
-    session.work = session.work.then(() => this.recordRenames(session)).then(() => this.summarize(session, input.lastAssistantMessage));
+    const closing = input.lastAssistantMessage ?? session.lastResponse;
+    delete session.lastResponse;
+    this.scheduleFlush(session, closing);
+    session.work = session.work.then(() => this.recordRenames(session)).then(() => this.summarize(session, closing));
     return session.work;
   }
   end(input) {
@@ -2539,6 +2546,11 @@ function createServer(deps) {
         isError: b.isError === true
       });
     },
+    // For hosts whose end-of-turn hook does not carry what the agent said (Cursor).
+    "POST /v1/response": (b) => {
+      if (!recording) return;
+      capture2.response({ sessionId: str(b, "sessionId"), cwd: str(b, "cwd"), host: str(b, "host"), text: str(b, "text") });
+    },
     "POST /v1/session/stop": (b) => {
       if (!recording) return;
       const last = typeof b.lastAssistantMessage === "string" ? b.lastAssistantMessage : void 0;
@@ -2559,6 +2571,12 @@ function createServer(deps) {
     "POST /v1/context/file": (b) => {
       const { root, project } = resolveProject2(str(b, "cwd"));
       return { text: recall2.fileContext(str(b, "sessionId"), project, normalizeFilePath(str(b, "filePath"), root), root) };
+    },
+    // One call that touches several files (a Codex patch).
+    "POST /v1/context/files": (b) => {
+      const { root, project } = resolveProject2(str(b, "cwd"));
+      const filePaths = Array.isArray(b.filePaths) ? b.filePaths.filter((p) => typeof p === "string" && p !== "").slice(0, 20) : [];
+      return { text: recall2.commandContext(str(b, "sessionId"), project, filePaths.map((p) => normalizeFilePath(p, root)), root) };
     },
     "POST /v1/context/command": (b) => {
       const { root, project } = resolveProject2(str(b, "cwd"));

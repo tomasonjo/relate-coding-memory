@@ -23,7 +23,9 @@ and improve the memory model where a graph makes that possible.
 
 Left out on purpose: cloud sync, teams and the hosted server, work-view and
 review, job queues, media, chat integrations, the web viewer, non-code modes,
-other agent hosts, and compatibility with claude-mem's HTTP API or ids.
+and compatibility with claude-mem's HTTP API or ids. Of claude-mem's other
+agent hosts, the three with documented command hooks are covered (Codex,
+Cursor, Gemini CLI; section 7); the rest can use the MCP tools only.
 Importing an existing `claude-mem.db` is a possible later add-on, not part of
 this plan.
 
@@ -258,17 +260,49 @@ src/
   worker/      local HTTP daemon: owns the store, runs the pipelines
   mcp/         stdio MCP server, a client of the worker
   hosts/
-    claude-code/   plugin manifest, hooks.json, hook handlers, skills
+    hook.ts        the one hook program: node hook.ts <host> <event>
+    shared.ts      what adapters share: cleaning payloads, building worker requests
+    install.ts     writes hooks and the MCP server into Codex, Cursor and Gemini CLI config
+    claude-code/   adapter, plugin manifest, hooks.json
+    codex/ cursor/ gemini/   one adapter each
 eval/          benchmarks and retrieval evaluation
 ```
 
 Interfaces in `core`: `MemoryStore`, `SearchIndex`, `Embedder`, `Extractor`, `Retriever`,
-`HostAdapter`. Each has one implementation to start.
+`HostAdapter`. All but `HostAdapter` have one implementation.
 
 What keeps it open to other hosts: the pipelines know only a `host` string and
 normalized events. A host adapter translates that host's hook payloads into
-those events and formats the output. Adding Cursor or Codex later is a new
-folder under `hosts/`, with no change to storage or pipelines.
+those events and formats the output. A new host is a folder under `hosts/` and
+an entry in the installer, with no change to storage or pipelines.
+
+Decisions made when the second, third and fourth host were added:
+
+- **One tool vocabulary.** Adapters report file and shell calls under Claude
+  Code's names and argument names (`Read`, `Edit`, `MultiEdit`, `Write` with
+  `file_path`; `Bash` with `command`). File scope, code anchors and the
+  extraction prompt already read those. A Codex `apply_patch` is split into one
+  edit per file for the same reason; other tools pass through unchanged.
+- **Context goes where the host accepts it.** Claude Code and Codex take it
+  before a tool call. Cursor and Gemini CLI take it only at session start and
+  after a call, so file context is attached to the result there.
+- **The closing message can arrive apart from the end of the turn.** Cursor's
+  stop hook does not carry it; its adapter posts each agent message to
+  `/v1/response` and the worker uses the latest when the turn stops.
+- **Hosts without a marketplace get a copy of the scripts** in
+  `<data dir>/plugin`, because their configuration holds absolute paths and
+  Claude Code's plugin folder is named after the version. Several installs can
+  then share one data directory at different versions, so a client accepts a
+  worker of its own version or newer and replaces only an older one.
+- **Only what the installer wrote is touched.** Its hook commands end in
+  `--relate-memory`; that marker, not the path, is how they are found again.
+- **The MCP server asks where the project is.** Hosts start it in different
+  directories: `RELATE_MEMORY_PROJECT_DIR`, then the client's workspace roots,
+  then the working directory.
+- **Not built: an OpenCode plugin.** OpenCode has no command hooks; it loads
+  JavaScript plugins, with two incompatible plugin APIs and two MCP config
+  layouts between its major versions. It needs to be written against a running
+  OpenCode, not from the documentation.
 
 Runtime rules:
 

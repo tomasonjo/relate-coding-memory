@@ -2,16 +2,17 @@
 
 Memory across sessions for coding agents, stored as a graph in
 [RelateDB](https://github.com/relatedb/relate). This repository holds
-**relate-memory**, a Claude Code plugin. It watches what the agent does, keeps
-what a future session would want to know, and puts it back in front of the
-agent at the right moment. Inspired by
+**relate-memory**, a Claude Code plugin that can also be set up in Codex,
+Cursor and Gemini CLI. It watches what the agent does, keeps what a future
+session would want to know, and puts it back in front of the agent at the right
+moment. Inspired by
 [claude-mem](https://github.com/thedotmack/claude-mem).
 
 Status: early. It works end to end, and no benefit on task success has been
 measured yet; see [the benchmark](#swe-contextbench) and
 [Limitations](#limitations).
 
-- [The plugin](#the-plugin)
+- [The plugin](#the-plugin) ([other agents](#other-agents))
 - [RelateDB](#relatedb)
 - [Graph model](#graph-model)
 - [Hooks and MCP tools](#hooks-and-mcp-tools)
@@ -53,6 +54,48 @@ SDK; set `ANTHROPIC_API_KEY` for it. On a machine already logged in to Claude
 Code the SDK used that login in testing, but Anthropic's Agent SDK
 documentation says third-party products may not offer claude.ai login without
 approval, so treat the API key as the supported route.
+
+### Other agents
+
+Codex, Cursor and Gemini CLI have hooks of their own, and relate-memory can
+register itself in them. All of them share one store with Claude Code, so what
+one agent learns in a project the others are shown.
+
+```bash
+node plugin/scripts/cli.js install codex      # or cursor, gemini
+node plugin/scripts/cli.js uninstall codex    # the store is kept
+```
+
+`install` writes the hook commands and the MCP server into the agent's own
+configuration, and copies the scripts to `~/.relate-memory/plugin` so the paths
+it writes stay valid when this folder moves or the Claude Code plugin updates.
+Run it again after updating. Entries of other tools in those files are left
+alone, a file that does not parse is not touched, and the first change to a
+file keeps a copy beside it as `<file>.relate-memory.bak`.
+
+| Agent | Files written | Sessions recorded | Memory shown |
+| --- | --- | --- | --- |
+| Codex | `~/.codex/hooks.json`, `~/.codex/config.toml` | Requests, shell commands, patches (one edit per file), closing message | At session start; before a shell command or patch that names a file |
+| Cursor | `~/.cursor/hooks.json`, `~/.cursor/mcp.json` | Requests, tool calls, file edits, closing message | At session start; after a read, write or shell command |
+| Gemini CLI | `~/.gemini/settings.json` | Requests, tool calls, closing message | At session start; with the result of a file or shell tool |
+
+Codex does not run a new hook until it has been approved: start Codex and run
+`/hooks` once after installing. Cursor and Gemini CLI cannot add context before
+a tool runs, so there the memory about a file arrives with the result of the
+call that touched it.
+
+Any other agent that speaks MCP can use the memory tools without having its
+sessions recorded. `node plugin/scripts/cli.js install mcp` prints the server
+entry to add to its configuration.
+
+Extraction is still done by Claude (Haiku) whichever agent is being recorded.
+The worker takes its environment from the agent whose hook starts it, so the
+`ANTHROPIC_API_KEY` described under [Install](#install) has to be set there
+too.
+
+Only the Claude Code integration has been run in real sessions. The other three
+are written from each agent's hook reference and tested against payloads built
+from it; see [Limitations](#limitations).
 
 ### How it runs
 
@@ -231,6 +274,13 @@ long turn (20 tool calls or about 60,000 characters) is cut into batches.
 
 A hook call costs about 100 ms, most of it Node starting up.
 
+The other agents use the same hook program with their own event names
+(`node hook.js <host> <event>`). An adapter per agent translates the payload:
+Codex's `apply_patch` becomes one edit per file, Gemini's `read_file`,
+`replace`, `write_file` and `run_shell_command` and Cursor's `Shell` and
+`afterFileEdit` become `Read`, `Edit`, `Write` and `Bash`, so file scope and
+the check against the code work the same everywhere.
+
 ### MCP tools
 
 The plugin's MCP server is called `memory`, so the tools appear in Claude Code
@@ -368,10 +418,11 @@ claude --plugin-dir ./src/hosts/claude-code     # or straight from source
 `./plugin` is committed so the marketplace can serve it; rebuild it before
 committing changes under `src/`.
 
-The code is layered so other agent hosts can be added: `src/core` has the types
-and interfaces, `src/pipeline` the capture, evolution and recall logic,
-`src/store` the RelateDB adapter, and `src/hosts/claude-code` everything
-specific to Claude Code. [PLAN.md](PLAN.md) is the design document;
+The code is layered so agent hosts can be added: `src/core` has the types and
+interfaces, `src/pipeline` the capture, evolution and recall logic,
+`src/store` the RelateDB adapter, and `src/hosts` one adapter per agent
+(`claude-code`, `codex`, `cursor`, `gemini`) behind the `HostAdapter`
+interface, with the installer for the last three in `src/hosts/install.ts`. [PLAN.md](PLAN.md) is the design document;
 [CLAUDE.md](CLAUDE.md) is the short guide for agents working in this
 repository.
 
@@ -404,6 +455,14 @@ The two `eval/llm` scripts make about 60 small model calls in total.
   memory grows (about 860 MB at 50,000 memories).
 - Unprocessed tool calls are held in memory; if the worker dies mid-session they
   are lost. Stored memories are not.
+- The Codex, Cursor and Gemini CLI integrations have not been run in real
+  sessions. They follow each agent's published hook reference; where that
+  reference is silent (the shape of Codex tool results, the argument names of
+  Cursor's file tools) the adapter passes through what it is given. Windows
+  quoting of the hook commands is untested.
+- Cursor reports its own MCP calls without the server name, so a tool on
+  another server that shares a name with a memory tool (`search`, `get`) is not
+  recorded.
 - Installing through a marketplace was tested from a local folder. The GitHub
   route, where Claude Code copies the plugin into its cache first, is untested.
 - The native packages take about 930 MB of disk.

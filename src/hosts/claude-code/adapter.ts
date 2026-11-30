@@ -1,30 +1,9 @@
-import { clipMiddle } from "../../core/clip.ts";
-import { pathsInCommand } from "../../core/keys.ts";
-import { stripPrivate, stripPrivateDeep } from "../../core/privacy.ts";
+import type { HookReply, HostAdapter, WorkerRequest } from "../../core/host.ts";
+import { commandContext, endRequest, fileContext, hookSpecificOutput, isRecord, promptRequest, sessionContext, sessionRef, startRequest, stopRequest, toolRequest } from "../shared.ts";
+
+export type { WorkerRequest };
 
 export const HOST = "claude-code";
-
-export interface WorkerRequest {
-  path: string;
-  body: Record<string, unknown>;
-}
-
-// Tool payloads can be megabytes (a file read, a build log). The worker only ever
-// shows the model a few thousand characters, so the bulk is cut before it is sent.
-const MAX_STRING_CHARS = 20_000;
-
-function clipDeep(value: unknown): unknown {
-  if (typeof value === "string") return clipMiddle(value, MAX_STRING_CHARS);
-  if (Array.isArray(value)) return value.map(clipDeep);
-  if (value !== null && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clipDeep(v)]));
-  }
-  return value;
-}
-
-const clean = (value: unknown): unknown => clipDeep(stripPrivateDeep(value));
-
-const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /**
  * Reduces a Claude Code tool result to what the tool call's input does not already say.
@@ -71,44 +50,30 @@ export function compactToolResponse(toolName: string, response: unknown): unknow
  * Returns null for payloads that carry nothing to record.
  */
 export function toWorkerRequest(event: string, raw: unknown): WorkerRequest | null {
-  if (raw === null || typeof raw !== "object") return null;
-  const r = raw as Record<string, unknown>;
-  const sessionId = r.session_id;
-  const cwd = r.cwd;
-  if (typeof sessionId !== "string" || !sessionId || typeof cwd !== "string" || !cwd) return null;
-  const base = { sessionId, cwd, host: HOST };
+  if (!isRecord(raw)) return null;
+  const session = sessionRef(HOST, raw.session_id, raw.cwd);
+  if (!session) return null;
 
   switch (event) {
     case "SessionStart":
-      return { path: "/v1/session/start", body: { ...base, source: r.source } };
-    case "UserPromptSubmit": {
-      if (typeof r.prompt !== "string") return null;
-      const text = stripPrivate(r.prompt).trim();
-      // A prompt that was entirely private leaves nothing to record.
-      if (!text || text === "[private]") return null;
-      return { path: "/v1/prompt", body: { ...base, text: clipDeep(text) } };
-    }
+      return startRequest(session, raw.source);
+    case "UserPromptSubmit":
+      return promptRequest(session, raw.prompt);
     case "PostToolUse":
     case "PostToolUseFailure": {
-      if (typeof r.tool_name !== "string" || !r.tool_name) return null;
+      if (typeof raw.tool_name !== "string" || !raw.tool_name) return null;
       const failed = event === "PostToolUseFailure";
-      return {
-        path: "/v1/tool",
-        body: {
-          ...base,
-          toolName: r.tool_name,
-          toolInput: clean(r.tool_input),
-          toolResponse: clean(failed ? { error: r.error, interrupted: r.is_interrupt === true } : compactToolResponse(r.tool_name, r.tool_response)),
-          isError: failed,
-        },
-      };
+      return toolRequest(session, {
+        toolName: raw.tool_name,
+        toolInput: raw.tool_input,
+        toolResponse: failed ? { error: raw.error, interrupted: raw.is_interrupt === true } : compactToolResponse(raw.tool_name, raw.tool_response),
+        isError: failed,
+      });
     }
-    case "Stop": {
-      const last = typeof r.last_assistant_message === "string" ? clean(r.last_assistant_message) : undefined;
-      return { path: "/v1/session/stop", body: { ...base, ...(last ? { lastAssistantMessage: last } : {}) } };
-    }
+    case "Stop":
+      return stopRequest(session, raw.last_assistant_message);
     case "SessionEnd":
-      return { path: "/v1/session/end", body: { ...base, reason: r.reason } };
+      return endRequest(session, raw.reason);
     default:
       return null;
   }
@@ -121,23 +86,32 @@ export interface ContextRequest extends WorkerRequest {
 
 /** Hook events that may add context to the session, and the worker call that produces it. */
 export function toContextRequest(event: string, raw: unknown): ContextRequest | null {
-  if (raw === null || typeof raw !== "object") return null;
-  const r = raw as Record<string, unknown>;
-  if (typeof r.session_id !== "string" || !r.session_id || typeof r.cwd !== "string" || !r.cwd) return null;
-  if (event === "SessionStart") {
-    return { hookEventName: "SessionStart", path: "/v1/context/session", body: { cwd: r.cwd } };
-  }
+  if (!isRecord(raw)) return null;
+  const session = sessionRef(HOST, raw.session_id, raw.cwd);
+  if (!session) return null;
+  if (event === "SessionStart") return { hookEventName: "SessionStart", ...sessionContext(session.cwd) };
   if (event === "PreToolUse") {
-    const input = (r.tool_input ?? {}) as Record<string, unknown>;
-    // Agents often read and edit files through the shell instead of the file tools.
-    if (r.tool_name === "Bash") {
-      // A command that names no file has nothing to look up; skip the round trip.
-      if (typeof input.command !== "string" || pathsInCommand(input.command).length === 0) return null;
-      return { hookEventName: "PreToolUse", path: "/v1/context/command", body: { sessionId: r.session_id, cwd: r.cwd, command: input.command.slice(0, 4_000) } };
+    const input = isRecord(raw.tool_input) ? raw.tool_input : {};
+    if (raw.tool_name === "Bash") {
+      const request = commandContext(session, input.command);
+      return request && { hookEventName: "PreToolUse", ...request };
     }
     const filePath = typeof input.file_path === "string" ? input.file_path : typeof input.notebook_path === "string" ? input.notebook_path : undefined;
     if (!filePath) return null;
-    return { hookEventName: "PreToolUse", path: "/v1/context/file", body: { sessionId: r.session_id, cwd: r.cwd, filePath } };
+    return { hookEventName: "PreToolUse", ...fileContext(session, filePath) };
   }
   return null;
 }
+
+export const claudeCode: HostAdapter = {
+  host: HOST,
+  capture(event, raw) {
+    const request = toWorkerRequest(event, raw);
+    return request ? [request] : [];
+  },
+  context(event, raw) {
+    const request = toContextRequest(event, raw);
+    return request && { path: request.path, body: request.body };
+  },
+  output: (event: string, reply: HookReply) => hookSpecificOutput(event, reply),
+};

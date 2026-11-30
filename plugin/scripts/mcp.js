@@ -17133,8 +17133,19 @@ function startWorker() {
   if (!entry.installing) spawnDetached(path3.join(entry.scriptsDir, "setup.js"), installPaths(entry.scriptsDir).log);
   return "relate-memory is installing its dependencies in the background (first run, usually under two minutes). Memory starts once that finishes.";
 }
+function olderThan(a, b) {
+  const parts = (version2) => version2.split(".").map((n) => Number.parseInt(n, 10) || 0);
+  const x = parts(a);
+  const y = parts(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const difference = (x[i] ?? 0) - (y[i] ?? 0);
+    if (difference !== 0) return difference < 0;
+  }
+  return false;
+}
+var usable = (info) => info.version === void 0 || !olderThan(info.version, VERSION);
 async function retireIfOutdated(info) {
-  if (info.version === void 0 || info.version === VERSION) return false;
+  if (usable(info)) return false;
   try {
     if (info.pid) process.kill(info.pid, "SIGTERM");
   } catch {
@@ -17151,7 +17162,7 @@ async function ensureWorker() {
   while (Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, 150));
     const info = readWorker();
-    if (info && info.version === VERSION && await healthy(info)) return info;
+    if (info && info.version !== void 0 && usable(info) && await healthy(info)) return info;
   }
   throw new WorkerError(503, `The relate-memory worker did not start. See ${config2.logFile}`);
 }
@@ -17175,7 +17186,7 @@ async function post(worker, path4, body, timeoutMs) {
 }
 async function callWorker(path4, body, timeoutMs) {
   const known = readWorker();
-  if (known && (known.version === void 0 || known.version === VERSION)) {
+  if (known && usable(known)) {
     try {
       return await post(known, path4, body, timeoutMs);
     } catch (err) {
@@ -17183,6 +17194,22 @@ async function callWorker(path4, body, timeoutMs) {
     }
   }
   return post(await ensureWorker(), path4, body, timeoutMs);
+}
+
+// src/mcp/project-dir.ts
+import { fileURLToPath } from "node:url";
+function projectDirFrom(env, roots, cwd) {
+  for (const stated of [env.RELATE_MEMORY_PROJECT_DIR, env.CLAUDE_PROJECT_DIR]) {
+    if (stated && !stated.includes("${")) return stated;
+  }
+  for (const uri of roots) {
+    if (!uri.startsWith("file://")) continue;
+    try {
+      return fileURLToPath(uri);
+    } catch {
+    }
+  }
+  return cwd;
 }
 
 // src/mcp/tools.ts
@@ -17269,11 +17296,11 @@ var TOOLS = [
     needsCwd: false
   }
 ];
-async function runTool(name, args, cwd2, call) {
+async function runTool(name, args, cwd, call) {
   const tool = TOOLS.find((t) => t.name === name);
   if (!tool) return { text: `Unknown tool "${name}".`, isError: true };
   try {
-    const reply = await call(tool.route, tool.needsCwd ? { ...args, cwd: cwd2 } : args);
+    const reply = await call(tool.route, tool.needsCwd ? { ...args, cwd } : args);
     return { text: typeof reply.text === "string" ? reply.text : JSON.stringify(reply), isError: false };
   } catch (err) {
     return { text: err instanceof Error ? err.message : String(err), isError: true };
@@ -17282,13 +17309,25 @@ async function runTool(name, args, cwd2, call) {
 
 // src/mcp/main.ts
 var TOOL_TIMEOUT_MS = 6e4;
-var cwd = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+var ROOTS_TIMEOUT_MS = 2e3;
 var server = new Server({ name: "relate-memory", version: VERSION }, { capabilities: { tools: {} } });
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))
 }));
+var projectDir;
+async function resolveProjectDir() {
+  if (projectDir !== void 0) return projectDir;
+  let roots = [];
+  if (server.getClientCapabilities()?.roots) {
+    try {
+      roots = (await server.listRoots(void 0, { timeout: ROOTS_TIMEOUT_MS })).roots.map((root) => root.uri);
+    } catch {
+    }
+  }
+  return projectDir = projectDirFrom(process.env, roots, process.cwd());
+}
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  const result = await runTool(request.params.name, request.params.arguments ?? {}, cwd, (route, body) => callWorker(route, body, TOOL_TIMEOUT_MS));
+  const result = await runTool(request.params.name, request.params.arguments ?? {}, await resolveProjectDir(), (route, body) => callWorker(route, body, TOOL_TIMEOUT_MS));
   return { content: [{ type: "text", text: result.text }], isError: result.isError };
 });
 await server.connect(new StdioServerTransport());

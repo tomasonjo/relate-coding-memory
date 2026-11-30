@@ -27,7 +27,8 @@ const common = {
   // Bundled CommonJS dependencies call require(); ES modules do not have one by default.
   banner: { js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);" },
 };
-await build({ ...common, entryPoints: [path.join(src, "hook.ts")], outfile: path.join(out, "scripts/hook.js") });
+// One hook bundle serves every host: node hook.js <host> <event>.
+await build({ ...common, entryPoints: [path.join(root, "src/hosts/hook.ts")], outfile: path.join(out, "scripts/hook.js") });
 await build({ ...common, entryPoints: [path.join(root, "src/mcp/main.ts")], outfile: path.join(out, "scripts/mcp.js") });
 await build({ ...common, entryPoints: [path.join(root, "src/cli.ts")], outfile: path.join(out, "scripts/cli.js") });
 await build({ ...common, entryPoints: [path.join(root, "src/setup.ts")], outfile: path.join(out, "scripts/setup.js") });
@@ -38,7 +39,7 @@ fs.mkdirSync(path.join(out, ".claude-plugin"), { recursive: true });
 fs.mkdirSync(path.join(out, "hooks"), { recursive: true });
 const manifest = JSON.parse(fs.readFileSync(path.join(src, ".claude-plugin/plugin.json"), "utf8"));
 fs.writeFileSync(path.join(out, ".claude-plugin/plugin.json"), JSON.stringify({ ...manifest, version: pkg.version }, null, 2) + "\n");
-const hooks = JSON.parse(fs.readFileSync(path.join(src, "hooks/hooks.json"), "utf8").replaceAll('${CLAUDE_PLUGIN_ROOT}/hook.ts', '${CLAUDE_PLUGIN_ROOT}/scripts/hook.js'));
+const hooks = JSON.parse(fs.readFileSync(path.join(src, "hooks/hooks.json"), "utf8").replaceAll('${CLAUDE_PLUGIN_ROOT}/../hook.ts', '${CLAUDE_PLUGIN_ROOT}/scripts/hook.js'));
 // Installs the native packages into the plugin folder when they are missing.
 hooks.hooks = { Setup: [{ matcher: "*", hooks: [{ type: "command", command: 'node "${CLAUDE_PLUGIN_ROOT}/scripts/setup.js"', timeout: 300 }] }], ...hooks.hooks };
 fs.writeFileSync(path.join(out, "hooks/hooks.json"), JSON.stringify(hooks, null, 2) + "\n");

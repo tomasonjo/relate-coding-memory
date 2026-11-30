@@ -156,6 +156,8 @@ interface SessionState {
   paths: Set<string>;
   /** Per file the session edited: lines it wrote, kept with its memories so a later session can tell whether the edit is still there. */
   edits: Map<string, string[]>;
+  /** The agent's latest message, for hosts that report it apart from the end of the turn. */
+  lastResponse?: string;
   /** What the last session note already covered, so an unchanged session is not summarized twice. */
   summarized: { memories: number; prompts: number };
   /** Tail of this session's extraction work, so batches never overlap. */
@@ -247,6 +249,7 @@ export class CaptureService {
     this.scheduleFlush(session);
     session.promptNumber += 1;
     session.promptText = input.text;
+    delete session.lastResponse;
     this.store.addPrompt({ sessionId: session.id, number: session.promptNumber, text: input.text, createdAt: this.now() });
   }
 
@@ -278,11 +281,18 @@ export class CaptureService {
     else session.edits.delete(file);
   }
 
+  /** The agent said something. Kept until the turn ends, for hosts whose stop event does not carry it. */
+  response(input: { sessionId: string; cwd: string; host: string; text: string }): void {
+    this.sessionStart(input).lastResponse = input.text;
+  }
+
   /** The agent finished a turn: extract what is buffered, then write the session note. */
   stop(input: { sessionId: string; cwd: string; host: string; lastAssistantMessage?: string }): Promise<void> {
     const session = this.sessionStart(input);
-    this.scheduleFlush(session, input.lastAssistantMessage);
-    session.work = session.work.then(() => this.recordRenames(session)).then(() => this.summarize(session, input.lastAssistantMessage));
+    const closing = input.lastAssistantMessage ?? session.lastResponse;
+    delete session.lastResponse;
+    this.scheduleFlush(session, closing);
+    session.work = session.work.then(() => this.recordRenames(session)).then(() => this.summarize(session, closing));
     return session.work;
   }
 

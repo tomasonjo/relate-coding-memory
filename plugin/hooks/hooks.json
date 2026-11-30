@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" SessionStart",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" claude-code SessionStart",
             "timeout": 20
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" UserPromptSubmit",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" claude-code UserPromptSubmit",
             "timeout": 10
           }
         ]
@@ -41,7 +41,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" PostToolUse",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" claude-code PostToolUse",
             "timeout": 10,
             "async": true
           }
@@ -54,7 +54,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" PostToolUseFailure",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" claude-code PostToolUseFailure",
             "timeout": 10,
             "async": true
           }
@@ -66,7 +66,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" Stop",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" claude-code Stop",
             "timeout": 10,
             "async": true
           }
@@ -78,7 +78,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" SessionEnd",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" claude-code SessionEnd",
             "timeout": 10
           }
         ]
@@ -90,7 +90,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" PreToolUse",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" claude-code PreToolUse",
             "timeout": 5
           }
         ]

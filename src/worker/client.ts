@@ -56,9 +56,28 @@ function startWorker(): string | null {
   return "relate-memory is installing its dependencies in the background (first run, usually under two minutes). Memory starts once that finishes.";
 }
 
+/** Whether dotted version `a` is lower than `b`. */
+export function olderThan(a: string, b: string): boolean {
+  const parts = (version: string) => version.split(".").map((n) => Number.parseInt(n, 10) || 0);
+  const x = parts(a);
+  const y = parts(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const difference = (x[i] ?? 0) - (y[i] ?? 0);
+    if (difference !== 0) return difference < 0;
+  }
+  return false;
+}
+
+/**
+ * A worker from this build or a newer one is used as it is. Several installs can share one data
+ * directory (the Claude Code plugin, and the copy other hosts run from), and they are not always
+ * updated together: the newest worker serves them all, rather than each replacing the other's.
+ */
+const usable = (info: WorkerInfo): boolean => info.version === undefined || !olderThan(info.version, VERSION);
+
 /** A worker left running by an older build of the plugin is asked to stop, so the new one can take over. */
 async function retireIfOutdated(info: WorkerInfo): Promise<boolean> {
-  if (info.version === undefined || info.version === VERSION) return false;
+  if (usable(info)) return false;
   try {
     if (info.pid) process.kill(info.pid, "SIGTERM");
   } catch {
@@ -78,7 +97,7 @@ export async function ensureWorker(): Promise<WorkerInfo> {
   while (Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, 150));
     const info = readWorker();
-    if (info && info.version === VERSION && (await healthy(info))) return info;
+    if (info && info.version !== undefined && usable(info) && (await healthy(info))) return info;
   }
   throw new WorkerError(503, `The relate-memory worker did not start. See ${config.logFile}`);
 }
@@ -107,7 +126,7 @@ async function post(worker: WorkerInfo, path: string, body: unknown, timeoutMs: 
 export async function callWorker(path: string, body: unknown, timeoutMs: number): Promise<Record<string, unknown>> {
   // Fast path: hooks run on every tool call, so a known worker is called directly without a health check first.
   const known = readWorker();
-  if (known && (known.version === undefined || known.version === VERSION)) {
+  if (known && usable(known)) {
     try {
       return await post(known, path, body, timeoutMs);
     } catch (err) {

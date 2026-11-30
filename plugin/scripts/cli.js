@@ -2,7 +2,8 @@
 import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);
 
 // src/cli.ts
-import path4 from "node:path";
+import { spawnSync } from "node:child_process";
+import path5 from "node:path";
 
 // src/config.ts
 import os from "node:os";
@@ -23,42 +24,259 @@ function loadConfig(env = process.env) {
   };
 }
 
+// src/hosts/install.ts
+import fs from "node:fs";
+import os2 from "node:os";
+import path2 from "node:path";
+
+// src/hosts/shared.ts
+var MCP_SERVER = "relate-memory";
+var isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+// src/hosts/install.ts
+var INSTALLABLE_HOSTS = ["codex", "cursor", "gemini"];
+var isInstallableHost = (name) => INSTALLABLE_HOSTS.includes(name);
+var HOOKS = {
+  codex: [
+    { event: "SessionStart", seconds: 20 },
+    { event: "UserPromptSubmit", seconds: 10 },
+    { event: "PreToolUse", matcher: "^(Bash|apply_patch)$", seconds: 5 },
+    { event: "PostToolUse", seconds: 10 },
+    { event: "Stop", seconds: 10 },
+    // Codex allows this event three seconds at most.
+    { event: "SessionEnd", seconds: 3 }
+  ],
+  gemini: [
+    { event: "SessionStart", seconds: 20 },
+    { event: "BeforeAgent", seconds: 10 },
+    { event: "AfterTool", matcher: "*", seconds: 10 },
+    { event: "AfterAgent", seconds: 10 },
+    { event: "SessionEnd", seconds: 10 }
+  ],
+  cursor: [
+    { event: "sessionStart", seconds: 20 },
+    { event: "beforeSubmitPrompt", seconds: 10 },
+    { event: "postToolUse", seconds: 10 },
+    { event: "postToolUseFailure", seconds: 10 },
+    { event: "afterFileEdit", seconds: 10 },
+    { event: "afterAgentResponse", seconds: 10 },
+    { event: "stop", seconds: 10 },
+    { event: "sessionEnd", seconds: 10 }
+  ]
+};
+var MARKER = "--relate-memory";
+var hookCommand = (runtime, host, event) => `"${runtime.node}" "${runtime.hook}" ${host} ${event} ${MARKER}`;
+var isOurs = (entry) => isRecord(entry) && typeof entry.command === "string" && entry.command.trimEnd().endsWith(` ${MARKER}`);
+function hooksOf(document, file) {
+  if (document.hooks === void 0) return {};
+  if (!isRecord(document.hooks)) throw new Error(`${file}: "hooks" is not an object.`);
+  return document.hooks;
+}
+function mergeGroupedHooks(document, ours, file = "hooks") {
+  const merged = {};
+  for (const [event, groups] of Object.entries(hooksOf(document, file))) {
+    if (!Array.isArray(groups)) throw new Error(`${file}: hooks.${event} is not a list.`);
+    const kept = groups.flatMap((group) => {
+      if (!isRecord(group) || !Array.isArray(group.hooks) || !group.hooks.some(isOurs)) return [group];
+      const others = group.hooks.filter((hook) => !isOurs(hook));
+      return others.length > 0 ? [{ ...group, hooks: others }] : [];
+    });
+    if (kept.length > 0 || groups.length === 0) merged[event] = kept;
+  }
+  for (const [event, group] of Object.entries(ours)) merged[event] = [...merged[event] ?? [], group];
+  return { ...document, hooks: merged };
+}
+function mergeFlatHooks(document, ours, file = "hooks") {
+  const merged = {};
+  for (const [event, entries] of Object.entries(hooksOf(document, file))) {
+    if (!Array.isArray(entries)) throw new Error(`${file}: hooks.${event} is not a list.`);
+    const kept = entries.filter((entry) => !isOurs(entry));
+    if (kept.length > 0 || entries.length === 0) merged[event] = kept;
+  }
+  for (const [event, entry] of Object.entries(ours)) merged[event] = [...merged[event] ?? [], entry];
+  return { ...document, version: document.version ?? 1, hooks: merged };
+}
+function ourHooks(host, runtime) {
+  return Object.fromEntries(
+    HOOKS[host].map(({ event, matcher, seconds }) => {
+      const command = hookCommand(runtime, host, event);
+      const match = matcher ? { matcher } : {};
+      if (host === "cursor") return [event, { command, ...match, timeout: seconds }];
+      if (host === "gemini") return [event, { ...match, hooks: [{ type: "command", name: `${MCP_SERVER}-${event}`, command, timeout: seconds * 1e3 }] }];
+      return [event, { ...match, hooks: [{ type: "command", command, timeout: seconds }] }];
+    })
+  );
+}
+function mergeMcpServers(document, server, file = "mcpServers") {
+  if (document.mcpServers !== void 0 && !isRecord(document.mcpServers)) throw new Error(`${file}: "mcpServers" is not an object.`);
+  const { [MCP_SERVER]: _ours, ...others } = document.mcpServers ?? {};
+  if (server) return { ...document, mcpServers: { ...others, [MCP_SERVER]: server } };
+  if (document.mcpServers === void 0) return document;
+  return { ...document, mcpServers: others };
+}
+var TOML_TABLE = `[mcp_servers.${MCP_SERVER}]`;
+function setCodexMcpTable(toml, runtime) {
+  const kept = [];
+  let inOurs = false;
+  for (const line of toml.split("\n")) {
+    const header = /^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*(#.*)?$/.exec(line)?.[1];
+    if (header !== void 0) inOurs = header === `mcp_servers.${MCP_SERVER}` || header.startsWith(`mcp_servers.${MCP_SERVER}.`);
+    if (!inOurs) kept.push(line);
+  }
+  const removed = kept.length !== toml.split("\n").length;
+  if (!runtime && !removed) return toml;
+  const rest = kept.join("\n").trimEnd();
+  if (!runtime) return rest ? `${rest}
+` : "";
+  const table = `${TOML_TABLE}
+command = ${JSON.stringify(runtime.node)}
+args = [${JSON.stringify(runtime.mcp)}]
+`;
+  return rest ? `${rest}
+
+${table}` : table;
+}
+function configFiles(host, env = process.env, home = os2.homedir()) {
+  if (host === "codex") {
+    const dir = env.CODEX_HOME || path2.join(home, ".codex");
+    return { hooks: path2.join(dir, "hooks.json"), mcp: path2.join(dir, "config.toml") };
+  }
+  if (host === "gemini") {
+    const settings = path2.join(env.GEMINI_CLI_HOME || home, ".gemini", "settings.json");
+    return { hooks: settings, mcp: settings };
+  }
+  return { hooks: path2.join(home, ".cursor", "hooks.json"), mcp: path2.join(home, ".cursor", "mcp.json") };
+}
+function readJson(file) {
+  if (!fs.existsSync(file)) return {};
+  const raw = fs.readFileSync(file, "utf8").replace(/^﻿/, "");
+  if (!raw.trim()) return {};
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    throw new Error(`${file} is not valid JSON (${err instanceof Error ? err.message : String(err)}). It was left untouched.`);
+  }
+  if (!isRecord(parsed)) throw new Error(`${file} does not hold a JSON object. It was left untouched.`);
+  return parsed;
+}
+function write(file, content) {
+  const existing = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : void 0;
+  fs.mkdirSync(path2.dirname(file), { recursive: true });
+  const backup = `${file}.relate-memory.bak`;
+  if (existing !== void 0 && !fs.existsSync(backup)) fs.writeFileSync(backup, existing, { mode: 384 });
+  const temporary = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(temporary, content, { mode: existing !== void 0 ? fs.statSync(file).mode & 511 : 384 });
+  fs.renameSync(temporary, file);
+}
+function changedJson(file, change) {
+  const before = readJson(file);
+  const after = change(before);
+  return JSON.stringify(after) === JSON.stringify(before) ? null : JSON.stringify(after, null, 2) + "\n";
+}
+function changedText(file, change) {
+  const before = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  const after = change(before);
+  return after === before ? null : after;
+}
+var NEXT_STEP = {
+  codex: "Start Codex and run /hooks to review and trust the new hooks: Codex does not run a hook until it has been approved.",
+  cursor: "Restart Cursor. The hooks are listed under Settings, Hooks, and the tools under MCP.",
+  gemini: "Start a new Gemini CLI session. /hooks lists the hooks and /mcp the tools."
+};
+function configureHost(host, runtime, files = configFiles(host)) {
+  const ours = runtime ? ourHooks(host, runtime) : {};
+  const mcpServer = runtime && { command: runtime.node, args: [runtime.mcp] };
+  const planned = [];
+  if (host === "gemini") {
+    planned.push([files.hooks, changedJson(files.hooks, (doc) => mergeMcpServers(mergeGroupedHooks(doc, ours, files.hooks), mcpServer, files.hooks))]);
+  } else if (host === "codex") {
+    planned.push([files.hooks, changedJson(files.hooks, (doc) => mergeGroupedHooks(doc, ours, files.hooks))]);
+    planned.push([files.mcp, changedText(files.mcp, (toml) => setCodexMcpTable(toml, runtime))]);
+  } else {
+    const server = mcpServer && { ...mcpServer, env: { RELATE_MEMORY_PROJECT_DIR: "${workspaceFolder}" } };
+    planned.push([files.hooks, changedJson(files.hooks, (doc) => mergeFlatHooks(doc, ours, files.hooks))]);
+    planned.push([files.mcp, changedJson(files.mcp, (doc) => mergeMcpServers(doc, server, files.mcp))]);
+  }
+  const lines = planned.map(([file, content]) => {
+    if (content === null) return `unchanged ${file}`;
+    write(file, content);
+    return `${runtime ? "updated  " : "cleaned  "} ${file}`;
+  });
+  if (runtime) lines.push(NEXT_STEP[host]);
+  return lines;
+}
+function stableNodePath(env = process.env, running = process.execPath) {
+  const real = (file) => {
+    try {
+      return fs.realpathSync(file);
+    } catch {
+      return void 0;
+    }
+  };
+  const target = real(running);
+  for (const dir of (env.PATH ?? "").split(path2.delimiter)) {
+    if (!dir || !path2.isAbsolute(dir)) continue;
+    const candidate = path2.join(dir, path2.basename(running));
+    if (target !== void 0 && real(candidate) === target) return candidate;
+  }
+  return running;
+}
+function prepareRuntime(cliDir, dataDir, node = stableNodePath()) {
+  if (!fs.existsSync(path2.join(cliDir, "worker.js"))) {
+    return { node, hook: path2.join(cliDir, "hosts", "hook.ts"), mcp: path2.join(cliDir, "mcp", "main.ts") };
+  }
+  const source = path2.dirname(cliDir);
+  const target = path2.join(dataDir, "plugin");
+  const runtime = { node, hook: path2.join(target, "scripts", "hook.js"), mcp: path2.join(target, "scripts", "mcp.js") };
+  if (path2.resolve(source) === path2.resolve(target)) return runtime;
+  fs.mkdirSync(path2.join(target, "scripts"), { recursive: true, mode: 448 });
+  for (const file of fs.readdirSync(cliDir)) {
+    if (file.endsWith(".js")) fs.copyFileSync(path2.join(cliDir, file), path2.join(target, "scripts", file));
+  }
+  for (const file of ["package.json", "package-lock.json"]) {
+    if (fs.existsSync(path2.join(source, file))) fs.copyFileSync(path2.join(source, file), path2.join(target, file));
+  }
+  fs.rmSync(path2.join(target, ".install-error"), { force: true });
+  return { ...runtime, copiedTo: target };
+}
+
 // src/worker/client.ts
 import { spawn } from "node:child_process";
-import fs2 from "node:fs";
-import path3 from "node:path";
+import fs3 from "node:fs";
+import path4 from "node:path";
 
 // src/worker/runtime.ts
-import fs from "node:fs";
-import path2 from "node:path";
+import fs2 from "node:fs";
+import path3 from "node:path";
 var NATIVE_PACKAGES = ["@relate/relate", "@huggingface/transformers", "@anthropic-ai/claude-agent-sdk"];
 var INSTALL_STALE_MS = 10 * 60 * 1e3;
 function installPaths(scriptsDir) {
-  const root = path2.resolve(scriptsDir, "..");
+  const root = path3.resolve(scriptsDir, "..");
   return {
     root,
-    lock: path2.join(root, ".installing"),
-    error: path2.join(root, ".install-error"),
-    log: path2.join(loadConfig().dataDir, "install.log")
+    lock: path3.join(root, ".installing"),
+    error: path3.join(root, ".install-error"),
+    log: path3.join(loadConfig().dataDir, "install.log")
   };
 }
 function missingPackages(fromDir) {
   return NATIVE_PACKAGES.filter((name) => {
-    for (let dir = fromDir; ; dir = path2.dirname(dir)) {
-      if (fs.existsSync(path2.join(dir, "node_modules", name, "package.json"))) return false;
-      if (path2.dirname(dir) === dir) return true;
+    for (let dir = fromDir; ; dir = path3.dirname(dir)) {
+      if (fs2.existsSync(path3.join(dir, "node_modules", name, "package.json"))) return false;
+      if (path3.dirname(dir) === dir) return true;
     }
   });
 }
 function resolveWorkerEntry(callerDir) {
-  const bundled = path2.join(callerDir, "worker.js");
-  if (!fs.existsSync(bundled)) return { state: "ready", entry: path2.resolve(callerDir, "main.ts") };
+  const bundled = path3.join(callerDir, "worker.js");
+  if (!fs2.existsSync(bundled)) return { state: "ready", entry: path3.resolve(callerDir, "main.ts") };
   if (missingPackages(callerDir).length === 0) return { state: "ready", entry: bundled };
   const paths = installPaths(callerDir);
-  if (fs.existsSync(paths.lock) && Date.now() - fs.statSync(paths.lock).mtimeMs < INSTALL_STALE_MS) {
+  if (fs2.existsSync(paths.lock) && Date.now() - fs2.statSync(paths.lock).mtimeMs < INSTALL_STALE_MS) {
     return { state: "needs-install", installing: true, scriptsDir: callerDir };
   }
-  if (fs.existsSync(paths.error)) return { state: "failed", message: fs.readFileSync(paths.error, "utf8").trim() };
+  if (fs2.existsSync(paths.error)) return { state: "failed", message: fs2.readFileSync(paths.error, "utf8").trim() };
   return { state: "needs-install", installing: false, scriptsDir: callerDir };
 }
 
@@ -68,7 +286,7 @@ var START_WAIT_MS = 8e3;
 var config = loadConfig();
 function readWorker() {
   try {
-    const info = JSON.parse(fs2.readFileSync(config.workerFile, "utf8"));
+    const info = JSON.parse(fs3.readFileSync(config.workerFile, "utf8"));
     return typeof info.port === "number" && typeof info.token === "string" ? info : null;
   } catch {
     return null;
@@ -83,23 +301,34 @@ async function healthy(info) {
   }
 }
 function spawnDetached(script, logFile) {
-  const log = fs2.openSync(logFile, "a", 384);
+  const log = fs3.openSync(logFile, "a", 384);
   const child = spawn(process.execPath, [script], { detached: true, stdio: ["ignore", log, log], env: process.env });
   child.unref();
 }
 function startWorker() {
-  fs2.mkdirSync(config.dataDir, { recursive: true, mode: 448 });
+  fs3.mkdirSync(config.dataDir, { recursive: true, mode: 448 });
   const entry = resolveWorkerEntry(import.meta.dirname);
   if (entry.state === "ready") {
     spawnDetached(entry.entry, config.logFile);
     return null;
   }
   if (entry.state === "failed") return `relate-memory could not install its dependencies: ${entry.message}`;
-  if (!entry.installing) spawnDetached(path3.join(entry.scriptsDir, "setup.js"), installPaths(entry.scriptsDir).log);
+  if (!entry.installing) spawnDetached(path4.join(entry.scriptsDir, "setup.js"), installPaths(entry.scriptsDir).log);
   return "relate-memory is installing its dependencies in the background (first run, usually under two minutes). Memory starts once that finishes.";
 }
+function olderThan(a, b) {
+  const parts = (version) => version.split(".").map((n) => Number.parseInt(n, 10) || 0);
+  const x = parts(a);
+  const y = parts(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const difference = (x[i] ?? 0) - (y[i] ?? 0);
+    if (difference !== 0) return difference < 0;
+  }
+  return false;
+}
+var usable = (info) => info.version === void 0 || !olderThan(info.version, VERSION);
 async function retireIfOutdated(info) {
-  if (info.version === void 0 || info.version === VERSION) return false;
+  if (usable(info)) return false;
   try {
     if (info.pid) process.kill(info.pid, "SIGTERM");
   } catch {
@@ -116,7 +345,7 @@ async function ensureWorker() {
   while (Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, 150));
     const info = readWorker();
-    if (info && info.version === VERSION && await healthy(info)) return info;
+    if (info && info.version !== void 0 && usable(info) && await healthy(info)) return info;
   }
   throw new WorkerError(503, `The relate-memory worker did not start. See ${config.logFile}`);
 }
@@ -127,8 +356,8 @@ var WorkerError = class extends Error {
     this.status = status;
   }
 };
-async function post(worker, path5, body, timeoutMs) {
-  const res = await fetch(`http://127.0.0.1:${worker.port}${path5}`, {
+async function post(worker, path6, body, timeoutMs) {
+  const res = await fetch(`http://127.0.0.1:${worker.port}${path6}`, {
     method: "POST",
     headers: { "content-type": "application/json", [TOKEN_HEADER]: worker.token },
     body: JSON.stringify(body),
@@ -138,16 +367,16 @@ async function post(worker, path5, body, timeoutMs) {
   if (!res.ok) throw new WorkerError(res.status, typeof json.error === "string" ? json.error : `Worker replied ${res.status}.`);
   return json;
 }
-async function callWorker(path5, body, timeoutMs) {
+async function callWorker(path6, body, timeoutMs) {
   const known = readWorker();
-  if (known && (known.version === void 0 || known.version === VERSION)) {
+  if (known && usable(known)) {
     try {
-      return await post(known, path5, body, timeoutMs);
+      return await post(known, path6, body, timeoutMs);
     } catch (err) {
       if (err instanceof WorkerError || err instanceof Error && err.name === "TimeoutError") throw err;
     }
   }
-  return post(await ensureWorker(), path5, body, timeoutMs);
+  return post(await ensureWorker(), path6, body, timeoutMs);
 }
 
 // src/cli.ts
@@ -156,10 +385,48 @@ var USAGE = `relate-memory <command>
   status           what the store holds and where it lives
   export <file>    write the whole memory graph to a JSON-lines file (backup)
   import <file>    load an export into an empty store
+  install <host>   set up memory in another agent: ${INSTALLABLE_HOSTS.join(", ")},
+                   or "mcp" for the tools alone, to register by hand anywhere else
+  uninstall <host> take it out again; the store is kept
 
 Data directory: ${loadConfig().dataDir} (override with RELATE_MEMORY_DATA_DIR)`;
+function runtimeForHosts() {
+  const runtime = prepareRuntime(import.meta.dirname, loadConfig().dataDir);
+  const scriptsDir = path5.dirname(runtime.hook);
+  if (runtime.hook.endsWith(".js") && missingPackages(scriptsDir).length > 0) {
+    console.log(`Installing the worker's packages into ${path5.dirname(scriptsDir)} (once, usually under two minutes)...`);
+    spawnSync(process.execPath, [path5.join(scriptsDir, "setup.js")], { stdio: "ignore" });
+    if (missingPackages(scriptsDir).length > 0) console.log(`They are not in place yet; the first session retries. Details in ${installPaths(scriptsDir).log}`);
+  }
+  return runtime;
+}
+function install(host) {
+  if (host === "mcp") {
+    const runtime = runtimeForHosts();
+    console.log("Register this MCP server in the agent's configuration. It gives the agent the memory tools; its sessions are not recorded.\n");
+    console.log(JSON.stringify({ mcpServers: { [MCP_SERVER]: { command: runtime.node, args: [runtime.mcp] } } }, null, 2));
+    console.log("\nIf the agent starts MCP servers outside the project, set RELATE_MEMORY_PROJECT_DIR to the project directory in the server's env.");
+    return 0;
+  }
+  if (!isInstallableHost(host)) return 2;
+  for (const line of configureHost(host, runtimeForHosts())) console.log(line);
+  return 0;
+}
 async function main() {
   const [command, file] = process.argv.slice(2);
+  if (command === "install" && file) {
+    const code = install(file);
+    if (code !== 0) console.error(`Unknown host "${file}". Known: ${INSTALLABLE_HOSTS.join(", ")}, mcp.`);
+    return code;
+  }
+  if (command === "uninstall" && file) {
+    if (!isInstallableHost(file)) {
+      console.error(`Unknown host "${file}". Known: ${INSTALLABLE_HOSTS.join(", ")}.`);
+      return 2;
+    }
+    for (const line of configureHost(file, null)) console.log(line);
+    return 0;
+  }
   if (command === "status") {
     const reply = await callWorker("/v1/status", {}, 1e4);
     console.log(`relate-memory ${String(reply.version)}, schema ${String(reply.schema)}`);
@@ -168,7 +435,7 @@ async function main() {
     return 0;
   }
   if ((command === "export" || command === "import") && file) {
-    const reply = await callWorker(`/v1/${command}`, { path: path4.resolve(file) }, 3e5);
+    const reply = await callWorker(`/v1/${command}`, { path: path5.resolve(file) }, 3e5);
     console.log(`${command === "export" ? "Exported" : "Imported"} ${String(reply.nodes)} nodes and ${String(reply.relationships)} relationships${command === "export" ? ` to ${String(reply.path)}` : ""}.`);
     return 0;
   }
@@ -176,6 +443,6 @@ async function main() {
   return command === void 0 || command === "help" || command === "--help" ? 0 : 2;
 }
 main().then((code) => process.exit(code)).catch((err) => {
-  console.error(err instanceof WorkerError ? err.message : String(err));
+  console.error(err instanceof Error ? err.message : String(err));
   process.exit(1);
 });

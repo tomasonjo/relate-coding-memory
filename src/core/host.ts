@@ -1,0 +1,34 @@
+/** One call to the worker's HTTP API. */
+export interface WorkerRequest {
+  path: string;
+  body: Record<string, unknown>;
+}
+
+/** What a hook has to say back to the host that ran it. */
+export interface HookReply {
+  /** Memory text for the model to read. */
+  context?: string;
+  /** One line for the user: why memory is not running yet. */
+  notice?: string;
+}
+
+/**
+ * Everything that differs between agent hosts: the names of their hook events,
+ * the shape of each payload, and the JSON they expect back.
+ *
+ * Tool calls are reported to the worker in one vocabulary, the one Claude Code
+ * uses: `Read`, `Edit`, `MultiEdit`, `Write` with `file_path`, and `Bash` with
+ * `command`. File scope, code anchors and the extraction prompt read those
+ * names, so an adapter translates its host's tools into them and passes
+ * everything else through under the host's own name.
+ */
+export interface HostAdapter {
+  /** Stored on the session, e.g. "codex". */
+  readonly host: string;
+  /** What to record for one hook payload. Empty when it carries nothing to record. */
+  capture(event: string, raw: unknown): WorkerRequest[];
+  /** The worker call whose text is handed to the session, for events that can carry context. */
+  context(event: string, raw: unknown): WorkerRequest | null;
+  /** The JSON to write to stdout. Null or undefined writes nothing. */
+  output(event: string, reply: HookReply): unknown;
+}

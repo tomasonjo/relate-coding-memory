@@ -1,7 +1,8 @@
 # relate-coding-memory
 
 A Claude Code plugin, **relate-memory**, that gives the agent memory across
-sessions, stored as a graph in RelateDB. Hooks capture what a session does, a
+sessions, stored as a graph in RelateDB. It can also be installed into Codex,
+Cursor and Gemini CLI. Hooks capture what a session does, a
 small model turns it into memories, and the next session gets them back at
 start, on file access and through MCP tools.
 
@@ -23,10 +24,13 @@ To try the plugin in a real session:
 ```bash
 claude --plugin-dir ./src/hosts/claude-code     # straight from source
 claude --plugin-dir ./plugin                    # the built bundle
+node src/cli.ts install codex                   # or cursor, gemini: hooks run straight from source
 ```
 
 Use `RELATE_MEMORY_DATA_DIR=<scratch dir>` when trying things, so the store
-under `~/.relate-memory` is not touched.
+under `~/.relate-memory` is not touched. `install` writes to the host's real
+configuration; point `CODEX_HOME`, `GEMINI_CLI_HOME` or `HOME` at a scratch
+directory to see what it writes without changing yours.
 
 ## Layout
 
@@ -38,7 +42,9 @@ under `~/.relate-memory` is not touched.
 | `src/store/relate-store.ts` | The only code that talks to RelateDB. All Cypher is here |
 | `src/search` | In-worker text (BM25) and vector indexes |
 | `src/worker` | The long-running process: HTTP routes (`server.ts`), wiring (`main.ts`), project resolution, git, file probe |
-| `src/hosts/claude-code` | Everything specific to Claude Code: `hook.ts`, `adapter.ts`, `hooks/hooks.json`, `.mcp.json`, plugin manifest |
+| `src/hosts` | `hook.ts` (the hook program for every host), `shared.ts` (what adapters share), `install.ts` (writes hooks and MCP config for Codex, Cursor, Gemini CLI) |
+| `src/hosts/claude-code` | Everything specific to Claude Code: `adapter.ts`, `hooks/hooks.json`, `.mcp.json`, plugin manifest |
+| `src/hosts/codex`, `cursor`, `gemini` | One `adapter.ts` each: that host's hook payloads in, worker requests and the host's reply JSON out |
 | `src/mcp` | The MCP server and the eight tool definitions |
 | `plugin/` | Build output, committed so the marketplace can serve it |
 | `test/` | One file per area; fakes for the extractor, `:memory:` for the store |
@@ -95,6 +101,14 @@ status and add links.
 - **A hook must never slow down or break a session.** `hook.ts` swallows every
   error and exits 0. The only thing it may write to stdout is the JSON that
   hands context to Claude Code. Capture routes answer before extraction runs.
+- **What differs between hosts stays in that host's adapter.** Adapters report
+  file and shell calls in Claude Code's vocabulary (`Read`, `Edit`,
+  `MultiEdit`, `Write` with `file_path`; `Bash` with `command`), because the
+  pipelines read those names. Do not teach the pipelines a host's tool names.
+- **The installer edits files that belong to the user.** It replaces and
+  removes only hook commands ending in `--relate-memory` and the
+  `relate-memory` MCP entry, and writes nothing when a file does not parse.
+  Keep both when changing `install.ts`.
 - **All Cypher stays in `relate-store.ts`.** Anchor every traversal on a node
   that is already bound: the same hop measured 0.4 ms anchored and 463 ms not.
   Write relationship types as literals. RelateDB accepts `$(param)` types, but
@@ -153,6 +167,10 @@ set and checked on the holdout set, not the other way round.
 
 ## What is known not to work yet
 
+- The Codex, Cursor and Gemini CLI adapters are written from each host's hook
+  reference and tested against payloads built from it. None has been run in a
+  real session of its host. There is no OpenCode integration (`PLAN.md`,
+  section 7).
 - A benefit on task success has been measured on one benchmark task, not in
   general (`eval/RESULTS.md`, "Task success with the arms repeated").
 - The code check sees edits made with the file tools, and lines of code that
