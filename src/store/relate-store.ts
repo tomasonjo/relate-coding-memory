@@ -44,7 +44,7 @@ const SCHEMA: readonly string[] = [
   "CREATE INDEX entity_project IF NOT EXISTS FOR (e:Entity) ON (e.project)",
 ];
 
-// Relationship types cannot be parameters, so only these literals are ever interpolated.
+// Interpolated as literals after this check, never passed as $(type): a parameter type expands every relationship.
 const EVIDENCE_TYPES: readonly EvidenceType[] = ["SUPPORTED_BY", "CONTRADICTS", "IMPLEMENTS", "REFINES"];
 // How many renames back a file's knowledge is followed.
 const MAX_RENAMES = 5;

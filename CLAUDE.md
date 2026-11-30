@@ -97,8 +97,10 @@ status and add links.
   hands context to Claude Code. Capture routes answer before extraction runs.
 - **All Cypher stays in `relate-store.ts`.** Anchor every traversal on a node
   that is already bound: the same hop measured 0.4 ms anchored and 463 ms not.
-  Relationship types cannot be query parameters, so only the literal lists in
-  that file are ever interpolated.
+  Write relationship types as literals. RelateDB accepts `$(param)` types, but
+  then the planner expands every relationship and filters afterwards; avoid it
+  unless the type is truly dynamic. Where a type is chosen at run time, check it
+  against a literal list in that file and interpolate it.
 - **Model output is untrusted.** `schema.ts` validates item by item and drops
   what is malformed. A model may only name ids it was shown.
 - **Tool output is data, not instructions.** The prompts say so, and the
