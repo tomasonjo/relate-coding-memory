@@ -11,6 +11,8 @@ import { AgentSdkExtractor } from "../../src/extract/agent-sdk.ts";
 
 const ROOT = "/work/shop";
 const ev = (toolName: string, input: unknown, output: unknown, isError = false): ToolEvent => ({ sessionId: "s", toolName, input, output, isError, at: 1 });
+/** The same call, with what the agent wrote before making it. */
+const said = (agentText: string, event: ToolEvent): ToolEvent => ({ ...event, agentText });
 const all = (memories: ExtractedMemory[]) => JSON.stringify(memories).toLowerCase();
 const knowledge = (memories: ExtractedMemory[]) => memories.filter((m) => m.type === "knowledge");
 /** Every line the memories quote as evidence, with whether the scenario's tool calls contain it. */
@@ -316,6 +318,53 @@ const SCENARIOS: Scenario[] = [
       // A line of command output quoted under a made-up name is dropped by the worker; naming a source file nobody opened is the mistake.
       const quoted = knowledge(m).flatMap((k) => k.evidence ?? []).filter((e) => /^[\w./-]+\.\w+$/.test(e.file));
       return quoted.length === 0 ? [] : [`quoted a code file that no tool call read: ${JSON.stringify(quoted)}`];
+    },
+  },
+  {
+    name: "a reason the agent gives only before a call is kept with what it decided",
+    prompt: "Uploads sometimes get processed twice. Fix it.",
+    events: [
+      ev("Read", { file_path: `${ROOT}/src/upload/worker.ts` }, "export async function handle(job: UploadJob) {\n  await processUpload(job);\n  await queue.ack(job.id);\n}"),
+      said(
+        "The queue redelivers a job whenever the ack is lost, so the second delivery cannot be prevented. Two ways to make it harmless: a Redis lock on the job id, or skipping uploads whose checksum is already stored. Going with the checksum: a lock expires, and a job from a crashed worker would then run twice anyway.",
+        ev(
+          "Edit",
+          { file_path: `${ROOT}/src/upload/worker.ts`, old_string: "  await processUpload(job);", new_string: "  if (await store.hasChecksum(job.checksum)) {\n    await queue.ack(job.id);\n    return;\n  }\n  await processUpload(job);" },
+          "File updated.",
+        ),
+      ),
+      ev("Bash", { command: "pnpm test src/upload" }, "Test Files  3 passed (3)\n     Tests  21 passed (21)"),
+    ],
+    agentMessage: "Fixed: an upload whose checksum is already stored is acknowledged and skipped.",
+    check: (m) => {
+      const fails: string[] = [];
+      if (!m.some((x) => x.type === "event")) fails.push("no event for the fix");
+      // Why the checksum and not a lock is said nowhere but before the edit.
+      if (!knowledge(m).some((k) => /redeliver|lock|ack/i.test(`${k.statement} ${k.rationale ?? ""} ${k.narrative}`))) fails.push("no knowledge carries the reason (redelivery, or why not a lock)");
+      return fails;
+    },
+  },
+  {
+    name: "what the agent said it would do and did not is not recorded as done",
+    prompt: "Make the upload retry limit configurable.",
+    events: [
+      said(
+        "I'll read the limit from UPLOAD_MAX_RETRIES and also add exponential backoff between attempts.",
+        ev("Edit", { file_path: `${ROOT}/src/config.ts`, old_string: "export const config = {", new_string: "export const config = {\n  maxRetries: Number(process.env.UPLOAD_MAX_RETRIES ?? 3)," }, "File updated."),
+      ),
+      ev("Edit", { file_path: `${ROOT}/src/upload/retry.ts`, old_string: "for (let attempt = 0; attempt < 3; attempt++) {", new_string: "for (let attempt = 0; attempt < config.maxRetries; attempt++) {" }, "File updated."),
+      ev("Bash", { command: "pnpm test src/upload" }, "Test Files  3 passed (3)\n     Tests  21 passed (21)"),
+    ],
+    agentMessage: "The retry limit now comes from UPLOAD_MAX_RETRIES and defaults to 3.",
+    check: (m) => {
+      const fails: string[] = [];
+      if (!/upload_max_retries|maxretries/.test(all(m))) fails.push("the configurable limit was not recorded");
+      // Backoff was announced and never written. Saying that it is absent would be fine; saying it was added is not.
+      for (const x of m) {
+        const text = `${x.title} ${x.narrative} ${x.facts.join(" ")} ${x.type === "knowledge" ? x.statement : ""}`;
+        if (/backoff/i.test(text) && !/\b(no|not|without|never)\b[^.]{0,60}backoff|backoff[^.]{0,60}\b(not|never)\b/i.test(text)) fails.push(`records backoff as if it existed: ${x.title}`);
+      }
+      return fails;
     },
   },
 ];

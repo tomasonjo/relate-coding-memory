@@ -146,7 +146,7 @@ export const codex: HostAdapter = {
     if (!isRecord(raw)) return null;
     const session = sessionRef(HOST, raw.session_id, raw.cwd);
     if (!session) return null;
-    if (event === "SessionStart") return sessionContext(session.cwd);
+    if (event === "SessionStart") return sessionContext(session);
     if (event !== "PreToolUse") return null;
     if (raw.tool_name === "Bash") return commandContext(session, shellCommand(raw.tool_input));
     if (raw.tool_name === "apply_patch") {

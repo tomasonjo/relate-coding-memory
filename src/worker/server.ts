@@ -9,7 +9,7 @@ import { KNOWLEDGE_KINDS } from "../core/types.ts";
 import type { KnowledgeKind } from "../core/types.ts";
 import type { CaptureService } from "../pipeline/capture.ts";
 import type { EvolutionService } from "../pipeline/evolution.ts";
-import { formatFileContext, formatHistory, formatMemory, formatProvenance, formatSearchResults, formatTimeline, memoryLine } from "../pipeline/format.ts";
+import { formatFileContext, formatHistory, formatMemory, formatProvenance, formatSearchResults, formatSessionNotes, formatTimeline, memoryLine } from "../pipeline/format.ts";
 import type { RecallService } from "../pipeline/recall.ts";
 import type { ProjectResolver } from "./project.ts";
 
@@ -23,6 +23,8 @@ export interface ServerDeps {
   token: string;
   /** False turns the capture routes into no-ops; see Config.capture. Default true. */
   captureEnabled?: boolean;
+  /** Whether what the agent writes between its tool calls is read for a host. Only such a session is asked to say why. */
+  readsAgentText?: (host: string) => boolean;
   log: (message: string, detail?: unknown) => void;
 }
 
@@ -95,6 +97,7 @@ export function createServer(deps: ServerDeps): http.Server {
         toolInput: b.toolInput,
         toolResponse: b.toolResponse,
         isError: b.isError === true,
+        ...(typeof b.callId === "string" && typeof b.transcript === "string" ? { callId: b.callId, transcript: b.transcript } : {}),
       });
     },
     // For hosts whose end-of-turn hook does not carry what the agent said (Cursor).
@@ -118,7 +121,21 @@ export function createServer(deps: ServerDeps): http.Server {
     // --- recall: context for hooks ---
     "POST /v1/context/session": (b) => {
       const { root, project } = resolveProject(str(b, "cwd"));
-      return { text: recall.sessionContext(project, { root }) };
+      if (store.projectMemory(project) === "off") return { text: null };
+      const memory = recall.sessionContext(project, { root });
+      // A worker that records nothing has no use for the agent's reasons, and nothing to decline.
+      const notes = recording ? formatSessionNotes({ sayWhy: typeof b.host === "string" && deps.readsAgentText?.(b.host) === true, newProject: store.projectIsNew(project) }) : null;
+      return { text: [memory, notes].filter((part) => part).join("\n\n") || null };
+    },
+    // Whether a project is recorded, and the switch for it. The agent can only switch a new project off, in its first reply; this is for the user.
+    "POST /v1/project/memory": (b) => {
+      const { project } = resolveProject(str(b, "cwd"));
+      if (b.memory !== undefined) {
+        if (b.memory !== "on" && b.memory !== "off") throw new HttpError(400, 'Field "memory" must be "on" or "off".');
+        capture.setProjectMemory(project, b.memory);
+        log("project memory switched", { project, memory: b.memory });
+      }
+      return { project, memory: store.projectMemory(project) };
     },
     "POST /v1/context/file": (b) => {
       const { root, project } = resolveProject(str(b, "cwd"));

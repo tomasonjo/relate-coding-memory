@@ -1,9 +1,11 @@
 import path from "node:path";
 import { editOf, mergeAnchors, quotedAnchors, squash } from "../core/anchors.ts";
 import type { ExtractedMemory, Extractor, RecordedItem, ToolEvent } from "../core/capture.ts";
+import type { AgentText } from "../core/host.ts";
 import { normalizeFilePath, pathsInCommand } from "../core/keys.ts";
 import type { MemoryStore } from "../core/store.ts";
-import type { CodeAnchor, EntityRef, FileTouch, Memory, NewMemory } from "../core/types.ts";
+import type { CodeAnchor, EntityRef, FileTouch, Memory, NewMemory, Prompt } from "../core/types.ts";
+import { saysMemoryOff } from "./format.ts";
 
 export interface CaptureOptions {
   /**
@@ -35,6 +37,12 @@ export interface CaptureOptions {
   placeBatch?: (items: { memory: NewMemory; replaces?: number[] }[]) => Promise<({ placement: Placed } | { error: unknown })[]>;
   /** Files renamed under a project root since a time, as paths relative to the root. */
   detectRenames?: (root: string, sinceMs: number) => { from: string; to: string }[];
+  /**
+   * Reads what the agent wrote before its tool calls from a host's transcript, from a byte offset on
+   * (HostAdapter.agentText). Undefined for a host that has no transcript to read. Without it,
+   * extraction sees the tool calls and the closing message only.
+   */
+  agentText?: (host: string, transcriptPath: string, from: number) => Promise<AgentText | undefined>;
   /** Called with every memory written, so search indexes can follow the store. */
   onMemoryStored?: (memory: Memory) => void;
   /** Called when a session ends. */
@@ -151,12 +159,35 @@ function size(value: unknown): number {
   }
 }
 
+// How many stretches of the agent's text are kept for calls that have not been reported yet.
+const MAX_UNCLAIMED_TEXTS = 5_000;
+// How many ignored calls in a row are remembered for the text written before them.
+const MAX_SKIPPED_CALLS = 20;
+
 const DEFAULT_IGNORED_TOOLS = ["TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet", "AskUserQuestion", "ExitPlanMode", "EnterPlanMode", "ToolSearch"];
 
 interface SessionState {
   id: string;
+  host: string;
   project: string;
   root: string;
+  /** The project's memory is switched off: nothing of the session is recorded. */
+  off: boolean;
+  /**
+   * The project had nothing recorded when the session began, and its first turn is not over. The agent
+   * was told it may decline being recorded in its first reply, so the turn's prompt is held until then.
+   */
+  deciding: boolean;
+  /** The first prompt of a session that is still deciding, not yet written to the store. */
+  heldPrompt?: Prompt;
+  /** The host's transcript of the session and how far it has been read, when the host reports one. */
+  transcript?: { path: string; offset: number };
+  /** What the agent wrote before a tool call, by the call's id, read from the transcript and not yet handed to extraction. */
+  said: Map<string, string>;
+  /** Ids of ignored calls made since the last recorded one. What the agent wrote before them goes with the next recorded call. */
+  skipped: string[];
+  /** Per recorded call, the ignored calls that came just before it. */
+  after: Map<string, string[]>;
   promptNumber: number;
   promptText?: string;
   /** The latest prompt an extraction has been queued for; a turn of pure conversation is extracted once. */
@@ -199,6 +230,7 @@ export class CaptureService {
   private readonly place: NonNullable<CaptureOptions["place"]>;
   private readonly placeBatch: NonNullable<CaptureOptions["placeBatch"]>;
   private readonly detectRenames: NonNullable<CaptureOptions["detectRenames"]>;
+  private readonly agentText: CaptureOptions["agentText"];
   private readonly onSessionEnd: (sessionId: string) => void;
 
   constructor(store: MemoryStore, extractor: Extractor, options: CaptureOptions = {}) {
@@ -237,6 +269,7 @@ export class CaptureService {
         return out;
       });
     this.detectRenames = options.detectRenames ?? (() => []);
+    this.agentText = options.agentText;
     this.onSessionEnd = options.onSessionEnd ?? (() => {});
   }
 
@@ -245,6 +278,16 @@ export class CaptureService {
     const existing = this.sessions.get(input.sessionId);
     if (existing) return existing;
     const { root, project } = this.resolveProject(input.cwd);
+    if (this.store.projectMemory(project) === "off") {
+      // Kept so later events of the session are turned away without asking the store each time.
+      const off: SessionState = {
+        id: input.sessionId, host: input.host, project, root, off: true, deciding: false, said: new Map(), skipped: [], after: new Map(),
+        promptNumber: 0, extractedPrompt: 0, startedAt: this.now(), buffer: [], bufferChars: 0, paths: new Set(), edits: new Map(), summarized: { memories: 0, prompts: 0 }, work: Promise.resolve(),
+      };
+      this.sessions.set(input.sessionId, off);
+      return off;
+    }
+    const deciding = this.store.projectIsNew(project);
     this.store.upsertProject({ key: project, name: project, root });
     this.store.startSession({ id: input.sessionId, project, host: input.host, startedAt: this.now() });
     const startedAt = this.store.getSession(input.sessionId)?.startedAt ?? this.now();
@@ -253,6 +296,12 @@ export class CaptureService {
     const last = prompts.at(-1);
     const state: SessionState = {
       id: input.sessionId,
+      host: input.host,
+      off: false,
+      deciding,
+      said: new Map(),
+      skipped: [],
+      after: new Map(),
       project,
       root,
       promptNumber: last?.number ?? 0,
@@ -272,17 +321,68 @@ export class CaptureService {
 
   prompt(input: { sessionId: string; cwd: string; host: string; text: string }): void {
     const session = this.sessionStart(input);
+    if (session.off) return;
+    // A second request before the first turn ended: the first reply never came, so the session is recorded.
+    if (session.deciding && session.promptNumber > 0) this.settle(session);
     // Tool calls still buffered belong to the previous request: extract them under it.
     this.scheduleFlush(session);
     session.promptNumber += 1;
     session.promptText = input.text;
     delete session.lastResponse;
-    this.store.addPrompt({ sessionId: session.id, number: session.promptNumber, text: input.text, createdAt: this.now() });
+    const prompt: Prompt = { sessionId: session.id, number: session.promptNumber, text: input.text, createdAt: this.now() };
+    if (session.deciding) session.heldPrompt = prompt;
+    else this.store.addPrompt(prompt);
   }
 
-  toolUse(input: { sessionId: string; cwd: string; host: string; toolName: string; toolInput: unknown; toolResponse: unknown; isError?: boolean }): void {
-    if (this.ignored.has(input.toolName) || this.ignoredPrefixes.some((prefix) => input.toolName.startsWith(prefix))) return;
+  /** The first turn of a new project's first session is over, or cannot be waited for: the session is recorded. */
+  private settle(session: SessionState): void {
+    session.deciding = false;
+    this.writeHeldPrompt(session);
+  }
+
+  private writeHeldPrompt(session: SessionState): void {
+    if (!session.heldPrompt) return;
+    this.store.addPrompt(session.heldPrompt);
+    delete session.heldPrompt;
+  }
+
+  /** The agent declined: the project is not a coding project. Nothing buffered is kept, and nothing further is recorded. */
+  private switchOff(session: SessionState): void {
+    this.setProjectMemory(session.project, "off");
+    this.log("project memory switched off by the agent", { project: session.project, session: session.id });
+  }
+
+  /** Switches recording for a project, for the sessions already running in it as well. */
+  setProjectMemory(project: string, memory: "on" | "off"): void {
+    this.store.setProjectMemory(project, memory);
+    for (const [id, session] of this.sessions) {
+      if (session.project !== project) continue;
+      if (memory === "off") {
+        Object.assign(session, { off: true, deciding: false, buffer: [], bufferChars: 0 });
+        delete session.heldPrompt;
+      } else if (session.off) {
+        // Forgotten, so its next event starts it properly.
+        this.sessions.delete(id);
+      }
+    }
+  }
+
+  toolUse(input: { sessionId: string; cwd: string; host: string; toolName: string; toolInput: unknown; toolResponse: unknown; isError?: boolean; callId?: string; transcript?: string }): void {
+    const ignored = this.ignored.has(input.toolName) || this.ignoredPrefixes.some((prefix) => input.toolName.startsWith(prefix));
+    // Only a call that can be found in a transcript carries its id: the two are of no use apart.
+    const callId = this.agentText && input.callId && input.transcript && path.isAbsolute(input.transcript) && input.transcript.endsWith(".jsonl") ? input.callId : undefined;
+    if (ignored && !callId) return;
     const session = this.sessionStart(input);
+    if (session.off) return;
+    if (callId) {
+      if (session.transcript?.path !== input.transcript) session.transcript = { path: input.transcript as string, offset: 0 };
+      if (ignored) {
+        if (session.skipped.length < MAX_SKIPPED_CALLS) session.skipped.push(callId);
+        return;
+      }
+      if (session.skipped.length > 0) session.after.set(callId, session.skipped);
+      session.skipped = [];
+    }
     if (!input.isError) this.noteEdit(session, input.toolName, input.toolInput);
     const event: ToolEvent = { sessionId: session.id, toolName: input.toolName, input: input.toolInput, output: undefined, isError: false, at: 0 };
     if (session.paths.size < MAX_SESSION_PATHS) for (const p of eventPaths([event], session.root)) session.paths.add(p);
@@ -294,6 +394,7 @@ export class CaptureService {
       isError: input.isError ?? false,
       at: this.now(),
       ...(session.promptNumber > 0 ? { promptNumber: session.promptNumber } : {}),
+      ...(callId ? { callId } : {}),
     });
     session.bufferChars += Math.min(size(input.toolInput) + size(input.toolResponse), MAX_EVENT_CHARS);
     if (session.buffer.length >= this.batchSize || session.bufferChars >= this.batchChars) this.scheduleFlush(session, undefined, true);
@@ -310,14 +411,24 @@ export class CaptureService {
 
   /** The agent said something. Kept until the turn ends, for hosts whose stop event does not carry it. */
   response(input: { sessionId: string; cwd: string; host: string; text: string }): void {
-    this.sessionStart(input).lastResponse = input.text;
+    const session = this.sessionStart(input);
+    if (!session.off) session.lastResponse = input.text;
   }
 
   /** The agent finished a turn: extract what is buffered, then write the session note. */
   stop(input: { sessionId: string; cwd: string; host: string; lastAssistantMessage?: string }): Promise<void> {
     const session = this.sessionStart(input);
+    if (session.off) return Promise.resolve();
     const closing = input.lastAssistantMessage ?? session.lastResponse;
     delete session.lastResponse;
+    if (session.deciding) {
+      if (saysMemoryOff(closing)) {
+        this.switchOff(session);
+        return session.work;
+      }
+      // Calls made before the reply are still to be read for the marker, when the batch is extracted.
+      if (session.buffer.length === 0) this.settle(session);
+    }
     this.scheduleFlush(session, closing);
     session.work = session.work.then(() => this.recordRenames(session)).then(() => this.summarize(session, closing));
     return session.work;
@@ -326,6 +437,11 @@ export class CaptureService {
   end(input: { sessionId: string }): Promise<void> {
     const session = this.sessions.get(input.sessionId);
     if (!session) return Promise.resolve();
+    if (session.off) {
+      this.sessions.delete(session.id);
+      return Promise.resolve();
+    }
+    if (session.deciding) this.settle(session);
     this.scheduleFlush(session);
     session.work = session.work.then(() => {
       this.store.endSession(session.id, this.now());
@@ -374,6 +490,17 @@ export class CaptureService {
   ): Promise<void> {
     let extracted: ExtractedMemory[];
     try {
+      if (session.off) return;
+      await this.attachAgentText(session, events);
+      if (session.deciding) {
+        if (events.some((event) => saysMemoryOff(event.agentText))) {
+          this.switchOff(session);
+          return;
+        }
+        // A batch cut mid-turn leaves the question open until the reply; the turn's last batch closes it.
+        if (inProgress) this.writeHeldPrompt(session);
+        else this.settle(session);
+      }
       // Read when the batch runs, not when it was queued: earlier batches of this session have landed by now.
       const recorded = this.recordedSince(session);
       const recordedIds = new Set(recorded.map((m) => m.id));
@@ -432,6 +559,40 @@ export class CaptureService {
       if (placed.actions.length > 0) this.log("memory placed", { id: placed.memory.id, actions: placed.actions });
     });
     this.log("batch extracted", { session: session.id, events: events.length, memories: extracted.length });
+  }
+
+  /**
+   * Gives each call of a batch what the agent wrote before it, from the host's transcript. Read here,
+   * when the batch is extracted, and not when a call is reported: by now the transcript has caught up
+   * with all but perhaps the last call. A transcript that cannot be read leaves the batch as it was.
+   */
+  private async attachAgentText(session: SessionState, events: ToolEvent[]): Promise<void> {
+    const transcript = session.transcript;
+    if (!this.agentText || !transcript || !events.some((event) => event.callId)) return;
+    try {
+      const read = await this.agentText(session.host, transcript.path, transcript.offset);
+      if (read) {
+        transcript.offset = read.offset;
+        for (const [id, said] of read.byCall) session.said.set(id, said);
+        // Text before calls that were never reported (a tool the host runs without a hook) would pile up.
+        for (const id of session.said.keys()) {
+          if (session.said.size <= MAX_UNCLAIMED_TEXTS) break;
+          session.said.delete(id);
+        }
+      }
+    } catch (err) {
+      this.log("transcript not read", { session: session.id, error: String(err) });
+    }
+    for (const event of events) {
+      if (!event.callId) continue;
+      // What was written before ignored calls that led up to this one comes first.
+      const ids = [...(session.after.get(event.callId) ?? []), event.callId];
+      const said = ids.flatMap((id) => session.said.get(id) ?? []);
+      for (const id of ids) session.said.delete(id);
+      session.after.delete(event.callId);
+      if (said.length > 0) event.agentText = said.join("\n\n");
+    }
+    this.log("agent text read", { session: session.id, calls: events.length, withText: events.filter((event) => event.agentText).length });
   }
 
   /**

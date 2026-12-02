@@ -27,6 +27,12 @@ import type {
 export interface MemoryStore {
   // --- episodes ---
   upsertProject(project: Project): void;
+  /** Whether sessions in the project are recorded. On unless it was switched off. */
+  projectMemory(key: string): "on" | "off";
+  /** Switches recording for a project, creating the project if it is not known yet. */
+  setProjectMemory(key: string, memory: "on" | "off"): void;
+  /** True while nothing has been recorded from the project: no prompt and no memory. */
+  projectIsNew(key: string): boolean;
   startSession(session: Session): void;
   endSession(id: string, endedAt: number): void;
   getSession(id: string): Session | undefined;

@@ -59,7 +59,13 @@ directory to see what it writes without changing yours.
 - **Capture**: `PostToolUse` buffers tool calls per session. `Stop` extracts
   the turn (request, tool calls, closing message) into memories and writes a
   session note. A turn past 20 calls or about 60,000 characters is extracted in
-  batches while it is still running.
+  batches while it is still running. For Claude Code the worker also reads
+  what the agent wrote before each call from the session's transcript, at
+  extraction time (`src/hosts/claude-code/transcript.ts`, called through
+  `HostAdapter.agentText`). The hook only passes the call's id and the path.
+  A project can be switched off (`Project.memory`): the agent may decline a
+  project with nothing recorded yet by writing `relate-memory: off` in its
+  first reply, and `node src/cli.ts project on|off` switches it at any time.
 - **Evolution**: each new piece of knowledge is compared with candidates
   (same scope in the graph, similar text in the indexes). One judge call covers
   all the knowledge of an extraction batch (`placeBatch`). A verdict of
@@ -104,6 +110,10 @@ status and add links.
 - **A hook must never slow down or break a session.** `hook.ts` swallows every
   error and exits 0. The only thing it may write to stdout is the JSON that
   hands context to Claude Code. Capture routes answer before extraction runs.
+- **A transcript's format is the host's own and changes between versions.**
+  The reader skips what it does not understand, and a call whose text is not
+  found is extracted without it. Keep it that way: nothing may depend on the
+  text being there.
 - **What differs between hosts stays in that host's adapter.** Adapters report
   file and shell calls in Claude Code's vocabulary (`Read`, `Edit`,
   `MultiEdit`, `Write` with `file_path`; `Bash` with `command`), because the
@@ -133,7 +143,7 @@ status and add links.
   evals and compare with `eval/llm/results`:
 
   ```bash
-  node eval/llm/extraction.ts    # 21 scenarios; 20 or 21 passing is the normal range
+  node eval/llm/extraction.ts    # 23 scenarios; 22 or 23 passing is the normal range
   node eval/llm/relations.ts     # 43 pairs; nothing wrongly dropped or retired
   ```
 
@@ -148,6 +158,10 @@ status and add links.
   compare with `eval/llm/results/relations-decisions.json`.
 - **Text the agent reads is written in `format.ts`** and costs context in every
   session. Keep lines short, and check the tests that assert the exact wording.
+- **Memory asks the main agent for as little as possible.** It reads what the
+  agent writes anyway. The two lines a session is given at its start (say why;
+  how to decline a new project) ask for a line of text, never a tool call.
+  Keep new signals from the agent in that form.
 - **Tests use fakes, not the model.** A scripted `Extractor` and the
   `:memory:` store cover capture, evolution and recall. Add a test with the
   behaviour, and a scenario to `eval/llm` when the behaviour depends on what
@@ -163,7 +177,7 @@ status and add links.
 | `node eval/perf/bench.ts build <dir> <N>` | Speed and memory at N memories | Local only |
 | `node eval/retrieval/eval.ts` | Search quality with the real embedder | Local only; downloads a 25 MB model once |
 | `node eval/llm/extraction.ts`, `node eval/llm/relations.ts` | What extraction records and how pairs are judged | A few cents |
-| `node eval/judge-bench/report.ts` (and `judge.ts`, `tune.ts`, `filters.ts`, `collect.ts`, `construct.ts`, `batches.ts`, `batch.ts`, `inline.ts`) | Judges and filters for the relation verdict on 2,678 pairs from replayed real sessions, and judges ranked by F1 on a balanced set with constructed pairs: mistakes, seconds and cost | The report is local. A judge run is 684 requests: cents for small models, about $8 for Sonnet through the Agent SDK. `construct.ts` writes 194 comparisons for about $1.60. `batch.ts` (one judge call an extraction batch) is 374 requests, under $1; a `noconf:` judge (asked without a confidence) costs the same as the judge it wraps; `inline.ts` (the judge inside the extraction call) is about $3.30 with its control and reference labels. `collect.ts` replays 78 sessions, about $2 and an hour |
+| `node eval/judge-bench/report.ts` (and `judge.ts`, `tune.ts`, `filters.ts`, `collect.ts`, `construct.ts`, `batches.ts`, `batch.ts`, `inline.ts`, `twocall.ts`) | Judges and filters for the relation verdict on 2,678 pairs from replayed real sessions, and judges ranked by F1 on a balanced set with constructed pairs: mistakes, seconds and cost | The report is local. A judge run is 684 requests: cents for small models, about $8 for Sonnet through the Agent SDK. `construct.ts` writes 194 comparisons for about $1.60. `batch.ts` (one judge call an extraction batch) is 374 requests, under $1; a `noconf:` judge (asked without a confidence) costs the same as the judge it wraps; `inline.ts` (the judge inside the extraction call) is about $3.30 with its control and reference labels; `twocall.ts` (events from a first call without tool results, knowledge and relations from a second) is about $1.20 an arm and $3 for the grader. `collect.ts` replays 78 sessions, about $2 and an hour |
 | `npm run eval:read-gate` | claude-mem's read-gate suite on relate-memory | About $1.50, real sessions |
 | `npm run eval:swe-context` | SWE-ContextBench with no plugin, claude-mem and relate-memory | About $0.08 per solve; grading needs Docker, about 2.6 GB per task image |
 | `node eval/memory-qa/run.ts run --arm plain\|tools\|skill --mode headless\|interactive` | Whether the MCP server's tools, instructions and skill change how the agent uses memory; questions only memory can answer | About $0.13 per headless session; interactive sessions use the CLI login |
@@ -190,6 +204,13 @@ set and checked on the holdout set, not the other way round.
   reference and tested against payloads built from it. None has been run in a
   real session of its host. There is no OpenCode integration (`PLAN.md`,
   section 7).
+- What the agent wrote between tool calls is read for Claude Code only, and
+  its effect on what extraction writes has not been measured on real sessions
+  with the worker's single call. Current models write little there, and
+  whether the line asking them to say why changes that over a long session is
+  not measured either.
+- How often an agent declines a coding project by mistake, or fails to decline
+  one that is not, is not measured: two live sessions, one of each kind.
 - A benefit on task success has been measured on one benchmark task, not in
   general (`eval/RESULTS.md`, "Task success with the arms repeated").
 - The code check sees edits made with the file tools, and lines of code that

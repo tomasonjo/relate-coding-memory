@@ -7,6 +7,7 @@ import { MemoryStoreError } from "../core/store.ts";
 import { AgentSdkExtractor } from "../extract/agent-sdk.ts";
 import { DecisionsJudge, withFirstPass, withJudge } from "../extract/decisions.ts";
 import { LocalEmbedder } from "../embed/local.ts";
+import { HOSTS } from "../hosts/index.ts";
 import { CaptureService, REPLACED_BY_SESSION } from "../pipeline/capture.ts";
 import { EvolutionService } from "../pipeline/evolution.ts";
 import { RecallService } from "../pipeline/recall.ts";
@@ -60,6 +61,8 @@ const capture = new CaptureService(store, extractor, {
   placeBatch: (items) =>
     evolution.placeBatch(items.map((item) => ({ memory: item.memory, ...(item.replaces ? { replaces: item.replaces, by: REPLACED_BY_SESSION } : {}) }))),
   detectRenames,
+  // The transcript's format is the host's own, so its adapter reads it. A host without one has nothing to read.
+  ...(config.agentText ? { agentText: async (host: string, transcriptPath: string, from: number) => HOSTS[host]?.agentText?.(transcriptPath, from) } : {}),
   resolveProject,
   log,
   ignoredToolPrefixes: ["mcp__plugin_relate-memory"],
@@ -67,7 +70,7 @@ const capture = new CaptureService(store, extractor, {
   onSessionEnd: (sessionId) => recall.forgetSession(sessionId),
 });
 const token = randomBytes(24).toString("hex");
-const server = createServer({ capture, store, recall, evolution, resolveProject, token, log, captureEnabled: config.capture });
+const server = createServer({ capture, store, recall, evolution, resolveProject, token, log, captureEnabled: config.capture, readsAgentText: (host) => config.agentText && HOSTS[host]?.agentText !== undefined });
 
 /** Search indexes are rebuilt from the store behind the listening server; context injection does not wait for them. */
 async function buildIndexes(): Promise<void> {

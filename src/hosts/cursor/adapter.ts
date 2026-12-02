@@ -94,7 +94,7 @@ export const cursor: HostAdapter = {
     if (!isRecord(raw)) return null;
     const ref = session(raw);
     if (!ref) return null;
-    if (event === "sessionStart") return sessionContext(ref.cwd);
+    if (event === "sessionStart") return sessionContext(ref);
     if (event !== "postToolUse") return null;
     if (raw.tool_name === "Shell") return commandContext(ref, isRecord(raw.tool_input) ? raw.tool_input.command : undefined);
     if (raw.tool_name !== "Read" && raw.tool_name !== "Write") return null;

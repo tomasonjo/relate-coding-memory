@@ -1,5 +1,6 @@
 import type { HookReply, HostAdapter, WorkerRequest } from "../../core/host.ts";
-import { commandContext, endRequest, fileContext, hookSpecificOutput, isRecord, promptRequest, sessionContext, sessionRef, startRequest, stopRequest, toolRequest } from "../shared.ts";
+import { commandContext, endRequest, fileContext, hookSpecificOutput, isRecord, promptRequest, sessionContext, sessionRef, startRequest, stopRequest, text, toolRequest } from "../shared.ts";
+import { readAgentText } from "./transcript.ts";
 
 export type { WorkerRequest };
 
@@ -68,6 +69,8 @@ export function toWorkerRequest(event: string, raw: unknown): WorkerRequest | nu
         toolInput: raw.tool_input,
         toolResponse: failed ? { error: raw.error, interrupted: raw.is_interrupt === true } : compactToolResponse(raw.tool_name, raw.tool_response),
         isError: failed,
+        // Where the worker can read what the agent wrote before this call. A subagent's calls are in a transcript of its own.
+        ...(raw.agent_id === undefined ? { callId: text(raw.tool_use_id), transcript: text(raw.transcript_path) } : {}),
       });
     }
     case "Stop":
@@ -89,7 +92,7 @@ export function toContextRequest(event: string, raw: unknown): ContextRequest | 
   if (!isRecord(raw)) return null;
   const session = sessionRef(HOST, raw.session_id, raw.cwd);
   if (!session) return null;
-  if (event === "SessionStart") return { hookEventName: "SessionStart", ...sessionContext(session.cwd) };
+  if (event === "SessionStart") return { hookEventName: "SessionStart", ...sessionContext(session) };
   if (event === "PreToolUse") {
     const input = isRecord(raw.tool_input) ? raw.tool_input : {};
     if (raw.tool_name === "Bash") {
@@ -114,4 +117,5 @@ export const claudeCode: HostAdapter = {
     return request && { path: request.path, body: request.body };
   },
   output: (event: string, reply: HookReply) => hookSpecificOutput(event, reply),
+  agentText: readAgentText,
 };

@@ -34,6 +34,11 @@ export interface Config {
    * store without adding to it.
    */
   capture: boolean;
+  /**
+   * False leaves what the agent wrote between its tool calls out of extraction: the host's
+   * transcript is then never opened, and extraction sees the tool calls and the closing message only.
+   */
+  agentText: boolean;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -50,5 +55,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     ...(env.OPENAI_API_KEY ? { openaiApiKey: env.OPENAI_API_KEY } : {}),
     ...(env.RELATE_MEMORY_COMPARISON_LOG ? { comparisonLog: env.RELATE_MEMORY_COMPARISON_LOG } : {}),
     capture: env.RELATE_MEMORY_CAPTURE !== "off",
+    agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off",
   };
 }

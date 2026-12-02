@@ -57,11 +57,21 @@ export interface ToolCall {
   toolInput: unknown;
   toolResponse: unknown;
   isError?: boolean;
+  /** The host's id for the call, and the transcript it can be found in, for hosts whose adapter can read one. */
+  callId?: string;
+  transcript?: string;
 }
 
 export const toolRequest = (session: SessionRef, call: ToolCall): WorkerRequest => ({
   path: "/v1/tool",
-  body: { ...session, toolName: call.toolName, toolInput: clean(call.toolInput), toolResponse: clean(call.toolResponse), isError: call.isError === true },
+  body: {
+    ...session,
+    toolName: call.toolName,
+    toolInput: clean(call.toolInput),
+    toolResponse: clean(call.toolResponse),
+    isError: call.isError === true,
+    ...(call.callId && call.transcript ? { callId: call.callId, transcript: call.transcript } : {}),
+  },
 });
 
 export function stopRequest(session: SessionRef, lastAssistantMessage?: unknown): WorkerRequest {
@@ -71,7 +81,7 @@ export function stopRequest(session: SessionRef, lastAssistantMessage?: unknown)
 
 export const endRequest = (session: SessionRef, reason?: unknown): WorkerRequest => ({ path: "/v1/session/end", body: { ...session, reason } });
 
-export const sessionContext = (cwd: string): WorkerRequest => ({ path: "/v1/context/session", body: { cwd } });
+export const sessionContext = (session: SessionRef): WorkerRequest => ({ path: "/v1/context/session", body: { cwd: session.cwd, host: session.host } });
 
 export const fileContext = (session: SessionRef, filePath: string): WorkerRequest => ({
   path: "/v1/context/file",

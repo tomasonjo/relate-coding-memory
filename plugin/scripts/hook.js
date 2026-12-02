@@ -19,7 +19,8 @@ function loadConfig(env = process.env) {
     judge: env.RELATE_MEMORY_JUDGE === "decisions" || env.RELATE_MEMORY_JUDGE === "decisions-first" ? env.RELATE_MEMORY_JUDGE : "extractor",
     ...env.OPENAI_API_KEY ? { openaiApiKey: env.OPENAI_API_KEY } : {},
     ...env.RELATE_MEMORY_COMPARISON_LOG ? { comparisonLog: env.RELATE_MEMORY_COMPARISON_LOG } : {},
-    capture: env.RELATE_MEMORY_CAPTURE !== "off"
+    capture: env.RELATE_MEMORY_CAPTURE !== "off",
+    agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off"
   };
 }
 
@@ -241,14 +242,21 @@ function promptRequest(session2, prompt) {
 }
 var toolRequest = (session2, call) => ({
   path: "/v1/tool",
-  body: { ...session2, toolName: call.toolName, toolInput: clean(call.toolInput), toolResponse: clean(call.toolResponse), isError: call.isError === true }
+  body: {
+    ...session2,
+    toolName: call.toolName,
+    toolInput: clean(call.toolInput),
+    toolResponse: clean(call.toolResponse),
+    isError: call.isError === true,
+    ...call.callId && call.transcript ? { callId: call.callId, transcript: call.transcript } : {}
+  }
 });
 function stopRequest(session2, lastAssistantMessage) {
   const last = typeof lastAssistantMessage === "string" ? clean(lastAssistantMessage) : void 0;
   return { path: "/v1/session/stop", body: { ...session2, ...last ? { lastAssistantMessage: last } : {} } };
 }
 var endRequest = (session2, reason) => ({ path: "/v1/session/end", body: { ...session2, reason } });
-var sessionContext = (cwd) => ({ path: "/v1/context/session", body: { cwd } });
+var sessionContext = (session2) => ({ path: "/v1/context/session", body: { cwd: session2.cwd, host: session2.host } });
 var fileContext = (session2, filePath) => ({
   path: "/v1/context/file",
   body: { sessionId: session2.sessionId, cwd: session2.cwd, filePath }
@@ -261,6 +269,81 @@ function hookSpecificOutput(event2, reply) {
   if (reply.context) return { hookSpecificOutput: { hookEventName: event2, additionalContext: reply.context } };
   if (reply.notice && event2 === "SessionStart") return { systemMessage: reply.notice };
   return null;
+}
+
+// src/hosts/claude-code/transcript.ts
+import fs3 from "node:fs/promises";
+var MAX_READ_BYTES = 32 * 1024 * 1024;
+var MAX_LINE_BYTES = 1024 * 1024;
+var MAX_TEXT_CHARS = 8e3;
+var NEWLINE = 10;
+async function readAgentText(transcriptPath, from) {
+  const byCall = /* @__PURE__ */ new Map();
+  const file = await fs3.open(transcriptPath, "r");
+  let data;
+  let base;
+  try {
+    const { size } = await file.stat();
+    let start = from > size ? 0 : from;
+    let partial = false;
+    if (size - start > MAX_READ_BYTES) {
+      start = size - MAX_READ_BYTES;
+      partial = true;
+    }
+    data = Buffer.alloc(size - start);
+    const { bytesRead } = await file.read(data, 0, data.length, start);
+    data = data.subarray(0, bytesRead);
+    base = start;
+    if (partial) {
+      const firstBreak = data.indexOf(NEWLINE);
+      if (firstBreak === -1) return { byCall, offset: start + bytesRead };
+      data = data.subarray(firstBreak + 1);
+      base = start + firstBreak + 1;
+    }
+  } finally {
+    await file.close();
+  }
+  let pending = [];
+  let pendingStart;
+  const drop = () => {
+    pending = [];
+    pendingStart = void 0;
+  };
+  let pos = 0;
+  for (; ; ) {
+    const end = data.indexOf(NEWLINE, pos);
+    if (end === -1) break;
+    const lineStart = pos;
+    pos = end + 1;
+    if (end - lineStart > MAX_LINE_BYTES) {
+      drop();
+      continue;
+    }
+    let row;
+    try {
+      row = JSON.parse(data.toString("utf8", lineStart, end));
+    } catch {
+      continue;
+    }
+    if (!isRecord(row) || row.isSidechain === true) continue;
+    if (row.type === "user") {
+      drop();
+      continue;
+    }
+    if (row.type !== "assistant" || !isRecord(row.message) || !Array.isArray(row.message.content)) continue;
+    for (const block of row.message.content) {
+      if (!isRecord(block)) continue;
+      const said = block.type === "text" ? block.text : block.type === "thinking" ? block.thinking : void 0;
+      if (typeof said === "string" && said.trim()) {
+        pendingStart ??= base + lineStart;
+        pending.push(said.trim());
+      } else if (block.type === "tool_use") {
+        if (typeof block.id === "string" && block.id && pending.length > 0) byCall.set(block.id, clipMiddle(stripPrivate(pending.join("\n\n")), MAX_TEXT_CHARS));
+        drop();
+      }
+    }
+  }
+  return { byCall, offset: pendingStart ?? base + pos };
 }
 
 // src/hosts/claude-code/adapter.ts
@@ -315,7 +398,9 @@ function toWorkerRequest(event2, raw) {
         toolName: raw.tool_name,
         toolInput: raw.tool_input,
         toolResponse: failed ? { error: raw.error, interrupted: raw.is_interrupt === true } : compactToolResponse(raw.tool_name, raw.tool_response),
-        isError: failed
+        isError: failed,
+        // Where the worker can read what the agent wrote before this call. A subagent's calls are in a transcript of its own.
+        ...raw.agent_id === void 0 ? { callId: text(raw.tool_use_id), transcript: text(raw.transcript_path) } : {}
       });
     }
     case "Stop":
@@ -330,7 +415,7 @@ function toContextRequest(event2, raw) {
   if (!isRecord(raw)) return null;
   const session2 = sessionRef(HOST, raw.session_id, raw.cwd);
   if (!session2) return null;
-  if (event2 === "SessionStart") return { hookEventName: "SessionStart", ...sessionContext(session2.cwd) };
+  if (event2 === "SessionStart") return { hookEventName: "SessionStart", ...sessionContext(session2) };
   if (event2 === "PreToolUse") {
     const input = isRecord(raw.tool_input) ? raw.tool_input : {};
     if (raw.tool_name === "Bash") {
@@ -353,7 +438,8 @@ var claudeCode = {
     const request = toContextRequest(event2, raw);
     return request && { path: request.path, body: request.body };
   },
-  output: (event2, reply) => hookSpecificOutput(event2, reply)
+  output: (event2, reply) => hookSpecificOutput(event2, reply),
+  agentText: readAgentText
 };
 
 // src/hosts/codex/adapter.ts
@@ -460,7 +546,7 @@ var codex = {
     if (!isRecord(raw)) return null;
     const session2 = sessionRef(HOST2, raw.session_id, raw.cwd);
     if (!session2) return null;
-    if (event2 === "SessionStart") return sessionContext(session2.cwd);
+    if (event2 === "SessionStart") return sessionContext(session2);
     if (event2 !== "PreToolUse") return null;
     if (raw.tool_name === "Bash") return commandContext(session2, shellCommand(raw.tool_input));
     if (raw.tool_name === "apply_patch") {
@@ -649,7 +735,7 @@ var cursor = {
     if (!isRecord(raw)) return null;
     const ref = session(raw);
     if (!ref) return null;
-    if (event2 === "sessionStart") return sessionContext(ref.cwd);
+    if (event2 === "sessionStart") return sessionContext(ref);
     if (event2 !== "postToolUse") return null;
     if (raw.tool_name === "Shell") return commandContext(ref, isRecord(raw.tool_input) ? raw.tool_input.command : void 0);
     if (raw.tool_name !== "Read" && raw.tool_name !== "Write") return null;
@@ -713,7 +799,7 @@ var gemini = {
     if (!isRecord(raw)) return null;
     const session2 = sessionRef(HOST4, raw.session_id, raw.cwd);
     if (!session2) return null;
-    if (event2 === "SessionStart") return sessionContext(session2.cwd);
+    if (event2 === "SessionStart") return sessionContext(session2);
     if (event2 === "AfterTool") return toolContext(session2, raw);
     return null;
   },

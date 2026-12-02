@@ -49,6 +49,28 @@ export function memoryLine(memory: Memory, max = 260, disputes?: Disputes, gone?
   return `[${memory.kind} #${memory.id}]${statusTag(memory)}${doubt}${absent} ${oneLine(text, max)}${verifiedTag(memory)}`;
 }
 
+/** What the agent writes, on a line of its own in its first reply, to say a new project should not be recorded. */
+export const MEMORY_OFF_MARKER = "relate-memory: off";
+
+/** True when the agent's text carries the marker on a line of its own. Quoting it inside a sentence does not count. */
+export function saysMemoryOff(text: string | undefined): boolean {
+  return text !== undefined && /^[\s>*_`-]*relate-memory:\s*off[\s*_`.]*$/im.test(text);
+}
+
+// The two lines below are instructions to the agent, not memory, and are read in every session
+// (the second only in a project nothing has been recorded from). Each word costs context.
+const SAY_WHY = "For relate-memory: when you choose between approaches or find something surprising, say why in one short line before acting.";
+const NEW_PROJECT = `relate-memory has nothing on this project yet and will record its coding sessions. If this is not a coding project, write \`${MEMORY_OFF_MARKER}\` on a line of its own in your first reply, and nothing will be recorded here.`;
+
+/**
+ * What a session is told at its start apart from the memory itself: to say why, where the agent's
+ * words are read, and in a project with nothing recorded yet, how to decline being recorded.
+ */
+export function formatSessionNotes(input: { sayWhy: boolean; newProject: boolean }): string | null {
+  const lines = [...(input.newProject ? [NEW_PROJECT] : []), ...(input.sayWhy ? [SAY_WHY] : [])];
+  return lines.length > 0 ? lines.join("\n") : null;
+}
+
 export interface SessionContextInput {
   project: string;
   knowledge: KnowledgeMemory[];

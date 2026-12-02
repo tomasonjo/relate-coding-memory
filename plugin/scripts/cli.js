@@ -23,7 +23,8 @@ function loadConfig(env = process.env) {
     judge: env.RELATE_MEMORY_JUDGE === "decisions" || env.RELATE_MEMORY_JUDGE === "decisions-first" ? env.RELATE_MEMORY_JUDGE : "extractor",
     ...env.OPENAI_API_KEY ? { openaiApiKey: env.OPENAI_API_KEY } : {},
     ...env.RELATE_MEMORY_COMPARISON_LOG ? { comparisonLog: env.RELATE_MEMORY_COMPARISON_LOG } : {},
-    capture: env.RELATE_MEMORY_CAPTURE !== "off"
+    capture: env.RELATE_MEMORY_CAPTURE !== "off",
+    agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off"
   };
 }
 
@@ -386,6 +387,7 @@ async function callWorker(path6, body, timeoutMs) {
 var USAGE = `relate-memory <command>
 
   status           what the store holds and where it lives
+  project [on|off] whether sessions in this directory's project are recorded, and the switch for it
   export <file>    write the whole memory graph to a JSON-lines file (backup)
   import <file>    load an export into an empty store
   install <host>   set up memory in another agent: ${INSTALLABLE_HOSTS.join(", ")},
@@ -435,6 +437,11 @@ async function main() {
     console.log(`relate-memory ${String(reply.version)}, schema ${String(reply.schema)}`);
     console.log(`data: ${loadConfig().dataDir}`);
     for (const [key, value] of Object.entries(reply.stats)) console.log(`${key.replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`)}: ${value}`);
+    return 0;
+  }
+  if (command === "project" && (file === void 0 || file === "on" || file === "off")) {
+    const reply = await callWorker("/v1/project/memory", { cwd: process.cwd(), ...file ? { memory: file } : {} }, 1e4);
+    console.log(`Memory for project "${String(reply.project)}" is ${String(reply.memory)}.${reply.memory === "off" ? " Its sessions are not recorded." : ""}`);
     return 0;
   }
   if ((command === "export" || command === "import") && file) {

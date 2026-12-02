@@ -280,6 +280,30 @@ calls and the agent's closing message. A turn with no tool calls is extracted
 too, because rules and decisions are often settled in conversation. Only a very
 long turn (20 tool calls or about 60,000 characters) is cut into batches.
 
+In Claude Code, extraction also reads what the agent wrote before each tool
+call: its text to you and, where the transcript holds it, its thinking. That is
+where the reason for a choice is usually said. The worker reads it from the
+session's transcript when it extracts, so the agent does nothing extra. Current
+models write little there (in recent sessions a seventh to a quarter of tool
+calls had any), so a Claude Code session is asked in one line at its start to
+say why in a sentence when it chooses between approaches or finds something
+surprising. The other agents have no transcript the worker reads, and are not
+asked.
+
+**A project is recorded unless it is switched off.** The first session in a
+project that has nothing recorded yet is told, in one line, that the agent may
+write `relate-memory: off` on a line of its own in its first reply if this is
+not a coding project. The worker reads the reply; the agent calls no tool. The
+project is then not recorded, that first request included, and gets no memory
+context. The agent can only do this before anything has been recorded from the
+project. You can switch a project yourself at any time, from its directory:
+
+```bash
+node src/cli.ts project        # says whether this project is recorded
+node src/cli.ts project off
+node src/cli.ts project on
+```
+
 A hook call costs about 100 ms, most of it Node starting up.
 
 The other agents use the same hook program with their own event names
@@ -409,19 +433,22 @@ verdicts, and claude-mem's own read-gate suite run on relate-memory.
 | `RELATE_MEMORY_PORT` | free port | Worker port; the chosen one is written to `worker.json` |
 | `RELATE_MEMORY_COMPARISON_LOG` | unset | A file every knowledge comparison is appended to as JSON lines. For the judge benchmark; leave unset otherwise |
 | `RELATE_MEMORY_CAPTURE` | on | `off` makes the worker recall-only: memory is still injected and searchable, but sessions are not recorded |
+| `RELATE_MEMORY_AGENT_TEXT` | on | `off` leaves what the agent wrote between its tool calls out of extraction; the session's transcript is then never opened |
 
 ## Your data
 
 - Everything is stored on your machine under the data directory. The worker
   listens on loopback only and requires a token kept in a file only you can read.
 - Tool inputs and outputs from your sessions are sent to Claude for extraction,
-  trimmed to a few thousand characters per call.
+  trimmed to a few thousand characters per call. In Claude Code so is what the
+  agent wrote before each call, up to 2,000 characters, read from the session's
+  transcript on your machine. `RELATE_MEMORY_AGENT_TEXT=off` turns that off.
 - With `RELATE_MEMORY_JUDGE=decisions` or `decisions-first`, each new piece of knowledge is also
   sent to OpenAI, together with the existing knowledge it is compared with and
   the request you made in that turn. Tool output is not. Off by default; if the
   call fails, the verdict falls back to Claude.
 - Wrap anything in `<private>...</private>` and it is removed before it leaves
-  the hook process.
+  the hook process, and from what is read out of the transcript.
 - Stored memory is fed back into later sessions, so text an agent reads can end
   up influencing future sessions. Extraction is told to treat tool output as
   data and passed a prompt-injection test, but this is a mitigation, not a

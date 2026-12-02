@@ -12,6 +12,14 @@ export interface HookReply {
   notice?: string;
 }
 
+/** What the agent wrote before its tool calls, as far as a host's transcript shows it. */
+export interface AgentText {
+  /** By the id the host gives a tool call: the agent's text, and its thinking where recorded, since the call before. */
+  byCall: Map<string, string>;
+  /** Where the next read of the same transcript should start, in bytes. */
+  offset: number;
+}
+
 /**
  * Everything that differs between agent hosts: the names of their hook events,
  * the shape of each payload, and the JSON they expect back.
@@ -31,4 +39,11 @@ export interface HostAdapter {
   context(event: string, raw: unknown): WorkerRequest | null;
   /** The JSON to write to stdout. Null or undefined writes nothing. */
   output(event: string, reply: HookReply): unknown;
+  /**
+   * For a host that keeps a transcript on disk: what the agent wrote before each tool call, read
+   * from byte `from` to the end of the file. The worker calls this when it extracts a batch, not
+   * the hook: a transcript can lag behind the hook that reports a call, and one read then covers
+   * the whole batch.
+   */
+  agentText?(transcriptPath: string, from: number): Promise<AgentText>;
 }

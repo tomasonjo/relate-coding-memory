@@ -66,7 +66,7 @@ export const gemini: HostAdapter = {
     if (!isRecord(raw)) return null;
     const session = sessionRef(HOST, raw.session_id, raw.cwd);
     if (!session) return null;
-    if (event === "SessionStart") return sessionContext(session.cwd);
+    if (event === "SessionStart") return sessionContext(session);
     if (event === "AfterTool") return toolContext(session, raw);
     return null;
   },

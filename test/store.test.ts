@@ -293,3 +293,23 @@ test("import refuses a non-empty store, a foreign file and unsafe labels", () =>
   assert.throws(() => empty().importGraph([lines[0], '{"t":"rel","type":"X]->() DELETE r //","from":"1","to":"2","props":{}}']), isInvalid);
   assert.equal(guarded.stats().memories, 0);
 });
+
+test("a project is recorded unless switched off, and is new until it has a prompt or a memory", () => {
+  const store = RelateMemoryStore.open(":memory:");
+  assert.deepEqual([store.projectMemory("shop"), store.projectIsNew("shop")], ["on", true]);
+  store.startSession({ id: "s1", project: "shop", host: "claude-code", startedAt: 1 });
+  assert.equal(store.projectIsNew("shop"), true, "a session with no request is not a recording");
+  store.addPrompt({ sessionId: "s1", number: 1, text: "fix the totals", createdAt: 2 });
+  assert.equal(store.projectIsNew("shop"), false);
+
+  store.setProjectMemory("notes", "off");
+  assert.deepEqual([store.projectMemory("notes"), store.projectMemory("shop"), store.projectIsNew("notes")], ["off", "on", true]);
+  // Recording the project again keeps the switch.
+  store.upsertProject({ key: "notes", name: "notes", root: "/work/notes" });
+  assert.equal(store.projectMemory("notes"), "off");
+  store.setProjectMemory("notes", "on");
+  assert.equal(store.projectMemory("notes"), "on");
+
+  store.addMemory({ type: "knowledge", kind: "fact", project: "docs", title: "t", narrative: "", statement: "Docs build with mkdocs", appliesTo: { files: [], entities: [] } });
+  assert.equal(store.projectIsNew("docs"), false, "a memory added by hand counts too");
+});

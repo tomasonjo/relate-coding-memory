@@ -24024,7 +24024,8 @@ function loadConfig(env = process.env) {
     judge: env.RELATE_MEMORY_JUDGE === "decisions" || env.RELATE_MEMORY_JUDGE === "decisions-first" ? env.RELATE_MEMORY_JUDGE : "extractor",
     ...env.OPENAI_API_KEY ? { openaiApiKey: env.OPENAI_API_KEY } : {},
     ...env.RELATE_MEMORY_COMPARISON_LOG ? { comparisonLog: env.RELATE_MEMORY_COMPARISON_LOG } : {},
-    capture: env.RELATE_MEMORY_CAPTURE !== "off"
+    capture: env.RELATE_MEMORY_CAPTURE !== "off",
+    agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off"
   };
 }
 

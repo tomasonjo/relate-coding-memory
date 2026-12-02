@@ -144,6 +144,32 @@ Hook-driven, as in claude-mem, with our own extraction schema.
    work replaced. A turn with no tool calls is extracted from the conversation
    alone. Only a very long turn is cut into batches, and a batch cut mid-turn
    is marked as work in progress.
+   Where the host keeps a transcript its adapter can read (Claude Code), each
+   tool call is also shown with what the agent wrote before it: its text to
+   the user and, where recorded, its thinking. The hook sends only the call's
+   id and the transcript's path. The worker reads the transcript when the
+   batch is extracted, from where it last stopped, through
+   `HostAdapter.agentText`: the transcript can lag behind the hook that
+   reports a call, and one read then covers the batch. Text before an ignored
+   call goes to the next recorded one. A quote kept as evidence must still
+   come from a tool call, never from the agent's words.
+   A session in such a host is asked at its start, in one line, to say why in
+   a sentence when it chooses between approaches or finds something surprising
+   (`format.ts`): current models otherwise write little between calls. The
+   agent is asked for nothing else and calls no tool.
+
+   **A switch per project.** `Project.memory` is `on` unless set to `off`, and
+   an off project is not recorded and gets no context. The agent itself decides
+   once, at no cost in tool calls: the first session of a project with no
+   prompt and no memory is told it may write `relate-memory: off` on a line of
+   its own in its first reply. The worker looks for that line in the closing
+   message and in what the agent wrote before its calls. Until the reply, the
+   session's first prompt is held in memory and not written, so a declined
+   project keeps nothing of the session. A turn long enough to be extracted in
+   batches is recorded as it goes; declining at its end stops recording but
+   leaves what those batches stored. After the first turn, or once anything is
+   recorded, the line does nothing. `node src/cli.ts project on|off` is the
+   user's switch, at any time.
 3. Each memory is written in one transaction with its session, prompt,
    `TOUCHES` and `MENTIONS` edges, then embedded and added to the search
    indexes.

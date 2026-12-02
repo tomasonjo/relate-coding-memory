@@ -10,6 +10,13 @@ export interface ToolEvent {
   at: number;
   /** The user prompt this happened under, if known. */
   promptNumber?: number;
+  /** The host's id for the call, when it gives one. Used to find the call in the host's transcript. */
+  callId?: string;
+  /**
+   * What the agent wrote before making this call, since the call before it: its text to the user and,
+   * where the host records it, its thinking. Filled in from the host's transcript when the batch is extracted.
+   */
+  agentText?: string;
 }
 
 export interface ExtractionContext {

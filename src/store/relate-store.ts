@@ -148,6 +148,23 @@ export class RelateMemoryStore implements MemoryStore {
     });
   }
 
+  projectMemory(key: string): "on" | "off" {
+    const row = this.run("MATCH (p:Project {key: $key}) RETURN p.memory AS memory", { key })[0];
+    return row?.memory === "off" ? "off" : "on";
+  }
+
+  setProjectMemory(key: string, memory: "on" | "off"): void {
+    this.tx(() => {
+      this.run("MERGE (p:Project {key: $key}) ON CREATE SET p.name = $key", { key });
+      this.run("MATCH (p:Project {key: $key}) SET p.memory = $memory", { key, memory });
+    });
+  }
+
+  projectIsNew(key: string): boolean {
+    if (this.run("MATCH (m:Memory) WHERE m.project = $key RETURN m.id AS id LIMIT 1", { key }).length > 0) return false;
+    return this.run("MATCH (p:Project {key: $key})<-[:IN_PROJECT]-(s)-[:HAS_PROMPT]->(q) RETURN q.key AS key LIMIT 1", { key }).length === 0;
+  }
+
   startSession(session: Session): void {
     this.tx(() => {
       this.run("MERGE (p:Project {key: $key}) ON CREATE SET p.name = $key", { key: session.project });

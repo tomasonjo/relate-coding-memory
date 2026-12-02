@@ -179,6 +179,53 @@ scenarios passed in all nine, and all 21 passed 21, 21 and 20 times. A run
 quotes 25 to 36 lines, of which 0 to 2 are not in the tool calls (a line the
 model put together from an edit's two halves); the worker drops those.
 
+Two more were added with the agent's own text (23 in all). In Claude Code the
+worker reads what the agent wrote before each tool call from the session's
+transcript and shows it to extraction with the call. The scenarios check that a
+reason given only there is kept with the decision, and that something the agent
+said it would do and never did is not recorded as done. Both passed in all four
+runs.
+
+The first wording cost something here too. It folded the new source into the
+sentence about the closing message ("the agent's own words are sources too"),
+and the older scenario where a choice is explained only in the closing message
+then produced no decision in 3 of 8 calls, against 0 of 8 for the prompt
+before. With that sentence left as it was and the new source in a paragraph of
+its own, it passed 8 of 8, and all 23 passed 23 and 22 times (the miss was the
+secret scenario recording nothing). The relation prompt was not touched; its 43
+pairs scored 42 as before, with one conflict retired in this run.
+
+What a transcript offers depends on the model. Read with the worker's reader:
+
+| Sessions | Tool calls of the main agent | With text before them | Characters a call |
+| --- | --- | --- | --- |
+| 78 replays, `claude-sonnet-4-5`, Claude Code 2.0 | 4,126 | 86% | 246 |
+| 15 recent, `claude-opus-5-5`, Claude Code 2.1 | 1,228 | 28% | 44 |
+| 8 recent, `claude-fable-5-2`, Claude Code 2.1 | 1,532 | 14% | 20 |
+
+The older sessions hold the model's thinking; the recent ones hold almost none
+(their thinking blocks are empty in the transcript), and those models go from
+call to call mostly without a word. One live session was run to check the path
+end to end (Claude Code 2.1.332, the plugin from source, a scratch data
+directory, the agent asked to say what it was about to do): all 3 calls arrived
+with their text. Not measured: whether this text changes what the worker's
+single extraction call writes on real sessions. The two-call measurement below
+("Extraction in two calls") found the thinking worth a little and the short
+text alone worth nothing measurable, in a different arrangement of calls.
+
+Two lines were then added to what a session is told at its start: in Claude
+Code, to say why in a sentence when choosing between approaches or finding
+something surprising; and in a project with nothing recorded yet, that the
+agent may write `relate-memory: off` in its first reply when this is not a
+coding project. Two live sessions checked the path (`claude-haiku-5-5` as the
+agent, a scratch data directory). Asked for a birthday message from a notes
+file, the agent wrote the line before its one tool call, and the project was
+switched off with nothing of the session stored. Asked to change a function,
+it did not, gave its reason for the approach it took, and the session was
+recorded. Not measured: how often either goes wrong, whether the agents keep
+saying why late in a long session, and what the extra text does to what is
+extracted.
+
 ## Real sessions
 
 Seven headless Claude Code sessions (Sonnet as the agent, Haiku for memory) on
@@ -980,6 +1027,127 @@ Cost of this section: about $5.67 ($1.25 for the two runs without a confidence,
 $0.02 for the hand-written pairs; before those, $0.70 batched Haiku, $0.37 batched
 `gpt-6-luna`, $1.60 for the single call and its control, $1.70 for the
 references).
+
+### Extraction in two calls: events first, then knowledge with the judge
+
+Today one call reads a batch's tool calls with their results and writes events
+and knowledge, and a judge call then compares the knowledge with what is known.
+`eval/judge-bench/twocall.ts` measures a different split on the same 220
+replayed batches, with `claude-haiku-5-5`:
+
+- **Call 1** reads the request, what the agent wrote between its tool calls,
+  and the tool calls with their inputs but not their results: only whether a
+  call failed, and the last 300 characters a shell command or a failed call
+  printed. It writes the events, and leads: one sentence on each thing the
+  stretch seems to have established, with the tool calls whose results show it.
+- **Call 2** runs only when there are leads. It reads the same, plus the
+  results the leads point to and those of failed calls, plus existing
+  knowledge. It writes the knowledge and says how each existing item stands
+  (the prompt of `inline.ts`, without events). The existing items are chosen
+  before any knowledge is written: this session's earlier items, up to 12 that
+  apply to a file a tool input names, and up to 8 from a text search with the
+  leads. That choice is what the single call above could not make.
+
+Two arms differ in what counts as the agent's text. The replays are
+`claude-sonnet-4-5` sessions whose transcripts hold every thinking block (214
+characters a tool call, against 65 of text the agent addressed to the user).
+In 40 recent Claude Code 2.1 sessions on the same machine, 2,439 of 2,719
+thinking blocks of `claude-fable-5-2` and `claude-opus-5-5` are empty in the
+transcript, and those models write 130 to 180 characters to the user a tool
+call. So "said" (no thinking) is what a transcript offers today with less
+commentary than today's models give, and "thinking" is what it used to offer.
+
+| | Today (extraction, then the judge) | Two calls, said | Two calls, said and thought |
+| --- | --- | --- | --- |
+| Batches where a knowledge call ran or knowledge was written | 180 of 220 | 185 | 186 |
+| Model calls a session | 5.1 (2.8 + 2.3) | 5.2 | 5.2 |
+| Cost a batch | about $0.0060: $0.0046 extraction, and $0.0040 a session for the judge | $0.0051 | $0.0055 |
+| Characters read a batch | 22,753 | 13,176, then 23,394 | 17,504, then 29,243 |
+| Median seconds a call | 17 extraction | 10.9, then 16.7 | 10.4, then 17.1 |
+| Tool results call 2 was shown | all | 33% of the calls, 38% of the text | 33%, 41% |
+| Events | 95 | 99 | 83 |
+| Events verified yes / no / failed | 59 / 34 / 2 | 43 / 55 / 1 | 46 / 37 / 0 |
+| Knowledge left to store | 421 | 407 | 432 |
+| Quoted lines found in a tool call of the batch | | 472 of 475 | 579 of 582 |
+
+**What the split does not save.** The knowledge call ran in 84% of batches, as
+often as today's extraction writes knowledge, so a session makes as many calls
+as before. Call 1 reads 58% of what extraction reads, but call 2 reads as much
+as extraction did, because it repeats the stretch. A batch costs about a tenth
+of a cent less than today, close to what extraction alone costs: what goes away
+is the separate judge call, as with the single call above.
+
+**Choosing the existing items first works for replacements.** Call 2 was shown
+12.3 existing items a call. Of the existing items the benchmark's labels say
+should be retired, it was shown 8 of 8; of the 41 that today's pipeline
+retired while placing these batches (by extraction's own `replaces` or by the
+judge), all 41. Of 16 labelled repeats it was shown 9: five were not chosen
+and two fell in batches where call 2 did not run.
+
+**Retirements, and the bar they need.** "Supersedes" from call 2, against what
+today's pipeline retired in the same batch:
+
+| Bar on "supersedes" | Said: retired / also today / not today / today's not retired | Said and thought |
+| --- | --- | --- |
+| Any confidence (the bars for one judge call a batch) | 42 / 33 / 9 / 8 | 39 / 31 / 8 / 10 |
+| 0.8, or 0.6 within a session (the bars for a single item) | 38 / 33 / 5 / 8 | 36 / 29 / 7 / 12 |
+| 0.8 | 27 / 26 / 1 / 15 | 25 / 23 / 2 / 18 |
+
+The nine that only call 2 retired at any confidence were read: about half are
+a restatement or a refinement of the old item, not a replacement, and all but
+one were given a confidence under 0.8. So the bars measured for one judge call
+a batch do not carry over: this call needs a bar on "supersedes" again. The
+eight of today's that call 2 left standing were mostly called "refines". No
+label says which side is right on either list.
+
+Repeats are mostly not written again, not merged: 7 and 10 items were dropped
+as a repeat of a listed item, where today's judge merged 16 labelled repeats
+and wrongly dropped 8. Against the labels on today's items the two calls score
+F1 0.25 and 0.29, like the single call (0.31), and for the same reason: the
+items differ, and an unwritten repeat counts as missed.
+
+**Quality, graded blind.** `claude-sonnet-5-5` was shown 40 batches in full,
+thinking and every result included, and three unnamed sets of memories for
+each: today's, and the two arms'.
+
+| | Events wrong | Work with no event | Knowledge wrong | Vague | About the fault or the session | Useful | Events ranked first | Knowledge ranked first |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Today's extraction | 1 | 24 | 4 | 0 | 15 | 59 | 11 | 14 |
+| Two calls, said | 3 | 23 | 4 | 0 | 16 | 58 | 15 | 12 |
+| Two calls, said and thought | 2 | 26 | 3 | 0 | 13 | 71 | 14 | 14 |
+
+Without thinking the two calls were ranked ahead of today's extraction in 20
+of 40 batches for events and 20 of 40 for knowledge: no difference. With
+thinking they were ahead in 27 and 24, and wrote 71 useful knowledge items to
+today's 59. On 40 batches only the 27 is more than chance would give.
+
+**Verified.** Where both wrote one event for a batch, `verified` agreed in 60
+of 78 (said) and 62 of 75 (thought). Almost all the rest are "yes" today and
+"no" from call 1, which sees only the last 300 characters of a command's
+output. Six of those were read: in two, today's "yes" had no passing run after
+the last edit either. The grader counted 1, 3 and 2 wrong events in 40
+batches, so neither way of reading it is shown to be better.
+
+**What this shows.** Events can be written without tool results. Knowledge
+cannot, but a third of the results is enough when a model says which: 99% of
+the lines it quoted were really shown. The leads do the pointing, and the
+earlier attempt to pick results by the names the agent's text mentions is not
+needed. Reading the agent's own text is worth having when the transcript
+holds its thinking, and changes nothing measurable when it holds only the
+short text between calls.
+
+**What it does not show.** Each batch was run by itself against what today's
+pipeline had stored before it, so the two calls never built on their own
+earlier output. Nothing was placed in a store. The grade is one model's on 40
+batches. The retirements have no reference labels. The search for existing
+items used words only, where the worker also has vectors. The sessions are one
+agent model on seven Python repositories, each with a single request, so a
+rule the user states mid-session is not covered. And no host adapter reads a
+transcript yet: Claude Code passes its path to the hooks, the others were not
+checked.
+
+Cost of this section: $5.39 ($1.12 and $1.22 for the two arms, $3.05 for the
+grader).
 
 ## claude-mem's own eval
 
