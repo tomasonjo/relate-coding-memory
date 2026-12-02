@@ -124,8 +124,11 @@ interface SeedObservation {
   files_modified?: string[];
 }
 
-/** One claude-mem observation as this model would hold it. */
-export function toMemory(seed: SeedObservation, createdAt: number): NewMemory {
+/**
+ * One claude-mem observation as this model would hold it, or undefined when it would not hold it at
+ * all: a feature, a bug fix or any other record of work done is in the repository's history, not in memory.
+ */
+export function toMemory(seed: SeedObservation, createdAt: number): NewMemory | undefined {
   const inWorkspace = (p: string) => `${WORKSPACE}/${p}`;
   const modified = new Set(seed.files_modified ?? []);
   const paths = [...new Set([...(seed.files_read ?? []), ...modified])];
@@ -138,18 +141,16 @@ export function toMemory(seed: SeedObservation, createdAt: number): NewMemory {
     files: paths.map((p) => ({ path: inWorkspace(p), mode: modified.has(p) ? ("modified" as const) : ("read" as const) })),
   };
   // A discovery is how the system works and a decision is a decision: both hold until replaced, so they are knowledge
-  // scoped to the file. A feature or a bug fix is something that was done: an event.
-  if (seed.type === "discovery" || seed.type === "decision") {
-    return {
-      ...base,
-      type: "knowledge",
-      kind: seed.type === "decision" ? "decision" : "fact",
-      statement: seed.title,
-      ...(seed.subtitle ? { rationale: seed.subtitle } : {}),
-      appliesTo: { files: paths.map(inWorkspace) },
-    };
-  }
-  return { ...base, type: "event", kind: seed.type === "bugfix" ? "bugfix" : seed.type === "refactor" ? "refactor" : seed.type === "feature" ? "feature" : "change" };
+  // scoped to the file.
+  if (seed.type !== "discovery" && seed.type !== "decision") return undefined;
+  return {
+    ...base,
+    type: "knowledge",
+    kind: seed.type === "decision" ? "decision" : "fact",
+    statement: seed.title,
+    ...(seed.subtitle ? { rationale: seed.subtitle } : {}),
+    appliesTo: { files: paths.map(inWorkspace) },
+  };
 }
 
 /** Runs in a process of its own (`--seed`): the store has one writer, and the worker must be able to open it afterwards. */
@@ -158,9 +159,12 @@ function seedStore(dataDir: string, seedFile: string): void {
   const store = RelateMemoryStore.open(path.join(dataDir, "graph"));
   store.upsertProject({ key: EVAL_PROJECT, name: EVAL_PROJECT });
   const dayAgo = Date.now() - 86_400_000;
-  seeds.forEach((seed, index) => store.addMemory(toMemory(seed, dayAgo + index * 1000)));
+  seeds.forEach((seed, index) => {
+    const memory = toMemory(seed, dayAgo + index * 1000);
+    if (memory) store.addMemory(memory);
+  });
   store.checkpoint();
-  console.log(`seeded ${seeds.length} memories: ${JSON.stringify(store.stats())}`);
+  console.log(`seeded from ${seeds.length} observations: ${JSON.stringify(store.stats())}`);
 }
 
 // ---------------------------------------------------------------------------

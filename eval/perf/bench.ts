@@ -103,9 +103,9 @@ function generator(n: number, seed = 42) {
     const input: NewMemory =
       rand() < 0.25
         ? { ...base, type: "knowledge", kind: "decision", statement: text(14), appliesTo: { files: [file(Math.floor(rand() * filesPerProject))] } }
-        : { ...base, type: "event", kind: "change" };
+        : { ...base, type: "knowledge", kind: "fact", statement: text(14) };
     const memory = store.addMemory(input);
-    if (memory.type === "knowledge") {
+    if (memory.kind === "decision") {
       const pool = active[project];
       if (pool.length > 0 && rand() < 0.15) {
         const idx = Math.floor(rand() * pool.length);

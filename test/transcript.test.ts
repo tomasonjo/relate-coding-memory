@@ -4,12 +4,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import type { ExtractedMemory, ExtractedSummary, ExtractionContext, Extractor, ToolEvent } from "../src/core/capture.ts";
+import type { ExtractedMemory, ExtractionContext, Extractor, ToolEvent } from "../src/core/capture.ts";
 import { buildExtractionPrompt } from "../src/extract/prompt.ts";
 import { claudeCode, toWorkerRequest } from "../src/hosts/claude-code/adapter.ts";
 import { readAgentText } from "../src/hosts/claude-code/transcript.ts";
 import { HOSTS } from "../src/hosts/index.ts";
+import type { KnowledgeMemory } from "../src/core/types.ts";
 import { CaptureService } from "../src/pipeline/capture.ts";
+import { memoryLine } from "../src/pipeline/format.ts";
 import { RelateMemoryStore } from "../src/store/relate-store.ts";
 import { changedSince } from "../src/worker/git.ts";
 
@@ -101,9 +103,6 @@ class Recorder implements Extractor {
   }
   async relateKnowledge() {
     return [];
-  }
-  async summarize(): Promise<ExtractedSummary | null> {
-    return null;
   }
 }
 
@@ -242,20 +241,17 @@ test("in a long turn, text before an unreported call goes to the next batch's fi
   assert.deepEqual(extractor.batches.map((b) => b.events.map((e) => [e.callId, e.agentText])), [[["a1", undefined], ["a2", undefined]], [["a3", "The export dedupes with a Set."], ["a4", undefined]]]);
 });
 
-class Counting extends Recorder {
-  notes = 0;
+/** Finds something in every batch it is shown. */
+class Finding extends Recorder {
   override async extractMemories(context: ExtractionContext, events: ToolEvent[]): Promise<ExtractedMemory[]> {
     this.batches.push({ context, events });
-    return [{ type: "event", kind: "bugfix", title: `fix ${this.batches.length}`, narrative: "", facts: [], files: [], entities: [] }];
-  }
-  override async summarize(): Promise<ExtractedSummary | null> {
-    this.notes++;
-    return { request: "r", learned: "", completed: "c", nextSteps: "" };
+    const n = this.batches.length;
+    return [{ type: "knowledge", kind: "fact", title: `finding ${n}`, statement: `Finding number ${n} holds.`, narrative: "", facts: [], files: [], entities: [], appliesTo: { files: [], entities: [] } }];
   }
 }
 
 test("where only turns that edited are extracted, a turn that only read or talked costs no model call", async () => {
-  const extractor = new Counting();
+  const extractor = new Finding();
   const logs: string[] = [];
   let shellEdited = false;
   const capture = new CaptureService(RelateMemoryStore.open(":memory:"), extractor, { editsOnly: true, changedSince: () => shellEdited, log: (m) => logs.push(m) });
@@ -267,7 +263,7 @@ test("where only turns that edited are extracted, a turn that only read or talke
   capture.toolUse({ ...base, toolName: "Edit", toolInput: edit });
   capture.toolUse({ ...base, toolName: "Bash", toolInput: { command: "npm test" } });
   await capture.stop({ ...base, lastAssistantMessage: "Fixed." });
-  assert.deepEqual([extractor.batches.length, extractor.batches[0]?.events.length, extractor.notes], [1, 3, 1], "the turn that edited is extracted whole and gets its note");
+  assert.deepEqual([extractor.batches.length, extractor.batches[0]?.events.length], [1, 3], "the turn that edited is extracted whole");
 
   // Looking around, running the tests, a failed edit, and talking: none of them changed a file.
   capture.prompt({ ...base, text: "what else is in src?" });
@@ -277,8 +273,8 @@ test("where only turns that edited are extracted, a turn that only read or talke
   await capture.stop({ ...base, lastAssistantMessage: "Three files, and the tests pass." });
   capture.prompt({ ...base, text: "from now on always use pnpm in this repo" });
   await capture.stop({ ...base, lastAssistantMessage: "Understood." });
-  assert.deepEqual([extractor.batches.length, extractor.notes], [1, 1], "no extraction and no note");
-  assert.equal(logs.filter((l) => l === "no file edited; not extracted").length, 2);
+  assert.equal(extractor.batches.length, 1, "no extraction");
+  assert.equal(logs.filter((l) => l === "nothing edited or worked out; not extracted").length, 2);
 
   // An edit made through the shell is not a file tool's, but the working tree shows it.
   shellEdited = true;
@@ -288,7 +284,7 @@ test("where only turns that edited are extracted, a turn that only read or talke
   assert.equal(extractor.batches.length, 2);
 
   // Without the option every turn is extracted, as before.
-  const always = new Counting();
+  const always = new Finding();
   const plain = new CaptureService(RelateMemoryStore.open(":memory:"), always);
   plain.prompt({ ...base, text: "what else is in src?" });
   plain.toolUse({ ...base, toolName: "Glob", toolInput: { pattern: "src/*" } });
@@ -297,7 +293,7 @@ test("where only turns that edited are extracted, a turn that only read or talke
 });
 
 test("in a long turn, the calls that led to the first edit are extracted with it, and what follows it is extracted too", async () => {
-  const extractor = new Counting();
+  const extractor = new Finding();
   const capture = new CaptureService(RelateMemoryStore.open(":memory:"), extractor, { batchSize: 2, editsOnly: true });
   const base = { sessionId: "s1", cwd: "/work/shop", host: "claude-code", toolResponse: "ok" };
   const read = (n: number) => ({ ...base, toolName: "Read", toolInput: { file_path: `/work/shop/src/f${n}.js` } });
@@ -355,4 +351,119 @@ test("a working tree counts as changed when a file was written or a commit made 
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("a turn that gets a failing command to work is extracted without an edit, unless memory already held how", async () => {
+  const store = RelateMemoryStore.open(":memory:");
+  const extractor = new Finding();
+  const capture = new CaptureService(store, extractor, { editsOnly: true });
+  const base = { sessionId: "s1", cwd: "/work/shop", host: "claude-code" };
+  const sh = (command: string, toolResponse: unknown = "ok", isError = false) => capture.toolUse({ ...base, toolName: "Bash", toolInput: { command }, toolResponse, isError });
+  const turn = async (text: string, calls: () => void) => {
+    capture.prompt({ ...base, text });
+    calls();
+    await capture.stop({ ...base, lastAssistantMessage: "Done." });
+    return extractor.batches.length;
+  };
+
+  // The same command, failing and then working: the session found out how it has to be run.
+  assert.equal(await turn("run the tests", () => {
+    sh("npm test", { error: "Exit code 1\nError: SHOP_ENV is not set to test" }, true);
+    sh("cat test/env.js");
+    sh("SHOP_ENV=test npm test 2>&1 | tail -5");
+  }), 1);
+  assert.deepEqual(extractor.batches[0]?.events.map((e) => (e.input as { command: string }).command), ["npm test", "cat test/env.js", "SHOP_ENV=test npm test 2>&1 | tail -5"]);
+
+  // A command that could not be run, and another that did the job.
+  assert.equal(await turn("run the tests again", () => {
+    sh("yarn test", { error: "Exit code 127\nsh: yarn: command not found" }, true);
+    sh("pnpm run check");
+  }), 2);
+
+  // Failures that nothing later made good, and success of something else, are a turn like any other.
+  assert.equal(await turn("is the build green?", () => {
+    sh("npm run build", { error: "Exit code 1\nsrc/cart.ts(3,1): error TS2304" }, true);
+    sh("git status");
+  }), 2);
+  assert.equal(await turn("look around", () => {
+    sh("grep -rn TODO src", { error: "Exit code 1" }, true);
+    sh("ls src && cat package.json");
+  }), 2, "commands that only look around are nobody's attempt");
+  // What failed in an earlier turn does not count in a later one.
+  assert.equal(await turn("build it now", () => sh("npm run build")), 2);
+  // A call the user stopped is not a failure of the command.
+  assert.equal(await turn("deploy", () => {
+    sh("make deploy", { error: "Interrupted", interrupted: true }, true);
+    sh("make deploy");
+  }), 2);
+
+  // Memory already holds the command that worked: the turn has nothing new, so it costs no call.
+  store.addMemory({ type: "knowledge", kind: "procedure", project: "shop", title: "t", narrative: "", statement: "Seed the database with: PGPORT=5433 make seed", appliesTo: { entities: [{ kind: "command", name: "make seed" }] } });
+  assert.equal(await turn("seed it", () => {
+    sh("make seed", { error: "Exit code 2\npsql: error: connection refused" }, true);
+    sh("PGPORT=5433 make seed");
+  }), 2);
+});
+
+test("a procedure is seen again when its command runs, and is marked when the command cannot be run at all", async () => {
+  let clock = 1_000;
+  const store = RelateMemoryStore.open(":memory:", { now: () => (clock += 1_000) });
+  store.upsertProject({ key: "shop", name: "shop", root: "/work/shop" });
+  const extractor = new Finding();
+  const capture = new CaptureService(store, extractor, { editsOnly: true, now: () => (clock += 1_000) });
+  const base = { sessionId: "s1", cwd: "/work/shop", host: "claude-code" };
+  const sh = (command: string, toolResponse: unknown = "ok", isError = false, sessionId = "s1") => capture.toolUse({ ...base, sessionId, toolName: "Bash", toolInput: { command }, toolResponse, isError });
+  const added = store.addMemory({ type: "knowledge", kind: "procedure", project: "shop", title: "Running the tests", narrative: "", statement: "Run the tests with: npm test", appliesTo: { entities: [{ kind: "command", name: "npm test" }] } });
+  // An environment item about the same command is not a way of running it, and is left alone.
+  const needs = store.addMemory({ type: "knowledge", kind: "environment", project: "shop", title: "t", narrative: "", statement: "npm test needs Node 22.", appliesTo: { entities: [{ kind: "command", name: "npm test" }] } });
+  const now = () => store.getMemories([added.id])[0] as KnowledgeMemory;
+
+  capture.prompt({ ...base, text: "run the tests" });
+  sh("npm test -- test/cart.test.js");
+  assert.equal(now().seenCount, 2);
+  assert.equal(now().lastRun?.ok, true);
+  assert.ok(now().lastSeen > added.lastSeen);
+  sh("npm test");
+  assert.equal(now().seenCount, 2, "counted once a session, however often it runs");
+  sh("npm test", "ok", false, "s2");
+  assert.equal(now().seenCount, 3);
+  assert.equal((store.getMemories([needs.id])[0] as KnowledgeMemory).lastRun, undefined);
+
+  // The suite going red is the command working. Nothing is said about the procedure.
+  sh("npm test", { error: "Exit code 1\n3 tests failed" }, true);
+  assert.equal(now().lastRun?.ok, true);
+  assert.doesNotMatch(memoryLine(now()), /COULD NOT BE RUN/);
+
+  // The script is gone: the procedure says so wherever it is shown, and extraction is told too.
+  const seen = now().lastSeen;
+  sh("npm test", { error: 'Exit code 1\nnpm error Missing script: "test"\nnpm error To see a list of scripts, run:' }, true);
+  assert.deepEqual(now().lastRun, { ok: false, at: now().lastRun?.at, error: 'npm error Missing script: "test"' });
+  assert.equal(now().lastSeen, seen, "a run that could not start is not the item being seen again");
+  assert.match(memoryLine(now()), /^\[procedure #1\] \(COULD NOT BE RUN when last tried, 1970-01-01: npm error Missing script: "test"; check it before relying on it\) Run the tests with: npm test$/);
+  // With several commands on one line there is no telling which one was missing.
+  store.markRun(added.id, { ok: true, at: 1 });
+  sh("cd web && npm test && npm run lint", { error: "Exit code 127\nsh: eslint: command not found" }, true);
+  assert.equal(now().lastRun?.ok, true);
+
+  // The session then finds what works. That turn is extracted, and is shown the old command as broken.
+  sh("npm test", { error: 'Exit code 1\nnpm error Missing script: "test"' }, true);
+  sh("npm run test:unit");
+  await capture.stop({ ...base, lastAssistantMessage: "The script is test:unit now." });
+  assert.deepEqual(extractor.batches.at(-1)?.context.known?.find((k) => k.id === added.id), {
+    id: added.id, kind: "procedure", statement: 'Run the tests with: npm test (could not be run when last tried: npm error Missing script: "test")',
+  });
+  // A run that works clears the mark.
+  sh("npm test");
+  assert.doesNotMatch(memoryLine(now()), /COULD NOT BE RUN/);
+
+  // A procedure that mentions a command without giving it, here as the one it replaced, is not run by that command.
+  const newer = store.addMemory({
+    type: "knowledge", kind: "procedure", project: "shop", title: "t", narrative: "", statement: "Run the tests with: npm run test:unit", rationale: "npm test has no script any more.",
+    appliesTo: { entities: [{ kind: "command", name: "npm test" }, { kind: "command", name: "npm run" }] },
+  });
+  sh("npm test", { error: 'Exit code 1\nnpm error Missing script: "test"' }, true);
+  sh("npm run build", { error: 'Exit code 1\nnpm error Missing script: "build"' }, true);
+  assert.equal((store.getMemories([newer.id])[0] as KnowledgeMemory).lastRun, undefined);
+  sh("npm run test:unit");
+  assert.equal((store.getMemories([newer.id])[0] as KnowledgeMemory).lastRun?.ok, true);
 });

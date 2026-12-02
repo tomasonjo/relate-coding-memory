@@ -1,5 +1,5 @@
 import type { HookReply, HostAdapter, WorkerRequest } from "../../core/host.ts";
-import { commandContext, endRequest, fileContext, hookSpecificOutput, isRecord, promptRequest, sessionContext, sessionRef, startRequest, stopRequest, text, toolRequest } from "../shared.ts";
+import { commandContext, endRequest, failureContext, fileContext, hookSpecificOutput, isRecord, promptRequest, sessionContext, sessionRef, startRequest, stopRequest, text, toolRequest } from "../shared.ts";
 import { readAgentText } from "./transcript.ts";
 
 export type { WorkerRequest };
@@ -84,7 +84,7 @@ export function toWorkerRequest(event: string, raw: unknown): WorkerRequest | nu
 
 export interface ContextRequest extends WorkerRequest {
   /** Echoed back to Claude Code in hookSpecificOutput. */
-  hookEventName: "SessionStart" | "PreToolUse";
+  hookEventName: "SessionStart" | "PreToolUse" | "PostToolUseFailure";
 }
 
 /** Hook events that may add context to the session, and the worker call that produces it. */
@@ -102,6 +102,12 @@ export function toContextRequest(event: string, raw: unknown): ContextRequest | 
     const filePath = typeof input.file_path === "string" ? input.file_path : typeof input.notebook_path === "string" ? input.notebook_path : undefined;
     if (!filePath) return null;
     return { hookEventName: "PreToolUse", ...fileContext(session, filePath) };
+  }
+  // A call failed: memory may know this error, or a pitfall of the command. Not when the user stopped the call.
+  if (event === "PostToolUseFailure" && raw.is_interrupt !== true) {
+    const input = isRecord(raw.tool_input) ? raw.tool_input : {};
+    const request = failureContext(session, { error: raw.error, ...(raw.tool_name === "Bash" ? { command: input.command } : {}) });
+    return request && { hookEventName: "PostToolUseFailure", ...request };
   }
   return null;
 }

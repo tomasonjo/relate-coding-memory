@@ -2,14 +2,14 @@ import { goneFiles } from "../core/anchors.ts";
 import type { CodeProbe } from "../core/anchors.ts";
 import type { SearchHit, SearchIndex } from "../core/search.ts";
 import type { MemoryStore } from "../core/store.ts";
+import { commandNames, squashError } from "../core/keys.ts";
 import type { KnowledgeMemory, Memory, ScopedKnowledge } from "../core/types.ts";
-import { formatFileContext, formatSessionContext } from "./format.ts";
+import { formatCommandContext, formatFailureContext, formatFileContext, formatSessionContext } from "./format.ts";
 import type { Gone, SearchResult } from "./format.ts";
 
 export interface RecallOptions {
   /** Reads project files, to tell whether the edits a memory rests on are still in the code. Without it nothing is ever reported gone. */
   probe?: CodeProbe;
-  now?: () => number;
   log?: (message: string, detail?: unknown) => void;
 }
 
@@ -28,16 +28,22 @@ const EXPAND_SEEDS = 8;
 const GRAPH_HOP_WEIGHT = 0.5;
 const SUPERSEDED_WEIGHT = 0.3;
 const RETRACTED_WEIGHT = 0.2;
-const DAY_MS = 86_400_000;
 // Claude Code truncates hook context at 10,000 characters; stay well under it.
 const SESSION_CONTEXT_BUDGET = 8_000;
-// Session start shows this many knowledge items, the most recently confirmed first, with room kept for conventions.
+// Session start shows this many knowledge items, the most recently confirmed first, with room kept for conventions
+// and for what it takes to run things: both apply whatever the task is.
 const SESSION_KNOWLEDGE = 30;
 const SESSION_CONVENTIONS = 15;
+const SESSION_SETUP = 10;
 const SESSION_KNOWLEDGE_POOL = 300;
 // A shell command can name many files; context is given for the first few that have any.
 const COMMAND_CONTEXT_FILES = 3;
 const FILE_CONTEXT_ITEMS = 8;
+// What is known about a command is shown before it runs, and what is known about an error after a call fails with it.
+const COMMAND_CONTEXT_ITEMS = 5;
+const FAILURE_CONTEXT_ITEMS = 4;
+// An error is recognised by a part of its message. Anything shorter than this would match by accident.
+const MIN_ERROR_NAME_CHARS = 8;
 
 interface Candidate {
   memory: Memory;
@@ -56,11 +62,12 @@ export class RecallService {
   private readonly store: MemoryStore;
   private readonly lexical: SearchIndex;
   private readonly vector: SearchIndex | undefined;
-  private readonly now: () => number;
   private readonly log: (message: string, detail?: unknown) => void;
   private readonly probe: CodeProbe | undefined;
   /** Per session: ids of the knowledge already given as file context, so one item is not repeated for every file it applies to. */
   private readonly injected = new Map<string, Set<number>>();
+  /** Per session: ids already given after a failure. Kept apart: an item shown earlier is worth saying again once the failure it warns of has happened. */
+  private readonly injectedOnFailure = new Map<string, Set<number>>();
   private vectorWork: Promise<void> = Promise.resolve();
 
   constructor(store: MemoryStore, indexes: { lexical: SearchIndex; vector?: SearchIndex }, options: RecallOptions = {}) {
@@ -68,7 +75,6 @@ export class RecallService {
     this.lexical = indexes.lexical;
     this.vector = indexes.vector;
     this.probe = options.probe;
-    this.now = options.now ?? Date.now;
     this.log = options.log ?? (() => {});
   }
 
@@ -152,7 +158,7 @@ export class RecallService {
     // 3. Resolve stale knowledge to what replaced it. The old item stays, demoted and labelled.
     for (const candidate of [...candidates.values()]) {
       const memory = candidate.memory;
-      if (memory.type !== "knowledge" || memory.status === "active") continue;
+      if (memory.status === "active") continue;
       const original = candidate.score;
       if (memory.status === "retracted") {
         candidate.score = original * RETRACTED_WEIGHT;
@@ -176,18 +182,9 @@ export class RecallService {
       }
     }
 
-    // 4. Rank: recent events and repeatedly confirmed knowledge get a small lift.
-    const now = this.now();
-    for (const candidate of candidates.values()) candidate.score *= this.freshness(candidate.memory, now);
+    // 4. Rank: knowledge confirmed again and again gets a small lift.
+    for (const candidate of candidates.values()) candidate.score *= 1 + 0.05 * Math.min(candidate.memory.seenCount - 1, 5);
     return [...candidates.values()].sort((a, b) => b.score - a.score || b.memory.id - a.memory.id).slice(0, limit);
-  }
-
-  private freshness(memory: Memory, now: number): number {
-    if (memory.type === "event") {
-      const ageDays = Math.max(0, (now - memory.createdAt) / DAY_MS);
-      return 0.7 + 0.3 * Math.exp(-ageDays / 90);
-    }
-    return 1 + 0.05 * Math.min(memory.seenCount - 1, 5);
   }
 
   /** Memories among these whose lines (written or quoted, see CodeAnchor) are no longer in the code under `root`, with the files concerned. */
@@ -207,24 +204,15 @@ export class RecallService {
    * `root` is the checkout the session works in: memories whose edits are not in it are listed apart.
    */
   sessionContext(project: string, where: { root?: string } = {}): string | null {
-    // Conventions apply to every task, so they are not allowed to scroll out behind newer facts.
+    // Conventions and how things are run apply to every task, so they are not allowed to scroll out behind newer facts.
     const active = this.store.activeKnowledge(project, SESSION_KNOWLEDGE_POOL);
     const conventions = active.filter((k) => k.kind === "convention").slice(0, SESSION_CONVENTIONS);
-    const others = active.filter((k) => k.kind !== "convention").slice(0, SESSION_KNOWLEDGE - conventions.length);
-    const knowledge: KnowledgeMemory[] = [...conventions, ...others];
-    const summaries = this.store.latestSummaries(project, 3);
-    const events = this.store.recentMemories(project, 30).filter((m) => m.type === "event").slice(0, 8);
+    const setup = active.filter((k) => k.kind === "environment" || k.kind === "procedure").slice(0, SESSION_SETUP);
+    const others = active.filter((k) => k.kind !== "convention" && k.kind !== "environment" && k.kind !== "procedure").slice(0, Math.max(0, SESSION_KNOWLEDGE - conventions.length - setup.length));
+    const knowledge: KnowledgeMemory[] = [...conventions, ...setup, ...others];
     const disputes = this.store.disputes(knowledge.map((k) => k.id));
-    const gone = this.gone([...knowledge, ...events], where.root);
-    // A session whose every memory that rests on an edit is gone left nothing of its edits in this checkout.
-    const goneSessions = new Set<string>();
-    if (this.probe && where.root) {
-      for (const summary of summaries) {
-        const anchored = this.store.sessionMemories(summary.sessionId).filter((m) => m.anchors?.some((anchor) => !anchor.read));
-        if (anchored.length > 0 && this.gone(anchored, where.root).size === anchored.length) goneSessions.add(summary.sessionId);
-      }
-    }
-    const text = formatSessionContext({ project, knowledge, summaries, events, disputes, gone, goneSessions, budget: SESSION_CONTEXT_BUDGET });
+    const gone = this.gone(knowledge, where.root);
+    const text = formatSessionContext({ project, knowledge, disputes, gone, budget: SESSION_CONTEXT_BUDGET });
     if (gone.size > 0) this.log("session context: lines not in the code", { project, ids: [...gone.keys()] });
     return text;
   }
@@ -242,17 +230,69 @@ export class RecallService {
   }
 
   /**
-   * The same, for the files a shell command names: agents often read and edit through
-   * the shell rather than the file tools.
+   * What applies to a shell command that is about to run: what is known about the command itself
+   * (a pitfall, the way it has to be run here), and the same as file context for the files it names,
+   * since agents often read and edit through the shell rather than the file tools.
    */
-  commandContext(sessionId: string, project: string, paths: string[], root?: string): string | null {
+  commandContext(sessionId: string, project: string, paths: string[], root?: string, command?: string): string | null {
     const blocks: string[] = [];
+    if (command) {
+      const shown = this.shownIn(this.injected, sessionId);
+      const items = this.store
+        .knowledgeForEntities(project, commandNames(command).map((name) => ({ kind: "command" as const, name })))
+        .filter((item) => !shown.has(item.knowledge.id))
+        .slice(0, COMMAND_CONTEXT_ITEMS);
+      if (items.length > 0) {
+        for (const item of items) shown.add(item.knowledge.id);
+        this.log("command context served", { session: sessionId, commands: [...new Set(items.map((i) => i.via))], ids: items.map((i) => i.knowledge.id) });
+        const knowledge = items.map((i) => i.knowledge);
+        blocks.push(formatCommandContext(items, this.store.disputes(knowledge.map((k) => k.id)), this.gone(knowledge, root)));
+      }
+    }
+    let files = 0;
     for (const path of paths) {
       const text = this.fileContext(sessionId, project, path, root);
-      if (text) blocks.push(text);
-      if (blocks.length >= COMMAND_CONTEXT_FILES) break;
+      if (text) {
+        blocks.push(text);
+        files += 1;
+      }
+      if (files >= COMMAND_CONTEXT_FILES) break;
     }
     return blocks.length > 0 ? blocks.join("\n\n") : null;
+  }
+
+  /**
+   * What is known about a failure that just happened: knowledge tied to an error whose recorded
+   * message occurs in this one, then what is known about the command that failed. Each item is
+   * given once per session in this way. Null when memory has nothing on it, which is the usual case.
+   */
+  failureContext(sessionId: string, project: string, failure: { error: string; command?: string }, root?: string): string | null {
+    const message = squashError(failure.error);
+    const errors = this.store
+      .entitiesOfKind(project, "error")
+      .filter((entity) => entity.name.trim().length >= MIN_ERROR_NAME_CHARS && message.includes(squashError(entity.name)));
+    const byError = this.store.knowledgeForEntities(project, errors.map((entity) => ({ kind: "error" as const, name: entity.name })));
+    const byCommand = failure.command ? this.store.knowledgeForEntities(project, commandNames(failure.command).map((name) => ({ kind: "command" as const, name }))) : [];
+    const shown = this.shownIn(this.injectedOnFailure, sessionId);
+    const seen = new Set<number>();
+    const items: ScopedKnowledge[] = [];
+    for (const item of [...byError, ...byCommand]) {
+      if (shown.has(item.knowledge.id) || seen.has(item.knowledge.id)) continue;
+      seen.add(item.knowledge.id);
+      items.push(item);
+      if (items.length >= FAILURE_CONTEXT_ITEMS) break;
+    }
+    if (items.length === 0) return null;
+    for (const item of items) shown.add(item.knowledge.id);
+    this.log("failure context served", { session: sessionId, ids: items.map((i) => i.knowledge.id), errors: errors.length });
+    const knowledge = items.map((i) => i.knowledge);
+    return formatFailureContext(items, this.store.disputes(knowledge.map((k) => k.id)), this.gone(knowledge, root));
+  }
+
+  private shownIn(sets: Map<string, Set<number>>, sessionId: string): Set<number> {
+    let shown = sets.get(sessionId);
+    if (!shown) sets.set(sessionId, (shown = new Set()));
+    return shown;
   }
 
   /** Knowledge for a file that this session has not yet been shown through file context. */
@@ -270,5 +310,6 @@ export class RecallService {
 
   forgetSession(sessionId: string): void {
     this.injected.delete(sessionId);
+    this.injectedOnFailure.delete(sessionId);
   }
 }

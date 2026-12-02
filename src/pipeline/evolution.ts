@@ -139,14 +139,7 @@ export class EvolutionService {
    * about those items. `by` says who settled it; the default is the user.
    */
   async place(input: NewMemory, options: { replaces?: number[]; by?: LinkMeta } = {}): Promise<Placement> {
-    const resolved = this.resolveEntities(input);
-    if (resolved.type === "event") return this.placeEvent(resolved);
-    return this.placeKnowledge(resolved, options.replaces ?? [], options.by ?? BY_USER);
-  }
-
-  private placeEvent(input: NewMemory): Placement {
-    const memory = this.store.addMemory(input);
-    return { memory, stored: true, actions: this.linkImplements(memory) };
+    return this.placeKnowledge(this.resolveEntities(input), options.replaces ?? [], options.by ?? BY_USER);
   }
 
   /**
@@ -178,7 +171,7 @@ export class EvolutionService {
     for (const [index, item] of items.entries()) {
       try {
         const input = this.resolveEntities(item.memory);
-        if (input.type === "knowledge") found.set(index, { input, ...(await this.candidates(input)) });
+        found.set(index, { input, ...(await this.candidates(input)) });
       } catch (error) {
         failed.set(index, error);
       }
@@ -218,18 +211,14 @@ export class EvolutionService {
     for (const [index, item] of items.entries()) {
       try {
         if (failed.has(index)) throw failed.get(index);
-        const before = prepared.get(index);
-        if (!before) {
-          out.push({ placement: this.placeEvent(this.resolveEntities(item.memory)) });
-          continue;
-        }
+        const before = prepared.get(index) as Prepared;
         const { prepared: now, relations } = settleStandIns(before, verdicts.get(index) ?? [], new Set([...standIn.values()].map((m) => m.id)), stored);
         this.report(now, relations, judgeFailed && now.candidates.length > 0, asked.length);
         // An existing item an earlier piece of this batch retired is no longer there to repeat, refine or dispute.
-        const active = new Set(this.store.getMemories(relations.map((r) => r.id)).filter((m) => m.type === "knowledge" && m.status === "active").map((m) => m.id));
+        const active = new Set(this.store.getMemories(relations.map((r) => r.id)).filter((m) => m.status === "active").map((m) => m.id));
         // A symbol an earlier item of the batch defined can be resolved now that it is stored.
         const placement = this.settle({ ...now, input: this.resolveEntities(now.input) }, relations.filter((r) => active.has(r.id)), BATCH_MIN_CONFIDENCE);
-        if (placement.stored && placement.memory.type === "knowledge") stored.set((standIn.get(index) as KnowledgeMemory).id, placement.memory);
+        if (placement.stored) stored.set((standIn.get(index) as KnowledgeMemory).id, placement.memory);
         out.push({ placement });
       } catch (error) {
         out.push({ error });
@@ -357,7 +346,7 @@ export class EvolutionService {
         this.log("link skipped", { from: memory.id, to: relation.id, relation: relation.relation, error: err.message });
       }
     }
-    actions.push(...this.linkSupport(memory as KnowledgeMemory));
+    actions.push(...this.linkSupport(memory));
     return { memory, stored: true, actions };
   }
 
@@ -370,7 +359,7 @@ export class EvolutionService {
       try {
         const results = await this.search.search(input.project, input.statement, { limit: SEARCH_CANDIDATES * 2 });
         for (const { memory } of results) {
-          if (memory.type !== "knowledge" || memory.status !== "active" || seen.has(memory.id)) continue;
+          if (memory.status !== "active" || seen.has(memory.id)) continue;
           seen.add(memory.id);
           alike.push(memory);
           if (alike.length >= SEARCH_CANDIDATES) break;
@@ -395,13 +384,13 @@ export class EvolutionService {
       });
     const entities = resolve(input.entities);
     const out = { ...input, ...(entities ? { entities } : {}) };
-    if (out.type === "knowledge" && out.appliesTo?.entities) {
+    if (out.appliesTo?.entities) {
       out.appliesTo = { ...out.appliesTo, entities: resolve(out.appliesTo.entities) as EntityRef[] };
     }
     return out;
   }
 
-  /** Files a memory is about: touched, plus its scope if it is knowledge. */
+  /** Files a memory is about: those it touched and those it governs. */
   private filesOf(id: number): Set<string> {
     const provenance = this.store.why(id);
     return new Set([...(provenance?.files.map((f) => f.path) ?? []), ...(provenance?.appliesTo ?? [])]);
@@ -414,27 +403,11 @@ export class EvolutionService {
     if (files.size === 0) return [];
     const actions: string[] = [];
     for (const earlier of this.store.sessionMemories(memory.sessionId)) {
-      if (earlier.id >= memory.id || earlier.type !== "knowledge" || earlier.status !== "active") continue;
+      if (earlier.id >= memory.id || earlier.status !== "active") continue;
       if (earlier.kind !== "fact" && earlier.kind !== "gotcha") continue;
       if (![...this.filesOf(earlier.id)].some((f) => files.has(f))) continue;
       this.store.linkEvidence(memory.id, "SUPPORTED_BY", earlier.id, { confidence: HEURISTIC_CONFIDENCE, source: "heuristic", reason: "same session, same files" });
       actions.push(`supported by #${earlier.id}`);
-    }
-    return actions;
-  }
-
-  /** Work that modifies a file right after a decision about it, in the same session, is taken to carry that decision out. */
-  private linkImplements(memory: Memory): string[] {
-    if (memory.type !== "event" || memory.sessionId === undefined) return [];
-    const modified = new Set((this.store.why(memory.id)?.files ?? []).filter((f) => f.mode === "modified").map((f) => f.path));
-    if (modified.size === 0) return [];
-    const actions: string[] = [];
-    for (const earlier of this.store.sessionMemories(memory.sessionId)) {
-      if (earlier.id >= memory.id || earlier.type !== "knowledge" || earlier.kind !== "decision" || earlier.status !== "active") continue;
-      const scope = this.store.why(earlier.id)?.appliesTo ?? [];
-      if (!scope.some((f) => modified.has(f))) continue;
-      this.store.linkEvidence(memory.id, "IMPLEMENTS", earlier.id, { confidence: HEURISTIC_CONFIDENCE, source: "heuristic", reason: "same session, modified a file the decision applies to" });
-      actions.push(`implements #${earlier.id}`);
     }
     return actions;
   }

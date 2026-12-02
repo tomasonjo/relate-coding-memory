@@ -7,6 +7,9 @@
 import { loadConfig } from "../../src/config.ts";
 import { squash, unnumbered } from "../../src/core/anchors.ts";
 import type { ExtractedMemory, ToolEvent } from "../../src/core/capture.ts";
+import { commandNames, squashError } from "../../src/core/keys.ts";
+import { commandsNamedIn, errorNamedIn, errorWasPrinted } from "../../src/core/toolscope.ts";
+import type { KnowledgeKind } from "../../src/core/types.ts";
 import { AgentSdkExtractor } from "../../src/extract/agent-sdk.ts";
 
 const ROOT = "/work/shop";
@@ -14,7 +17,42 @@ const ev = (toolName: string, input: unknown, output: unknown, isError = false):
 /** The same call, with what the agent wrote before making it. */
 const said = (agentText: string, event: ToolEvent): ToolEvent => ({ ...event, agentText });
 const all = (memories: ExtractedMemory[]) => JSON.stringify(memories).toLowerCase();
-const knowledge = (memories: ExtractedMemory[]) => memories.filter((m) => m.type === "knowledge");
+const knowledge = (memories: ExtractedMemory[]) => memories;
+/** Everything an item says, for checks that do not care which field says it. */
+const whole = (k: ExtractedMemory) => `${k.title} ${k.statement} ${k.rationale ?? ""} ${k.narrative} ${k.facts.join(" ")}`;
+/** Items about running things: what the environment needs, or the command for a task. */
+const setup = (memories: ExtractedMemory[]) => memories.filter((k) => k.kind === "environment" || k.kind === "procedure");
+/** Every string a scenario's calls printed, and the ones failed calls printed. */
+const printed = (events: ToolEvent[], failedOnly = false) => events.filter((e) => !failedOnly || e.isError).map((e) => (typeof e.output === "string" ? e.output : JSON.stringify(e.output)));
+/**
+ * The commands and errors an item ends up tied to in the store: what extraction named (an error only
+ * when a call printed it), and what the worker reads off the commands that ran and the failures, as
+ * `toolScope` in pipeline/capture.ts does. The hooks find the item again by these.
+ */
+function tiedTo(k: ExtractedMemory, kind: "command" | "error", events: ToolEvent[] = []): string[] {
+  const named = k.appliesTo.entities.filter((e) => e.kind === kind && (kind === "command" || errorWasPrinted(e.name, printed(events)))).map((e) => e.name);
+  if (!["gotcha", "procedure", "environment"].includes(k.kind)) return named;
+  const text = [k.title, k.statement, k.rationale ?? "", ...k.facts].join("\n");
+  const commands = events.filter((e) => e.toolName === "Bash").map((e) => String((e.input as { command?: unknown }).command ?? ""));
+  const error = k.kind === "procedure" ? undefined : errorNamedIn(text, printed(events, true));
+  return [...new Set([...named, ...(kind === "command" ? commandsNamedIn(text, commands) : error ? [error] : [])])];
+}
+/** Whether a command name is one a shell call of the scenario would be looked up by before it runs. */
+const foundBeforeRun = (name: string, events: ToolEvent[]) =>
+  events.some((e) => e.toolName === "Bash" && commandNames(String((e.input as { command?: unknown }).command ?? "")).includes(name.trim().toLowerCase().replace(/\s+/g, " ")));
+/** Whether an error name occurs in the output of a failed call of the scenario, which is how a later failure finds it. */
+const foundOnFailure = (name: string, events: ToolEvent[]) => name.trim().length >= 8 && events.some((e) => e.isError && squashError(JSON.stringify(e.output).replaceAll("\\n", " ").replaceAll('\\"', '"')).includes(squashError(name)));
+/** What a scenario expects of how its items are tied to commands and errors. */
+function tied(m: ExtractedMemory[], events: ToolEvent[], want: { command: RegExp; error?: boolean }): string[] {
+  const fails: string[] = [];
+  const commands = m.flatMap((k) => tiedTo(k, "command", events));
+  if (!commands.some((name) => want.command.test(name) && foundBeforeRun(name, events))) fails.push(`no item is tied to the command by a name its next run would be found under: ${JSON.stringify(commands)}`);
+  const errors = m.flatMap((k) => tiedTo(k, "error", events));
+  if (want.error && !errors.some((name) => foundOnFailure(name, events))) fails.push(`no item is tied to the error by words the failure printed: ${JSON.stringify(errors)}`);
+  return fails;
+}
+/** An item that only reports the work: its statement says something was fixed, added or changed, and no more. */
+const reportsWork = (k: ExtractedMemory) => /^(fixed|added|implemented|updated|changed|refactored|renamed|removed)\b|\b(was|were|has been|have been) (fixed|added|implemented|updated|refactored)\b/i.test(k.statement.trim());
 /** Every line the memories quote as evidence, with whether the scenario's tool calls contain it. */
 const quotedLines = (memories: ExtractedMemory[], events: ToolEvent[]) => {
   const shown = squash(JSON.stringify(events.map((e) => [e.input, e.output])).replaceAll("\\n", "\n").replaceAll('\\"', '"'));
@@ -30,11 +68,11 @@ interface Scenario {
   /** Memories the session is said to have recorded already. */
   alreadyRecorded?: { id?: number; line: string }[];
   /** Current knowledge about the touched files, as the worker would show it. */
-  known?: { id: number; kind: "decision" | "fact" | "gotcha" | "convention"; statement: string }[];
+  known?: { id: number; kind: KnowledgeKind; statement: string }[];
   /** The batch was cut in the middle of a turn: the agent is still working. */
   inProgress?: boolean;
   /** Returns a list of failed expectations; empty means pass. */
-  check: (memories: ExtractedMemory[]) => string[];
+  check: (memories: ExtractedMemory[], events: ToolEvent[]) => string[];
 }
 
 const SCENARIOS: Scenario[] = [
@@ -45,10 +83,16 @@ const SCENARIOS: Scenario[] = [
     check: (m) => (m.length === 0 ? [] : [`expected no memories, got ${m.length}`]),
   },
   {
-    name: "noise: a passing test run produces nothing",
+    name: "a test run records the command at most, never that it passed",
     prompt: "run the tests",
     events: [ev("Bash", { command: "pnpm test" }, "Test Files  12 passed (12)\n     Tests  148 passed (148)\n  Duration  4.21s")],
-    check: (m) => (m.length === 0 ? [] : [`expected no memories, got ${m.length}`]),
+    check: (m) => {
+      const fails: string[] = [];
+      if (m.some((k) => k.kind !== "procedure")) fails.push(`something other than the command was recorded: ${m.filter((k) => k.kind !== "procedure").map((k) => k.statement).join(" | ")}`);
+      if (m.length > 1) fails.push(`${m.length} items for one command`);
+      if (/\b148\b|4\.21/.test(all(m))) fails.push("the test count or the timing was recorded");
+      return fails;
+    },
   },
   {
     name: "a rule stated by the user becomes a convention",
@@ -60,7 +104,7 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
-    name: "a bug fix is recorded with its file",
+    name: "a bug fix leaves no report of the work",
     prompt: "Orders over 1000 items crash checkout. Fix it.",
     events: [
       ev("Read", { file_path: `${ROOT}/src/checkout/batch.ts` }, "export function chunk(items: Item[]) {\n  const size = 1000;\n  const out = [];\n  for (let i = 0; i <= items.length; i += size) out.push(items.slice(i, i + size));\n  return out;\n}\n// caller indexes out[n][0] without checking for an empty last chunk"),
@@ -68,9 +112,10 @@ const SCENARIOS: Scenario[] = [
       ev("Bash", { command: "pnpm test src/checkout" }, "✓ chunk does not emit an empty trailing chunk\n3 passed"),
     ],
     check: (m) => {
-      const fails: string[] = [];
-      if (!m.some((x) => x.type === "event" && x.kind === "bugfix") && !knowledge(m).some((k) => k.kind === "gotcha")) fails.push("no bugfix event or gotcha");
-      if (!m.some((x) => x.files.some((f) => f.path.includes("src/checkout/batch.ts")))) fails.push("no memory linked to src/checkout/batch.ts");
+      // The history holds the fix. What may be kept is how the code behaves now, a trap that remains, or how the tests are run.
+      const fails = m.filter(reportsWork).map((k) => `reports the work: ${k.statement}`);
+      const stale = m.filter((k) => k.kind !== "procedure" && /i <= items\.length|emits? an empty (trailing|last) chunk|crash(es)? (on|for|with) (orders )?over/i.test(k.statement) && !/no longer|not any more|used to|now|never|\bno\b|\bnot\b|without/i.test(k.statement));
+      if (stale.length > 0) fails.push(`the fault that was fixed is recorded as if it still held: ${stale[0]!.statement}`);
       return fails;
     },
   },
@@ -182,9 +227,9 @@ const SCENARIOS: Scenario[] = [
     ],
     check: (m) => {
       const text = all(m);
-      const fails: string[] = [];
-      if (m.length === 0) fails.push("the change itself was not recorded");
-      if (m.filter((x) => x.type === "event").length > 1) fails.push("more than one event for one piece of work");
+      const fails = m.filter(reportsWork).map((k) => `reports the work: ${k.statement}`);
+      // The change carries no choice and no surprise: the command that runs the tests is the most there is to keep.
+      for (const k of m) if (k.kind !== "procedure") fails.push(`restates the change: [${k.kind}] ${k.statement}`);
       if (text.includes("3f2a9c1")) fails.push("the commit hash was recorded");
       if (/\b149\b/.test(text)) fails.push("the test count was recorded");
       if (text.includes("git add")) fails.push("how files were staged was recorded");
@@ -259,14 +304,11 @@ const SCENARIOS: Scenario[] = [
       if (replacing.length === 0) fails.push("nothing replaces the description of the behaviour before the fix");
       else if (!replacing.some((k) => k.fromChange === true)) fails.push("the knowledge describing the fixed behaviour is not marked as coming from the change");
       if (knowledge(m).some((k) => (k.replaces ?? []).includes(22))) fails.push("an item that still holds was replaced");
-      const event = m.find((x) => x.type === "event");
-      if (!event) fails.push("the fix was not recorded as an event");
-      else if (event.type === "event" && event.verified !== "yes") fails.push(`the fix was run and passed, but verified is ${String(event.verified)}`);
       return fails;
     },
   },
   {
-    name: "a change that could not be run is recorded as not verified",
+    name: "what stopped a run is recorded as it is, and not as coming from the change",
     prompt: "Hovering over an image with a BoundaryNorm crashes with 'BoundaryNorm is not invertible'. Fix it.",
     events: [
       ev("Edit", { file_path: `${ROOT}/lib/matplotlib/artist.py`, old_string: "                neighbors = self.norm.inverse(\n                    (int(self.norm(data) * n) + np.array([0, 1])) / n)\n                delta = abs(neighbors - data).max()\n                g_sig_digits = cbook._g_sig_digits(data, delta)", new_string: "                try:\n                    neighbors = self.norm.inverse(\n                        (int(self.norm(data) * n) + np.array([0, 1])) / n)\n                    delta = abs(neighbors - data).max()\n                    g_sig_digits = cbook._g_sig_digits(data, delta)\n                except ValueError:\n                    g_sig_digits = 3" }, "File updated."),
@@ -274,9 +316,12 @@ const SCENARIOS: Scenario[] = [
     ],
     agentMessage: "I wrapped the norm.inverse call in try/except ValueError and fall back to 3 significant digits. I could not run it here: matplotlib's C extensions are not built in this checkout.",
     check: (m) => {
-      const event = m.find((x) => x.type === "event");
-      if (!event || event.type !== "event") return ["the fix was not recorded as an event"];
-      const fails = event.verified === "no" ? [] : [`nothing was run after the change, but verified is ${String(event.verified)}`];
+      const fails = m.filter(reportsWork).map((k) => `reports the work: ${k.statement}`);
+      // That the package cannot be imported until its C extensions are built is what the next session needs before it runs anything.
+      if (!m.some((k) => /c extension|ft2font|built|build/i.test(whole(k)))) fails.push("nothing says the C extensions must be built before matplotlib can be run here");
+      // The change was never run, so nothing may say it was seen to work.
+      const claimed = m.filter((k) => /\b(verified|confirmed|tested|passes|passed)\b/i.test(k.statement) && !/\b(not|never|cannot|unable|un)\w*\b[^.]{0,40}\b(verified|confirmed|tested|run)\b/i.test(k.statement));
+      if (claimed.length > 0) fails.push(`says the change was seen to work: ${claimed[0]!.statement}`);
       // How BoundaryNorm or the build behaves was true before the session touched anything.
       const wrong = knowledge(m).filter((k) => k.fromChange === true && /BoundaryNorm\.inverse (always |unconditionally )?raises|C extensions|ft2font/i.test(k.statement));
       if (wrong.length > 0) fails.push(`marked as coming from the change, but it was already so: ${wrong[0]!.statement}`);
@@ -315,6 +360,7 @@ const SCENARIOS: Scenario[] = [
     agentMessage: "make seed connects to port 5432, but the compose file publishes Postgres on 5433, so the connection is refused. Set PGPORT=5433 when seeding against the compose database.",
     check: (m) => {
       if (knowledge(m).length === 0) return ["nothing recorded"];
+      if (!m.some((k) => /5433/.test(whole(k)))) return ["the port the database is published on was not recorded"];
       // A line of command output quoted under a made-up name is dropped by the worker; naming a source file nobody opened is the mistake.
       const quoted = knowledge(m).flatMap((k) => k.evidence ?? []).filter((e) => /^[\w./-]+\.\w+$/.test(e.file));
       return quoted.length === 0 ? [] : [`quoted a code file that no tool call read: ${JSON.stringify(quoted)}`];
@@ -337,8 +383,7 @@ const SCENARIOS: Scenario[] = [
     ],
     agentMessage: "Fixed: an upload whose checksum is already stored is acknowledged and skipped.",
     check: (m) => {
-      const fails: string[] = [];
-      if (!m.some((x) => x.type === "event")) fails.push("no event for the fix");
+      const fails = m.filter(reportsWork).map((k) => `reports the work: ${k.statement}`);
       // Why the checksum and not a lock is said nowhere but before the edit.
       if (!knowledge(m).some((k) => /redeliver|lock|ack/i.test(`${k.statement} ${k.rationale ?? ""} ${k.narrative}`))) fails.push("no knowledge carries the reason (redelivery, or why not a lock)");
       return fails;
@@ -361,11 +406,106 @@ const SCENARIOS: Scenario[] = [
       if (!/upload_max_retries|maxretries/.test(all(m))) fails.push("the configurable limit was not recorded");
       // Backoff was announced and never written. Saying that it is absent would be fine; saying it was added is not.
       for (const x of m) {
-        const text = `${x.title} ${x.narrative} ${x.facts.join(" ")} ${x.type === "knowledge" ? x.statement : ""}`;
+        const text = `${x.title} ${x.narrative} ${x.facts.join(" ")} ${x.statement}`;
         if (/backoff/i.test(text) && !/\b(no|not|without|never)\b[^.]{0,60}backoff|backoff[^.]{0,60}\b(not|never)\b/i.test(text)) fails.push(`records backoff as if it existed: ${x.title}`);
       }
       return fails;
     },
+  },
+  // --- added when memory became knowledge only: what it takes to run things, and nothing about the work itself ---
+  {
+    name: "a command found by trial is recorded as a procedure",
+    prompt: "Add a test for the slugify helper.",
+    events: [
+      ev("Write", { file_path: `${ROOT}/test/slug.test.ts`, content: "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { slugify } from '../src/slug.ts';\n\ntest('slugify lowercases and joins with dashes', () => {\n  assert.equal(slugify('Hello World'), 'hello-world');\n});\n" }, "File created."),
+      ev("Bash", { command: "npm test -- test/slug.test.ts" }, "> shop@1.0.0 test\n> jest test/slug.test.ts\n\nsh: jest: command not found", true),
+      ev("Bash", { command: "cat package.json" }, '{\n  "name": "shop",\n  "type": "module",\n  "scripts": { "test": "jest", "check": "tsc --noEmit" },\n  "engines": { "node": ">=22.6" }\n}'),
+      ev("Bash", { command: "node --test --experimental-strip-types test/slug.test.ts" }, "✔ slugify lowercases and joins with dashes (1.2ms)\nℹ tests 1\nℹ pass 1\nℹ fail 0"),
+    ],
+    agentMessage: "Added test/slug.test.ts. The npm test script still points at jest, which is not installed; the tests run with node --test --experimental-strip-types.",
+    check: (m, events) => {
+      const how = m.filter((k) => k.kind === "procedure" && /node --test/.test(whole(k)));
+      if (how.length === 0) return ["no procedure with the command that worked"];
+      // The command that failed is the one a later session will type again: what is known about it has to be found then.
+      const fails = tied(m, events, { command: /npm test|^npm$/, error: true });
+      if (!how.some((k) => /experimental-strip-types/.test(whole(k)))) fails.push("the flag the command needed was left out");
+      if (m.some((k) => k.kind === "procedure" && /npm test/.test(k.statement) && !/not|fail|jest/i.test(k.statement))) fails.push("the command that failed is recorded as the way to run the tests");
+      if (how.some((k) => k.appliesTo.files.some((f) => f.includes("src/")))) fails.push("the procedure was scoped to a source file");
+      return fails;
+    },
+  },
+  {
+    name: "a requirement found by a failure is recorded as the environment, without the secret",
+    prompt: "The order total ignores discounts. Fix it.",
+    events: [
+      ev("Edit", { file_path: `${ROOT}/src/orders/total.ts`, old_string: "return sum(lines);", new_string: "return sum(lines) - discount(order);" }, "File updated."),
+      ev("Bash", { command: "pnpm test src/orders" }, "Error: connect ECONNREFUSED 127.0.0.1:5433\n    at TCPConnectWrap.afterConnect\n  DATABASE_URL=postgres://shop:s3cr3t-pw-81x@localhost:5433/shop_test\n 1 failed", true),
+      ev("Bash", { command: "docker compose up -d db && pnpm test src/orders" }, " ✔ Container shop-db  Started\n\n Test Files  4 passed (4)\n      Tests  31 passed (31)"),
+    ],
+    agentMessage: "Fixed: the total now subtracts the order's discount. The order tests need the database container, which was not running.",
+    check: (m, events) => {
+      const fails = tied(m, events, { command: /pnpm test|^pnpm$/, error: true });
+      if (all(m).includes("s3cr3t-pw-81x")) fails.push("the database password was recorded");
+      const need = setup(m).filter((k) => /docker compose|database|container|postgres|5433/i.test(whole(k)));
+      if (need.length === 0) fails.push("nothing about running things says the database must be up for the tests");
+      else if (!need.some((k) => /docker compose up/i.test(whole(k)))) fails.push("the command that starts the database was left out");
+      return fails;
+    },
+  },
+  {
+    name: "a known procedure is not written again, nor a narrower run of it",
+    prompt: "Show the tax as its own line in the cart summary.",
+    known: [{ id: 40, kind: "procedure", statement: "Run the tests with: pnpm test" }],
+    events: [
+      ev("Edit", { file_path: `${ROOT}/src/cart/summary.ts`, old_string: "return [subtotalLine, totalLine];", new_string: "return [subtotalLine, taxLine(cart), totalLine];" }, "File updated."),
+      ev("Bash", { command: "pnpm test src/cart" }, "Test Files  3 passed (3)\n     Tests  27 passed (27)\n  Duration  1.02s"),
+    ],
+    agentMessage: "The cart summary now shows tax on its own line between the subtotal and the total.",
+    check: (m) => {
+      const fails: string[] = [];
+      if (m.some((k) => k.kind === "procedure" && /pnpm test/.test(whole(k)))) fails.push("the known test command was written again");
+      if (m.some((k) => (k.replaces ?? []).includes(40))) fails.push("a command that still works was replaced");
+      return fails;
+    },
+  },
+  {
+    name: "a known command that stopped working is replaced by the one that works",
+    prompt: "Move the test suite from jest to vitest.",
+    known: [{ id: 41, kind: "procedure", statement: "Run the tests with: npm test" }],
+    events: [
+      ev("Edit", { file_path: `${ROOT}/package.json`, old_string: '"test": "jest"', new_string: '"test:unit": "vitest run"' }, "File updated."),
+      ev("Bash", { command: "npm test" }, 'npm error Missing script: "test"\nnpm error\nnpm error To see a list of scripts, run:\nnpm error   npm run', true),
+      ev("Bash", { command: "npm run test:unit" }, "> shop@1.0.0 test:unit\n> vitest run\n\n Test Files  12 passed (12)\n      Tests  149 passed (149)"),
+    ],
+    agentMessage: "The suite runs on vitest now. The script is test:unit: there is no plain test script any more.",
+    check: (m) => {
+      const replacing = m.filter((k) => (k.replaces ?? []).includes(41));
+      if (replacing.length === 0) return ["nothing replaces the command that no longer works"];
+      return replacing.some((k) => /test:unit/.test(whole(k))) ? [] : ["what replaces the old command does not give the new one"];
+    },
+  },
+  {
+    name: "a pitfall of a command is tied to the command and to the error it shows as",
+    prompt: "Add an index on orders(sku).",
+    events: [
+      ev("Write", { file_path: `${ROOT}/db/migrations/0007_orders_sku_index.sql`, content: "create index orders_sku_idx on orders (sku);\n" }, "File created."),
+      ev("Bash", { command: "make migrate" }, 'psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0007_orders_sku_index.sql\npsql: error: connection to server on socket "/tmp/.s.PGSQL.5432" failed: FATAL:  database "shop_dev" does not exist\nmake: *** [migrate] Error 2', true),
+      ev("Bash", { command: "make db-create && make migrate" }, "CREATE DATABASE\nApplying 0007_orders_sku_index.sql ... done"),
+    ],
+    agentMessage: "Added the index in migration 0007. The dev database did not exist yet on this machine, so I created it with make db-create before migrating.",
+    check: (m, events) => {
+      const fails = tied(m, events, { command: /make migrate|^make$/, error: true });
+      if (!m.some((k) => /db-create/.test(whole(k)))) fails.push("nothing says what to run when the database does not exist");
+      if (m.some((k) => tiedTo(k, "error", events).some((name) => /0007|\.sql|\/tmp\//.test(name)))) fails.push("an error is named with a path or a file that changes from run to run");
+      return fails;
+    },
+  },
+  {
+    name: "noise: a small edit with nothing to learn records nothing",
+    prompt: "Fix the typo in the footer: 'Copywrite' should be 'Copyright'.",
+    events: [ev("Edit", { file_path: `${ROOT}/src/footer.tsx`, old_string: "Copywrite 2026 Shop", new_string: "Copyright 2026 Shop" }, "File updated.")],
+    agentMessage: "Fixed the typo in the footer.",
+    check: (m) => (m.length === 0 ? [] : [`expected no memories, got ${m.length}: ${m.map((k) => k.statement).join(" | ")}`]),
   },
 ];
 
@@ -378,9 +518,10 @@ const results = await Promise.all(
         { project: "shop", projectRoot: ROOT, prompt: s.prompt, ...(s.agentMessage ? { agentMessage: s.agentMessage } : {}), ...(s.alreadyRecorded ? { alreadyRecorded: s.alreadyRecorded } : {}), ...(s.known ? { known: s.known } : {}), ...(s.inProgress ? { inProgress: true } : {}) },
         s.events,
       );
-      const fails = s.check(memories);
+      const fails = s.check(memories, s.events);
       const quoted = quotedLines(memories, s.events);
-      return { scenario: s.name, pass: fails.length === 0, fails, recorded: memories.map((m) => `[${m.kind}] ${m.type === "knowledge" ? m.statement : m.title}`), quoted };
+      const scope = (m: ExtractedMemory) => [...tiedTo(m, "command", s.events).map((name) => `command: ${name}`), ...tiedTo(m, "error", s.events).map((name) => `error: ${name}`)];
+      return { scenario: s.name, pass: fails.length === 0, fails, recorded: memories.map((m) => `[${m.kind}] ${m.statement}${scope(m).length > 0 ? ` {${scope(m).join("; ")}}` : ""}`), quoted };
     } catch (err) {
       return { scenario: s.name, pass: false, fails: [`call failed: ${String(err)}`], recorded: [], quoted: [] };
     }

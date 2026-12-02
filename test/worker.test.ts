@@ -18,13 +18,11 @@ const TOKEN = "test-token";
 
 const extractor: Extractor = {
   async extractMemories(_context, events) {
-    return [{ type: "event", kind: "change", title: `saw ${events.map((e) => e.toolName).join(",")}`, narrative: "", facts: [], files: [], entities: [] }];
+    const seen = events.map((e) => e.toolName).join(",");
+    return [{ type: "knowledge", kind: "fact", title: `saw ${seen}`, statement: `The turn called ${seen}.`, narrative: "", facts: [], files: [], entities: [], appliesTo: { files: [], entities: [] } }];
   },
   async relateKnowledge() {
     return [];
-  },
-  async summarize(input) {
-    return { request: input.prompts[0] ?? "", learned: "", completed: "done", nextSteps: "" };
   },
 };
 
@@ -74,7 +72,8 @@ test("hook payloads flow through the adapter and worker into stored memories", a
 
     const recent = await call("GET", "/v1/memories/recent?project=shop");
     assert.deepEqual(recent.json.memories.map((m: any) => [m.title, m.promptNumber]), [["saw Read,Bash", 1]]);
-    assert.deepEqual(recent.json.summaries.map((s: any) => [s.request, s.completed]), [["tidy the cart module", "done"]]);
+    // Memories are all there is to list: no session note is written.
+    assert.deepEqual(Object.keys(recent.json), ["memories"]);
   } finally {
     close();
   }
@@ -91,8 +90,10 @@ test("the worker rejects requests without the token, bad bodies and unknown rout
     assert.equal((await call("POST", "/v1/prompt", "[1]")).status, 400);
     assert.equal((await call("GET", "/v1/memories/recent")).status, 400);
     assert.equal((await call("POST", "/v1/nope", {})).status, 404);
+    // There is no timeline of work any more: its route went with the tool.
+    assert.equal((await call("POST", "/v1/timeline", { id: 1 })).status, 404);
     // Nothing above created anything.
-    assert.deepEqual((await call("GET", "/v1/memories/recent?project=x")).json, { memories: [], summaries: [] });
+    assert.deepEqual((await call("GET", "/v1/memories/recent?project=x")).json, { memories: [] });
   } finally {
     close();
   }
@@ -157,16 +158,15 @@ test("memory tools work end to end against the worker", async () => {
     assert.equal((await tool("search", { query: "kubernetes" })).text, 'No memories found for "kubernetes".');
 
     assert.match((await tool("get", { ids: [1] })).text, /Rationale: Prices change\./);
-    // get names the files a memory touched, so past work says where it happened.
-    const fix = store.addMemory({ type: "event", kind: "bugfix", project: "shop", title: "Retries no longer resend email", narrative: "Skip handled ids.", files: [{ path: "src/webhooks/retry.ts", mode: "modified" }, { path: "src/webhooks/log.ts", mode: "read" }] });
-    assert.match((await tool("get", { ids: [fix.id] })).text, /\nFiles: src\/webhooks\/log\.ts \(read\), src\/webhooks\/retry\.ts \(modified\)\n/);
+    // get names the files a memory touched, so it says where it was learned.
+    const retries = store.addMemory({ type: "knowledge", kind: "fact", project: "shop", title: "Webhook retries", statement: "A webhook retry skips ids that were already handled.", narrative: "Otherwise the email is sent again.", files: [{ path: "src/webhooks/retry.ts", mode: "modified" }, { path: "src/webhooks/log.ts", mode: "read" }] });
+    assert.match((await tool("get", { ids: [retries.id] })).text, /\nFiles: src\/webhooks\/log\.ts \(read\), src\/webhooks\/retry\.ts \(modified\)\n/);
     assert.doesNotMatch((await tool("get", { ids: [1] })).text, /Files:/);
     assert.match((await tool("decisions", { file: "src/cart/total.ts" })).text, /^Memory about src\/cart\/total\.ts .*\n- \[gotcha #1\]/);
     assert.equal((await tool("decisions", { file: "src/other.ts" })).text, "No current knowledge is recorded for src/other.ts.");
     assert.match((await tool("decisions", {})).text, /\[gotcha #1\][\s\S]*\[convention #2\]|\[convention #2\][\s\S]*\[gotcha #1\]/);
     assert.match((await tool("why", { id: 1 })).text, /Applies to: src\/cart\/total\.ts[\s\S]*No linked evidence recorded\./);
     assert.match((await tool("history", { id: 1 })).text, /No earlier or later versions recorded\./);
-    assert.match((await tool("timeline", { id: 1, before: 2, after: 2 })).text, /^> \d{4}-\d\d-\d\d \[gotcha #1\].*\n- \d{4}-\d\d-\d\d \[convention #2\]/);
 
     assert.match((await tool("retract", { id: 1, reason: "caching was removed" })).text, /#1 is now marked retracted/);
     assert.equal((await tool("decisions", { file: "src/cart/total.ts" })).text, "No current knowledge is recorded for src/cart/total.ts.");
@@ -211,8 +211,12 @@ test("hooks get session context and one-time file context from the worker", asyn
     assert.doesNotMatch(text, /Memory about src\/cart\/tax\.ts/, "nothing new to say about the second file");
     assert.deepEqual((await call("POST", cat!.path, cat!.body)).json, { text: null });
 
-    // Tools without a file path, commands that name no file, and events that carry no context, ask for nothing.
-    assert.equal(shell("ls -la && git status"), null);
+    // A command that names no file is looked up for what is known about the command itself, and usually gets nothing.
+    const status = shell("ls -la && git status");
+    assert.equal(status?.path, "/v1/context/command");
+    assert.deepEqual((await call("POST", status!.path, status!.body)).json, { text: null });
+    // Tools without a file path and events that carry no context ask for nothing.
+    assert.equal(shell("   "), null);
     assert.equal(toContextRequest("PreToolUse", { session_id: "s9", cwd: "/w", tool_name: "Grep", tool_input: { pattern: "x" } }), null);
     assert.equal(toContextRequest("Stop", { session_id: "s9", cwd: "/w" }), null);
     assert.equal(toContextRequest("SessionStart", { cwd: "/w" }), null);
@@ -221,7 +225,7 @@ test("hooks get session context and one-time file context from the worker", asyn
   }
 });
 
-const SAY_WHY = "For relate-memory: when you choose between approaches or find something surprising, say why in one short line before acting.";
+const SAY_WHY = "For relate-memory: when you choose between approaches, run into a trap or a surprise, or get a failing command to work, say why or what fixed it in one short line before moving on.";
 
 test("a session is asked to say why only where what the agent writes between tool calls is read", async () => {
   const { tool, call, close } = await start({ readsAgentText: (host) => host === "claude-code" });
@@ -296,10 +300,33 @@ test("a recall-only worker serves memory but records nothing", async () => {
 test("every tool has a route the worker serves", async () => {
   const { call, close } = await start();
   try {
+    assert.deepEqual(TOOLS.map((t) => t.name), ["search", "get", "decisions", "why", "history", "remember", "retract"]);
     for (const t of TOOLS) {
       const res = await call("POST", t.route, {});
       assert.notEqual(res.status, 404, `${t.name} -> ${t.route}`);
     }
+  } finally {
+    close();
+  }
+});
+
+test("remember takes how things are run here, and the next session is given it under its own heading", async () => {
+  const { tool, call, close } = await start();
+  try {
+    const command = await tool("remember", { statement: "Run the tests with: pnpm test", kind: "procedure", rationale: "npm test does not see the workspace." });
+    assert.deepEqual(command, { text: "Saved as [procedure #1] Run the tests with: pnpm test", isError: false });
+    assert.equal((await tool("remember", { statement: "The tests need Node 22 or later", kind: "environment" })).text, "Saved as [environment #2] The tests need Node 22 or later");
+    await tool("remember", { statement: "Always use pnpm", kind: "convention" });
+
+    assert.match((await tool("decisions", {})).text, /\[procedure #1\] Run the tests with: pnpm test/);
+    assert.match((await tool("search", { query: "run the tests" })).text, /\[procedure #1\] Run the tests with: pnpm test/);
+    const context = (await call("POST", "/v1/context/session", { cwd: "/work/shop", host: "codex" })).json.text as string;
+    assert.match(context, /## What currently holds\n- \[convention #3\] Always use pnpm\n\n## Running things here\n- \[environment #2\] The tests need Node 22 or later\n- \[procedure #1\] Run the tests with: pnpm test$/);
+
+    // It is replaced like any other knowledge.
+    const replaced = await tool("remember", { statement: "Run the tests with: pnpm vitest run", kind: "procedure", supersedes: 1 });
+    assert.equal(replaced.text, "Saved as [procedure #4] Run the tests with: pnpm vitest run (superseded #1)");
+    assert.doesNotMatch((await call("POST", "/v1/context/session", { cwd: "/work/shop", host: "codex" })).json.text, /pnpm test/);
   } finally {
     close();
   }
@@ -356,5 +383,60 @@ test("the worker exports to a file and a fresh worker imports it", async () => {
     first.close();
     second.close();
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("what is known about a command is shown before it runs, and what is known about an error after a call fails with it", async () => {
+  const { tool, call, store, close } = await start();
+  try {
+    // A pitfall the user states, tied to the command.
+    await tool("remember", { statement: "npm test must be run with --runInBand: parallel runs share one Redis and fail at random.", kind: "gotcha", commands: ["npm test"] });
+    // One a session found, tied to the command and to the error it shows as.
+    store.addMemory({
+      type: "knowledge", kind: "environment", project: "shop", title: "The order tests need the database", narrative: "",
+      statement: "The order tests need the Postgres container: start it with docker compose up -d db.",
+      rationale: "DATABASE_URL points at localhost:5433.",
+      appliesTo: { entities: [{ kind: "command", name: "pnpm test" }, { kind: "error", name: "ECONNREFUSED 127.0.0.1:5433" }] },
+    });
+
+    const before = (session: string, command: string) => toContextRequest("PreToolUse", { session_id: session, cwd: "/work/shop", tool_name: "Bash", tool_input: { command } });
+    const run = before("t1", "cd /work/shop && CI=1 npm test -- test/cart.test.js 2>&1 | tail -20");
+    const text = (await call("POST", run!.path, run!.body)).json.text as string;
+    assert.match(text, /^Memory about running `npm test` \(recorded in earlier sessions; verify before relying on it\):\n- \[gotcha #1\] npm test must be run with --runInBand/);
+    assert.doesNotMatch(text, /Postgres/, "what is known about another command is not shown");
+    assert.deepEqual((await call("POST", run!.path, run!.body)).json, { text: null }, "once per session");
+    assert.match((await call("POST", before("t2", "npm test")!.path, before("t2", "npm test")!.body)).json.text, /runInBand/, "and again in the next session");
+    assert.deepEqual((await call("POST", before("t1", "npm run build")!.path, before("t1", "npm run build")!.body)).json, { text: null });
+
+    // A failure whose message holds the recorded error brings the fix, whatever tool failed.
+    const failed = (session: string, payload: Record<string, unknown>) => toContextRequest("PostToolUseFailure", { session_id: session, cwd: "/work/shop", ...payload });
+    const refused = failed("t1", { tool_name: "Bash", tool_input: { command: "node scripts/seed.js" }, error: "Exit code 1\nError: connect   ECONNREFUSED 127.0.0.1:5433\n    at TCPConnectWrap.afterConnect" });
+    assert.equal(refused?.hookEventName, "PostToolUseFailure");
+    assert.equal(refused?.path, "/v1/context/failure");
+    const fix = (await call("POST", refused!.path, refused!.body)).json.text as string;
+    assert.match(fix, /^Memory about this failure \(recorded in earlier sessions; it may be a different cause, so check\):\n- \[environment #2\] The order tests need the Postgres container/);
+    assert.match(fix, /seen with: ECONNREFUSED 127\.0\.0\.1:5433\) Why: DATABASE_URL points at localhost:5433\./);
+    assert.deepEqual((await call("POST", refused!.path, refused!.body)).json, { text: null }, "said once per session");
+
+    // A failed command with an unknown error still gets what is known about the command, even if it was shown before the run.
+    const flaky = failed("t1", { tool_name: "Bash", tool_input: { command: "npm test" }, error: "Exit code 1\n3 failing" });
+    assert.match((await call("POST", flaky!.path, flaky!.body)).json.text, /Memory about this failure[\s\S]*runInBand[\s\S]*seen with: npm test/);
+
+    // Nothing known, no error text, or a call the user stopped: nothing is said.
+    const unknown = failed("t3", { tool_name: "Read", tool_input: { file_path: "/work/shop/nope.ts" }, error: "File does not exist." });
+    assert.deepEqual((await call("POST", unknown!.path, unknown!.body)).json, { text: null });
+    assert.equal(failed("t3", { tool_name: "Bash", tool_input: { command: "npm test" } }), null);
+    assert.equal(failed("t3", { tool_name: "Bash", tool_input: { command: "npm test" }, error: "Interrupted", is_interrupt: true }), null);
+
+    // Private text never leaves the hook, in the command or in the error.
+    const secret = failed("t3", { tool_name: "Bash", tool_input: { command: "deploy <private>--token abc</private>" }, error: "denied for <private>abc</private>" });
+    assert.doesNotMatch(JSON.stringify(secret), /abc/);
+
+    // A project that is switched off is told nothing.
+    await call("POST", "/v1/project/memory", { cwd: "/work/shop", memory: "off" });
+    const again = failed("t4", { tool_name: "Bash", tool_input: { command: "x" }, error: "connect ECONNREFUSED 127.0.0.1:5433" });
+    assert.deepEqual((await call("POST", again!.path, again!.body)).json, { text: null });
+  } finally {
+    close();
   }
 });

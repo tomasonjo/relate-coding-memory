@@ -3,8 +3,8 @@
 A Claude Code plugin, **relate-memory**, that gives the agent memory across
 sessions, stored as a graph in RelateDB. It can also be installed into Codex,
 Cursor and Gemini CLI. Hooks capture what a session does, a
-small model turns it into memories, and the next session gets them back at
-start, on file access and through MCP tools.
+small model turns a turn that edited files into knowledge, and the next
+session gets it back at start, on file access and through MCP tools.
 
 `README.md` is the user-facing description. `PLAN.md` is the design document.
 `eval/RESULTS.md` has every measurement.
@@ -36,16 +36,16 @@ directory to see what it writes without changing yours.
 
 | Path | What is there |
 | --- | --- |
-| `src/core` | Types and interfaces, no I/O: memory types, `MemoryStore`, `Extractor`, path keys, code anchors |
+| `src/core` | Types and interfaces, no I/O: memory types, `MemoryStore`, `Extractor`, path keys, code anchors, `toolscope.ts` (which commands and errors an item is about) |
 | `src/pipeline` | The logic: `capture.ts` (hooks to memories), `evolution.ts` (repeat, replace, link), `recall.ts` (search and context), `format.ts` (every line the agent reads) |
-| `src/extract` | The model calls: `prompt.ts` (the three prompts), `schema.ts` (output schemas and validation), `agent-sdk.ts`, `decisions.ts` (optional relation verdicts from OpenAI's Decisions API, alone or as a first pass) |
+| `src/extract` | The model calls: `prompt.ts` (the extraction prompt and the two judge prompts), `schema.ts` (output schemas and validation), `agent-sdk.ts`, `decisions.ts` (optional relation verdicts from OpenAI's Decisions API, alone or as a first pass) |
 | `src/store/relate-store.ts` | The only code that talks to RelateDB. All Cypher is here |
 | `src/search` | In-worker text (BM25) and vector indexes |
 | `src/worker` | The long-running process: HTTP routes (`server.ts`), wiring (`main.ts`), project resolution, git, file probe |
 | `src/hosts` | `hook.ts` (the hook program for every host), `shared.ts` (what adapters share), `install.ts` (writes hooks and MCP config for Codex, Cursor, Gemini CLI) |
 | `src/hosts/claude-code` | Everything specific to Claude Code: `adapter.ts`, `hooks/hooks.json`, `.mcp.json`, plugin manifest |
 | `src/hosts/codex`, `cursor`, `gemini` | One `adapter.ts` each: that host's hook payloads in, worker requests and the host's reply JSON out |
-| `src/mcp` | The MCP server (SDK v2, 2026-07-28), the eight tool definitions, and the skill it serves over MCP (`src/mcp/skills`) |
+| `src/mcp` | The MCP server (SDK v2, 2026-07-28), the seven tool definitions, and the skill it serves over MCP (`src/mcp/skills`) |
 | `plugin/` | Build output, committed so the marketplace can serve it |
 | `test/` | One file per area; fakes for the extractor, `:memory:` for the store |
 | `eval/` | Evaluations; see below |
@@ -57,8 +57,13 @@ directory to see what it writes without changing yours.
   allows a single writer. Never open the store from a second process; go
   through the worker's routes or `node src/cli.ts`.
 - **Capture**: `PostToolUse` buffers tool calls per session. `Stop` extracts
-  the turn (request, tool calls, closing message) into memories and writes a
-  session note. A turn past 20 calls or about 60,000 characters is extracted in
+  the turn (request, tool calls, closing message) into knowledge: one model
+  call, then one judge call when anything it wrote has something to be
+  compared with. Nothing else calls a model: there is no session note.
+  Extraction is shown what is known about the files the turn touched and, for
+  any turn, the project's `environment` and `procedure` items, so that how
+  things are run is written once and replaced when it stops working. A turn
+  past 20 calls or about 60,000 characters is extracted in
   batches while it is still running. For Claude Code the worker also reads
   what the agent wrote before each call from the session's transcript, at
   extraction time (`src/hosts/claude-code/transcript.ts`, called through
@@ -67,7 +72,10 @@ directory to see what it writes without changing yours.
   never hears of is carried to the next reported call or the end of the turn.
   A turn is extracted only when it edited a file (`Config.extract`): a file
   tool's edit, or a change `changedSince` in `worker/git.ts` sees in the
-  working tree. Any other turn makes no model call. Evals that replay recorded
+  working tree. Or when it got a failing command to work (`noteRun` in
+  `capture.ts`): a shell command failed and the same one then worked, or
+  another did after one that could not be run, and memory did not already hold
+  the command that worked. Any other turn makes no model call. Evals that replay recorded
   sessions set `RELATE_MEMORY_EXTRACT=always`. The user can switch a project
   off (`Project.memory`, `node src/cli.ts project on|off`).
 - **Evolution**: each new piece of knowledge is compared with candidates
@@ -78,23 +86,45 @@ directory to see what it writes without changing yours.
   by itself, and every item under the Decisions judge, is judged alone with a
   threshold on all four.
 - **Recall**: session-start context, file context on `PreToolUse`, and the
-  tools. Search seeds from both indexes, then follows the graph.
+  tools. Search seeds from both indexes, then follows the graph. At session
+  start a decision and a gotcha carry their reason (`sessionWhy` in
+  `format.ts`, 160 characters at most); over budget, reasons are dropped
+  before any line is.
+- **Pitfalls of commands**: a gotcha, procedure or environment item is tied
+  (`APPLIES_TO`) to `command` and `error` entities. `toolScope` in
+  `capture.ts` derives both from the batch: a command the batch ran and the
+  item names (`commandNames` in `core/keys.ts` gives the names a command line
+  is known by), and the run of words the item shares with what a failed call
+  printed (`errorNamedIn`). `PreToolUse` on a shell command shows what is tied
+  to the command (`recall.commandContext`); `PostToolUseFailure` shows what is
+  tied to an error whose words occur in the message, then to the failed
+  command (`recall.failureContext`). That hook is not async, so its context
+  arrives with the error. No model is called for either.
+- **Procedures are checked by being run**: `noteRun` compares every shell call
+  with the procedures tied to its command. A run that worked reinforces the
+  procedure (once a session) and clears any mark; a call whose output says the
+  command could not be run at all (`couldNotRun` in `core/keys.ts`) marks it
+  (`KnowledgeMemory.lastRun`, shown by `memoryLine` and passed to extraction in
+  `known`). A command that ran and reported a failure changes nothing.
 
 ## Graph model
 
-Nodes: `Project`, `Session`, `Prompt`, `Summary`, `Memory:Event`,
-`Memory:Knowledge`, `File`, `Entity`.
+Nodes: `Project`, `Session`, `Prompt`, `Memory:Knowledge`, `File`, `Entity`.
 
-- An **Event** is something that was done (`bugfix`, `feature`, `refactor`,
-  `change`). It never changes. It carries `verified` (yes, no, failed).
-- **Knowledge** is something that holds until replaced (`decision`, `fact`,
-  `gotcha`, `convention`). It has a `status`: `active`, `superseded`,
-  `retracted`.
+- Every memory is **Knowledge**: something that holds until replaced. Four
+  kinds say how the code and the project are (`decision`, `fact`, `gotcha`,
+  `convention`), two say what it takes to run things (`environment`,
+  `procedure`). It has a `status`: `active`, `superseded`, `retracted`.
+- What a session did (a fix, a feature) is not a memory: the repository's
+  history has it. The code still keeps `type: "knowledge"` on every memory.
+- A store of schema 1 also holds `Event` and `Summary` nodes. `migrate` in
+  `relate-store.ts` takes the `Memory` label off the events when such a store
+  is opened or imported; they stay in the graph and nothing reads them.
 
 Relationships: `IN_PROJECT`, `HAS_PROMPT`, `SUMMARIZES`, `IN_SESSION`,
 `FROM_PROMPT`, `TOUCHES {mode}`, `MENTIONS`, `DEFINED_IN`, `RENAMED_TO`,
 `APPLIES_TO` (the scope of knowledge), `SUPERSEDES` (newer to older), and the
-evidence links `SUPPORTED_BY`, `CONTRADICTS`, `IMPLEMENTS`, `REFINES`, each
+evidence links `SUPPORTED_BY`, `CONTRADICTS`, `REFINES`, each
 with `confidence`, `source` and a reason.
 
 Nothing is deleted from the graph. Replacing, disputing and retracting change
@@ -136,6 +166,11 @@ status and add links.
   then the planner expands every relationship and filters afterwards; avoid it
   unless the type is truly dynamic. Where a type is chosen at run time, check it
   against a literal list in that file and interpolate it.
+- **Which command and which error an item is about is decided by the worker**,
+  from what ran and what failed. The model may name them too; an error it
+  names is kept only when a call printed it. Do not make the hooks depend on
+  the model tagging an item: asked to, Haiku tagged the command most of the
+  time and the error in about half of the runs.
 - **Model output is untrusted.** `schema.ts` validates item by item and drops
   what is malformed. A model may only name ids it was shown, and a line it
   quotes as evidence is kept only when a tool call really showed it. Comments,
@@ -147,7 +182,7 @@ status and add links.
   evals and compare with `eval/llm/results`:
 
   ```bash
-  node eval/llm/extraction.ts    # 23 scenarios; 22 or 23 passing is the normal range
+  node eval/llm/extraction.ts    # 29 scenarios; 27 to 29 passing is the normal range
   node eval/llm/relations.ts     # 43 pairs; nothing wrongly dropped or retired
   ```
 
@@ -156,15 +191,24 @@ status and add links.
   file (374 calls and the 43 hand-written pairs, under $1) and compare
   `node eval/judge-bench/report.ts` with `eval/judge-bench/results/report.md`.
 
-  They make real Haiku calls, about 60 in total, costing a few cents.
+  They make real Haiku calls, about 70 in total, costing a few cents.
   After changing `decisions.ts`, run `node --env-file=.env
   eval/llm/relations-decisions.ts` (needs `OPENAI_API_KEY`, under a cent) and
   compare with `eval/llm/results/relations-decisions.json`.
 - **Text the agent reads is written in `format.ts`** and costs context in every
   session. Keep lines short, and check the tests that assert the exact wording.
+- **Memory holds what the repository's history does not.** Extraction writes no
+  record of work done, and nothing about a change that someone reading the
+  changed lines would already know. Do not add a memory type, a field or a
+  model call for "what happened": events and session notes were removed for
+  that reason. A turn that edited files costs two model calls at most.
 - **Memory asks the main agent for as little as possible.** It reads what the
   agent writes anyway. The one standing line a session is given at its start
-  (say why) asks for a line of text, never a tool call. What decides whether
+  (say why at a choice, and what fixed a trap or a failing command) asks for a
+  line of text, never a tool call. Do not lengthen it or describe in it what
+  memory reads: a wording that did got every session it was tried in refused
+  by the model's safeguards. Run two live sessions after any change to it
+  (`SAY_WHY` in `format.ts`). What decides whether
   a turn is extracted is a local check, not the agent: signals that depended
   on the agent's judgement (a tag, a question) were tried and lost sessions.
 - **Tests use fakes, not the model.** A scripted `Extractor` and the
@@ -182,7 +226,7 @@ status and add links.
 | `node eval/perf/bench.ts build <dir> <N>` | Speed and memory at N memories | Local only |
 | `node eval/retrieval/eval.ts` | Search quality with the real embedder | Local only; downloads a 25 MB model once |
 | `node eval/llm/extraction.ts`, `node eval/llm/relations.ts` | What extraction records and how pairs are judged | A few cents |
-| `node eval/judge-bench/report.ts` (and `judge.ts`, `tune.ts`, `filters.ts`, `collect.ts`, `construct.ts`, `batches.ts`, `batch.ts`, `inline.ts`, `twocall.ts`) | Judges and filters for the relation verdict on 2,678 pairs from replayed real sessions, and judges ranked by F1 on a balanced set with constructed pairs: mistakes, seconds and cost | The report is local. A judge run is 684 requests: cents for small models, about $8 for Sonnet through the Agent SDK. `construct.ts` writes 194 comparisons for about $1.60. `batch.ts` (one judge call an extraction batch) is 374 requests, under $1; a `noconf:` judge (asked without a confidence) costs the same as the judge it wraps; `inline.ts` (the judge inside the extraction call) is about $3.30 with its control and reference labels; `twocall.ts` (events from a first call without tool results, knowledge and relations from a second) is about $1.20 an arm and $3 for the grader. `collect.ts` replays 78 sessions, about $2 and an hour |
+| `node eval/judge-bench/report.ts` (and `judge.ts`, `tune.ts`, `filters.ts`, `collect.ts`, `construct.ts`, `batches.ts`, `batch.ts`, `inline.ts`) | Judges and filters for the relation verdict on 2,678 pairs from replayed real sessions, and judges ranked by F1 on a balanced set with constructed pairs: mistakes, seconds and cost | The report is local. A judge run is 684 requests: cents for small models, about $8 for Sonnet through the Agent SDK. `construct.ts` writes 194 comparisons for about $1.60. `batch.ts` (one judge call an extraction batch) is 374 requests, under $1; a `noconf:` judge (asked without a confidence) costs the same as the judge it wraps; `inline.ts` (the judge inside the extraction call) is about $3.30 with its control and reference labels. `collect.ts` replays 78 sessions, about $2 and an hour |
 | `npm run eval:read-gate` | claude-mem's read-gate suite on relate-memory | About $1.50, real sessions |
 | `npm run eval:swe-context` | SWE-ContextBench with no plugin, claude-mem and relate-memory | About $0.08 per solve; grading needs Docker, about 2.6 GB per task image |
 | `node eval/memory-qa/run.ts run --arm plain\|tools\|skill --mode headless\|interactive` | Whether the MCP server's tools, instructions and skill change how the agent uses memory; questions only memory can answer | About $0.13 per headless session; interactive sessions use the CLI login |
@@ -214,16 +258,29 @@ set and checked on the holdout set, not the other way round.
   with the worker's single call beyond ten short live sessions. Current models
   write little there; asked to say why, they wrote one line at the decision,
   and whether they keep doing so over a long session is not measured.
-- Only turns that edited a file are extracted. A rule the user states in
-  conversation, or something learned by reading alone, is not recorded unless
-  `remember` is used. Outside a git repository an edit made through the shell
+- Only turns that edited a file, or got a failing command to work, are
+  extracted. A rule the user states in conversation, or something learned by
+  reading alone, is not recorded unless `remember` is used. Outside a git repository an edit made through the shell
   is not seen.
 - A benefit on task success has been measured on one benchmark task, not in
   general (`eval/RESULTS.md`, "Task success with the arms repeated").
 - The code check sees edits made with the file tools, and lines of code that
-  knowledge quotes as its evidence. A work event whose edit was made with `sed`
-  or a heredoc is not checked.
+  knowledge quotes as its evidence. Knowledge that rests on an edit made with
+  `sed` or a heredoc is not checked.
+- Memory became knowledge only after the benchmarks were run. The tests, the
+  two model evals and about a dozen short live sessions have been run since;
+  SWE-ContextBench, the read gate, memory Q&A and the perf bench have not, and
+  their numbers describe a store that also held events and session notes.
+- Whether `environment` and `procedure` items save a later session time is
+  not measured. In live use only a test command has come up so far.
+- A stale command is noticed only when it cannot be run at all, from a short
+  list of shell messages (`COULD_NOT_RUN`). Keep that list tight: a pattern
+  that also matches an ordinary failure marks good procedures as broken.
+- Pitfalls are tied to shell commands only. An error is matched by its words
+  occurring in a later message, which a different failure can also print.
+  Hints after a failure exist for Claude Code only.
 - A memory recorded at a different commit than the one checked out is flagged
   only when lines it rests on are gone. A statement that was imprecise, or is
   about something being absent, is not caught.
-- Session notes are not searchable. Near-duplicate entities are not merged.
+- Memory cannot say what an earlier session did or where it stopped; that is
+  left to git. Near-duplicate entities are not merged.

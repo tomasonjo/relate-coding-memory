@@ -55,8 +55,7 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.js\" claude-code PostToolUseFailure",
-            "timeout": 10,
-            "async": true
+            "timeout": 5
           }
         ]
       }

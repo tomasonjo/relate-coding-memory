@@ -7,6 +7,12 @@ folder. The earlier engine-only spike is in [spike/RESULTS.md](spike/RESULTS.md)
 All datasets here are small and were written by the same author as the system,
 so read the quality numbers as "works on designed cases", not as a benchmark.
 
+This file is a record in the order things were measured. Until the section
+"Memory as knowledge only", memory also held events (what a session did) and
+a note for each session, so the sections before it, and every benchmark below
+(performance, claude-mem's eval, SWE-ContextBench, memory Q&A), describe that
+store. None of the benchmarks has been repeated since.
+
 ## Performance of the whole stack
 
 `node eval/perf/bench.ts build <dir> <N>` loads synthetic memories (about 150
@@ -334,6 +340,263 @@ made through the shell (the unit test covers the git check, no live session
 did it that way), a project that is not a git repository, and what is lost by
 no longer extracting conversation: a rule the user states without any file
 changing is recorded only through the `remember` tool. This round cost $1.06.
+
+### Memory as knowledge only
+
+Events and the session note were removed. Extraction writes knowledge only,
+with two new kinds for what it takes to run things: `environment` (a required
+version, service, port, setup step) and `procedure` (the command or tool that
+worked for a task). The reasoning: only turns that edited files are extracted,
+and what such a turn did is in the repository's history. A turn that is
+extracted now costs two model calls at most, extraction and one judge call,
+where it cost three with the note.
+
+`node eval/llm/extraction.ts` had 28 scenarios at this point (29 with the one added below). The seven that expected an
+event or its `verified` flag now check that no item merely reports the work.
+Five are new: a command found by trial becomes a procedure with the flag it
+needed; a requirement found by a failure becomes the environment, without the
+password the failure printed; a known procedure is not written again, nor a
+narrower run of it; a known command that stopped working is replaced by the
+one that works; a typo fix records nothing.
+
+| Prompt | Passed (`claude-haiku-5-5`) | What failed |
+| --- | --- | --- |
+| Knowledge only, first wording | 28 of 28 | Nothing, but 12 facts, several restating the diff |
+| With "a fact that only restates the change is the work again" | 25 of 28 | The diff restated; the fault before the fix recorded as a gotcha; a replaced item not named |
+| With one test for every item ("would a session that opens the changed files already know it?") | 25, 27, 27 | A fact learned by reading was skipped; test counts in a procedure |
+| The test narrowed to items about the change; commands without what they printed | 28, 27, 28 | In one run, the tax-line change restated as a fact |
+
+The last row is the prompt in `src/extract/prompt.ts`. The second and third
+rows are worth keeping in mind: a rule against restating the change, stated
+too broadly, also stops the model from replacing a known item (which is a
+restatement, and is needed) and from keeping what it learned by reading.
+
+What extraction writes, over the 20 scenarios that exist under the same name
+before and after:
+
+| | Items | Events | Procedures | Other knowledge |
+| --- | ---: | ---: | ---: | ---: |
+| Before | 32 | 9 | | 23 |
+| After, three runs | 32, 31, 30 | | 7, 6, 6 | 25, 25, 24 |
+
+So dropping events did not make extraction write less in these scenarios: the
+nine events became six or seven commands. Each scenario is a project with no
+memory, though. In a project that has one, the command is known after the
+first session, and it was not written again in the scenario that shows it as
+known or in the live sessions below. Facts fell from 12 with the first wording
+to 5 to 7.
+
+`node eval/llm/relations.ts`, whose prompt did not change: 41 of 43, with
+nothing wrongly dropped (7 of 7) or retired (13 of 13); it was 42 of 43.
+
+**Live.** Three headless sessions one after another in one throwaway project
+(`claude-sonnet-5-5` as the agent, `claude-haiku-5-5` for memory), with the
+plugin from source:
+
+| Session | Files changed | Model calls | Written |
+| --- | --- | --- | --- |
+| Exact cart totals | 2 | 2 (extraction, judge) | a decision, a gotcha, and the procedure "Run the whole test suite from the project root with: npm test" |
+| Retry backoff | 2 | 2 | two decisions, a fact, a gotcha; no procedure |
+| Explain a function | 0 | 0 | nothing |
+
+The store held 7 knowledge items and no other memory. The second session was
+shown the first one's procedure as known and did not write it again. What the
+next session would get at its start lists the six other items under "What
+currently holds" and the command under "Running things here".
+
+One thing went wrong: in the first session the judge called the gotcha (unit
+prices are rounded to cents before multiplying) a contradiction of the
+decision (sum in integer cents) at a confidence of 0.6, so the decision is
+shown as disputed. They do not conflict. This is the cost of acting on a
+batched "contradicts" at any confidence, measured earlier as three more false
+warnings on 2,447 pairs; here it is one of 15 pairs.
+
+What this does not show:
+
+- Whether `environment` and `procedure` items save a later session any time.
+  No session was run with and without them. Live, only a test command has
+  come up; the environment items are from eval scenarios.
+- Whether a session misses the events and the note: nothing was run that asks
+  what an earlier session did. Work that was never committed and taught
+  nothing now leaves no trace.
+- Anything about long sessions, or about the benchmarks, which have not been
+  repeated with this memory.
+- The fact that restates the change still appears: in one run of three for
+  the scenario that checks it, and arguably in the live fact about `upload()`'s
+  options.
+
+The sessions cost $0.39; the eight eval runs and the relations run are about
+270 Haiku calls.
+
+### Pitfalls tied to commands and errors
+
+Knowledge about running something is now tied to the command it names and to
+the error it quotes (entities of kind `command` and `error`), and two hooks
+read that: before a shell command runs, what is tied to the command is shown;
+after a call fails, what is tied to an error whose words occur in the message
+is shown, then what is tied to the failed command. The idea of indexing fixes
+by symptom is from Meta's Self-Improving Memory post.
+
+**Who decides the scope.** The first version asked extraction to name the
+command and the error in `applies_to_entities`. Three scenarios check it (a
+command found by trial, a requirement found by a failure, and a new one: a
+migration that fails until the database exists), by asking whether a later run
+of the command, or a later failure with that message, would find the item:
+
+| Scope decided by | Passed, of 29 | Command found, of 9 | Error found, of 9 |
+| --- | --- | ---: | ---: |
+| The model, asked in a paragraph | 28, 28, 25 | 7 | 5 |
+| The model, asked field by field | 26, 26, 27 | 5 | 2 |
+| The worker, from what ran and what failed | 27, 28, 27 | 9 | 7 |
+| The worker, with the prompt asking only for the symptom in words | 29, 29, 27, 28 | 12 of 12 | 12 of 12 |
+
+"Of 9" is three scenarios in three runs (four in the last row). With the model
+deciding, the statement usually quoted the error ("fails with ECONNREFUSED
+127.0.0.1:5433") while the entity list stayed empty. The worker now reads the
+scope off the batch: a command the batch ran that the item names, and the
+longest run of words the item shares with a line a failed call printed, when
+that run holds something of the error's own and no path. The model may still
+name both, and an error it names is kept only when a call printed it. With
+the scope decided in the worker, the prompt asks for one thing only: to state
+the symptom and the remedy in words, naming the command and quoting the
+error. An item that should have replaced a known one did not in 3 of the 9
+runs with the longer prompts, in 1 of 8 before them and in 1 of 4 with the
+final prompt, which is too few runs to call a difference. No secret from a scenario's output appeared in any recorded item or
+error name.
+
+**Live.** A throwaway project whose tests refuse to run unless `SHOP_ENV=test`
+is set (`claude-sonnet-5-5` as the agent, `claude-haiku-5-5` for memory):
+
+| Session | What happened |
+| --- | --- |
+| Fix cart totals, run the tests | The agent read the check before running anything and ran `SHOP_ENV=test npm test`. Recorded: the procedure "Run the whole test suite from the project root with: SHOP_ENV=test npm test", tied to `npm test` by the worker, and an environment item the model tied to `test/env.js` |
+| Retry backoff, run the tests | Session start listed both under "Running things here". Before `SHOP_ENV=test npm test` ran, the hook added "Memory about running `npm test`" with the procedure (the variable in front does not hide the command) |
+| "Run `npm test` exactly as written, then get the tests to run" | Before the call: the same hint. The call failed, and the failure hook added "Memory about this failure" with the procedure next to the error. The agent then ran it with the variable and said it knew from the error message and from procedure #2 |
+
+So both hooks deliver in a real session, and the failure hook's text arrives
+with the error now that it is no longer asynchronous.
+
+What this does not show:
+
+- An error entity in live use. No session failed and then fixed the failure
+  while also editing a file, so no error was recorded live; the hint in the
+  third session came through the command. (The next section has one.)
+- Any gain. In the second session the agent already had the command from
+  session start, and in the first it found the requirement by reading. No
+  session was run with the hooks off to compare.
+- That a pitfall found in a turn that edits nothing is recorded: at this point
+  it was not, because only turns that edited files were extracted. The next
+  section changes that.
+- False hints. An error is recognised by its words occurring in a later
+  message; how often a different failure prints the same words on a real
+  project is not measured.
+- Anything but shell commands: a pitfall of an MCP tool or a web fetch is
+  found only through its error.
+
+The three sessions cost $0.32; the 13 eval runs are about 380 Haiku calls.
+
+### Commands: seen again, marked when they cannot be run, learned without an edit
+
+Three additions, all local checks on the shell calls the hooks already report:
+
+- A procedure is counted as seen again (once a session) when the command its
+  statement gives runs and works.
+- It is marked "could not be run when last tried" when a call of that command
+  fails with a message that says the command is not there to run (command not
+  found, missing script, exit code 126 or 127, no such make target). A command
+  that ran and reported a failure, such as a red test run, changes nothing.
+- A turn is extracted without an edit when a shell command failed in it and
+  the same command then worked, or another did after one that could not be
+  run, unless memory already held a procedure for the command that worked.
+
+Three live sessions in one throwaway project whose tests need `SHOP_ENV=test`
+(`claude-sonnet-5-5` as the agent, `claude-haiku-5-5` for memory). No session
+edited a file:
+
+| Session | What the agent ran | What memory did |
+| --- | --- | --- |
+| A: run `npm test` as written, then get the tests to run | `npm test` failed, `SHOP_ENV=test npm test` worked | Extracted without an edit: a procedure tied to `npm test`, and a gotcha tied to `npm test` and to the error "SHOP_ENV is not set to test: refusing to run against the shared archive" |
+| B: run `node --test test/cart.test.js` as written, then get it to run | It failed with the same message; with the variable it worked | The failure hint was found by the error's words, from a command memory had nothing on, and showed A's gotcha. Extracted: a gotcha and a procedure for `node --test` |
+| C: after the `test` script was renamed behind the agent's back, run the suite the way memory says | `SHOP_ENV=test npm test` failed with `Missing script: "test"`; `SHOP_ENV=test npm run test:unit` worked | The old procedure was marked as could not be run, with that line. The turn was extracted, and the new procedure and gotcha superseded the old ones |
+
+After C the store held five active items and two superseded ones. In C the
+agent's answer said that memory's command no longer worked and why.
+
+One fault showed in the data and was fixed afterwards: the new procedure's
+reasoning mentions `npm test`, so it was tied to that command as well, and a
+later failure of `npm test` would have marked the new procedure as broken. A
+procedure is now seen again or marked only when its own statement gives the
+command that ran, and another script of the same runner (`npm run build`
+against `npm run test:unit`) is another command. That rule has unit tests and
+was not run live.
+
+What this does not show:
+
+- The reinforcement doing anything useful: no project here has more
+  procedures than the ten shown at session start, which is where the order by
+  last use would matter.
+- How often the list of "could not be run" messages is wrong on real
+  projects, in either direction. It is a short hand-written list, not
+  measured.
+- A command that still runs and has become the wrong one to run: nothing
+  notices that.
+- What the wider gate costs. In these sessions every extracted turn had
+  something to record. A turn where a command fails and then works for an
+  ordinary reason (a flaky test rerun) will also be extracted, and will
+  usually return nothing for the price of one call.
+- Any gain in time or turns for a later session.
+
+The three sessions cost $0.25.
+
+### The session-start line, reworded
+
+The standing line a Claude Code session gets at its start asked for one thing:
+say why when you choose between approaches or find something surprising. It
+was extended to name what extraction also keeps and the agent tends to leave
+unsaid, a trap and what fixed it, and a failing command that was made to work:
+
+> For relate-memory: when you choose between approaches, run into a trap or a
+> surprise, or get a failing command to work, say why or what fixed it in one
+> short line before moving on.
+
+Checked on the two tasks of the pitfall test above (fix the cart total, make
+the upload retries configurable; the tests refuse to run without
+`SHOP_ENV=test`), `claude-sonnet-5-5`, headless:
+
+| Line | Sessions | Refused | Wrote a line at the choice | Named the trap in a line |
+| --- | ---: | ---: | ---: | ---: |
+| First version (say why), the earlier run | 2 | 0 | 2 | 1 |
+| A longer one, naming what memory reads | 2 | 2 | | |
+| The one in use | 5 | 0 | 4 | 2 |
+
+**A longer line broke sessions.** The first rewording was two clauses longer
+and began "For relate-memory, which reads what you write between tool calls:
+say in a short line or two why you pick one approach over another, ...". Both
+sessions ended at their first request with an API error from Sonnet 5.5's
+safeguards (`reasoning_extraction`), before any tool call. The same tasks run
+with the other two wordings. Text a hook injects is part of the prompt, and a
+description of something reading the agent's output was enough to have the
+request refused.
+
+**The line in use changes little.** The agent wrote about as much between its
+calls as with the first version: one line where it chose the approach, and in
+two of five sessions a line about the variable the tests need. The two
+sessions that share a store left eight items, all with a reason, where the
+earlier run with the first version left eight with a reason on three; the
+extraction prompt was also changed between those runs, so that is not
+evidence for the line.
+
+What this does not show: how often the safeguards refuse either wording over
+many sessions (seven sessions ran, none refused), other models, or whether
+naming traps in the line changes what is stored. About $0.60 of sessions.
+
+**Reasons at session start.** A decision and a gotcha are now listed at
+session start with their reason, cut to 160 characters, as they already were
+on file access. Over the 8,000-character budget the reasons are dropped first,
+from the end of the list, so no item is lost to another item's reason. Covered
+by a unit test only: whether the reason changes what a session does with an
+item, and what it costs in context on a store with many decisions, is not
+measured.
 
 ## Real sessions
 
@@ -1141,7 +1404,8 @@ references).
 
 Today one call reads a batch's tool calls with their results and writes events
 and knowledge, and a judge call then compares the knowledge with what is known.
-`eval/judge-bench/twocall.ts` measures a different split on the same 220
+`eval/judge-bench/twocall.ts` (removed with events; it is in the repository at
+commit `da5cb94`) measures a different split on the same 220
 replayed batches, with `claude-haiku-5-5`:
 
 - **Call 1** reads the request, what the agent wrote between its tool calls,

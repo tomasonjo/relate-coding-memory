@@ -6,7 +6,7 @@ revision ([announcement](https://claude.com/resources/articles/skills-over-mcp-t
 relate-memory's MCP server moved to the MCP TypeScript SDK v2 for this, and
 now offers:
 
-- **titles and read-only hints** on its eight tools (six only read);
+- **titles and read-only hints** on its tools (eight when this was run, six of them read-only; `timeline` has since been removed);
 - **`anthropic/alwaysLoad`** on `search` and `decisions`, so Claude Code loads
   them with the session instead of behind tool search;
 - **server instructions**: one paragraph on when to reach for memory;

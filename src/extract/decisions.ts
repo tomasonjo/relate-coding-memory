@@ -123,7 +123,6 @@ export function parseDecisions(raw: unknown, offeredIds: readonly number[]): Kno
 export function withFirstPass(base: Extractor, first: Pick<Extractor, "relateKnowledge">, log: (message: string, detail?: unknown) => void = () => {}): Extractor {
   return {
     extractMemories: (context, events) => base.extractMemories(context, events),
-    summarize: (input) => base.summarize(input),
     relateKnowledge: async (input) => {
       try {
         const verdicts = await first.relateKnowledge(input);
@@ -145,7 +144,6 @@ export function withFirstPass(base: Extractor, first: Pick<Extractor, "relateKno
 export function withJudge(base: Extractor, judge: Pick<Extractor, "relateKnowledge">, log: (message: string, detail?: unknown) => void = () => {}): Extractor {
   return {
     extractMemories: (context, events) => base.extractMemories(context, events),
-    summarize: (input) => base.summarize(input),
     relateKnowledge: async (input) => {
       try {
         return await judge.relateKnowledge(input);

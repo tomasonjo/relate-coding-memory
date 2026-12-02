@@ -33,7 +33,7 @@ export interface Embedder {
 
 /** The text a memory is searched by. Title and statement come first: they carry the most meaning per word. */
 export function searchableText(memory: Memory): { lead: string; body: string } {
-  const lead = memory.type === "knowledge" ? `${memory.title}. ${memory.statement}` : memory.title;
-  const body = [memory.narrative, ...memory.facts, memory.type === "knowledge" ? (memory.rationale ?? "") : ""].filter(Boolean).join(" ");
+  const lead = `${memory.title}. ${memory.statement}`;
+  const body = [memory.narrative, ...memory.facts, memory.rationale ?? ""].filter(Boolean).join(" ");
   return { lead, body };
 }

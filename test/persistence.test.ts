@@ -39,9 +39,9 @@ test("memories survive a process exit, and a second writer is refused with a cle
 
     const store = RelateMemoryStore.open(dir);
     const [memory] = store.getMemories([1]);
-    assert.equal(memory.type === "knowledge" && memory.statement, "Keep it");
+    assert.equal(memory.statement, "Keep it");
     // The id sequence continues after reopen.
-    assert.equal(store.addMemory({ type: "event", kind: "change", project: "p", title: "next", narrative: "" }).id, 2);
+    assert.equal(store.addMemory({ type: "knowledge", kind: "fact", project: "p", title: "next", narrative: "", statement: "Next" }).id, 2);
 
     // This process still holds the store, so another process must not get in.
     assert.deepEqual(inChild(dir, `console.log(JSON.stringify({ opened: true }));`), { error: "MemoryStoreError", code: "locked" });

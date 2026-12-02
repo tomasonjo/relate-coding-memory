@@ -95,7 +95,6 @@ test("withJudge: verdicts come from the judge, and from the base extractor when 
   const base: Extractor & { related: number } = {
     related: 0,
     extractMemories: async (): Promise<ExtractedMemory[]> => [],
-    summarize: async () => null,
     async relateKnowledge(): Promise<KnowledgeRelation[]> {
       this.related++;
       return [{ id: 12, relation: "refines", confidence: 0.7, reason: "from the base" }];
@@ -116,7 +115,6 @@ test("withFirstPass: the base extractor is asked only when the first judge sees 
   const base: Extractor & { related: number } = {
     related: 0,
     extractMemories: async (): Promise<ExtractedMemory[]> => [],
-    summarize: async () => null,
     async relateKnowledge(): Promise<KnowledgeRelation[]> {
       this.related++;
       return [{ id: 12, relation: "supersedes", confidence: 0.95, reason: "from the base" }];

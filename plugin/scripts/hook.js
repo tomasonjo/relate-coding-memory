@@ -140,8 +140,8 @@ var WorkerError = class extends Error {
     this.status = status;
   }
 };
-async function post(worker, path6, body, timeoutMs) {
-  const res = await fetch(`http://127.0.0.1:${worker.port}${path6}`, {
+async function post(worker, path5, body, timeoutMs) {
+  const res = await fetch(`http://127.0.0.1:${worker.port}${path5}`, {
     method: "POST",
     headers: { "content-type": "application/json", [TOKEN_HEADER]: worker.token },
     body: JSON.stringify(body),
@@ -151,16 +151,16 @@ async function post(worker, path6, body, timeoutMs) {
   if (!res.ok) throw new WorkerError(res.status, typeof json.error === "string" ? json.error : `Worker replied ${res.status}.`);
   return json;
 }
-async function callWorker(path6, body, timeoutMs) {
+async function callWorker(path5, body, timeoutMs) {
   const known = readWorker();
   if (known && usable(known)) {
     try {
-      return await post(known, path6, body, timeoutMs);
+      return await post(known, path5, body, timeoutMs);
     } catch (err) {
       if (err instanceof WorkerError || err instanceof Error && err.name === "TimeoutError") throw err;
     }
   }
-  return post(await ensureWorker(), path6, body, timeoutMs);
+  return post(await ensureWorker(), path5, body, timeoutMs);
 }
 
 // src/core/clip.ts
@@ -169,33 +169,6 @@ function clipMiddle(text2, max) {
   const head = Math.ceil(max * 0.6);
   const tail = max - head;
   return `${text2.slice(0, head)} [truncated ${text2.length - max} chars] ${text2.slice(text2.length - tail)}`;
-}
-
-// src/core/keys.ts
-import path4 from "node:path";
-function normalizeFilePath(filePath, root) {
-  let p = filePath.trim().replaceAll("\\", "/");
-  if (root) {
-    const r = root.replaceAll("\\", "/").replace(/\/+$/, "");
-    if (p === r) return ".";
-    if (p.startsWith(r + "/")) p = p.slice(r.length + 1);
-  }
-  const absolute = p.startsWith("/");
-  p = path4.posix.normalize(p);
-  if (!absolute) p = p.replace(/^(\.\/)+/, "");
-  return p;
-}
-var MAX_COMMAND_PATHS = 20;
-function pathsInCommand(command, root) {
-  const out = /* @__PURE__ */ new Set();
-  for (const token of command.split(/[\s'"`;|&()<>=,:{}$*?]+/)) {
-    if (token.length < 3 || token.length > 300 || token.startsWith("-")) continue;
-    if (!token.includes("/") && !/[^./]\.[A-Za-z0-9]{1,6}$/.test(token)) continue;
-    const normalized = normalizeFilePath(token, root);
-    if (normalized && normalized !== ".") out.add(normalized);
-    if (out.size >= MAX_COMMAND_PATHS) break;
-  }
-  return [...out];
 }
 
 // src/core/privacy.ts
@@ -263,8 +236,13 @@ var fileContext = (session2, filePath) => ({
   body: { sessionId: session2.sessionId, cwd: session2.cwd, filePath }
 });
 function commandContext(session2, command) {
-  if (typeof command !== "string" || pathsInCommand(command).length === 0) return null;
-  return { path: "/v1/context/command", body: { sessionId: session2.sessionId, cwd: session2.cwd, command: command.slice(0, 4e3) } };
+  if (typeof command !== "string" || !command.trim()) return null;
+  return { path: "/v1/context/command", body: { sessionId: session2.sessionId, cwd: session2.cwd, command: stripPrivate(command).slice(0, 4e3) } };
+}
+function failureContext(session2, failure) {
+  if (typeof failure.error !== "string" || !failure.error.trim()) return null;
+  const command = typeof failure.command === "string" && failure.command.trim() ? stripPrivate(failure.command).slice(0, 4e3) : void 0;
+  return { path: "/v1/context/failure", body: { sessionId: session2.sessionId, cwd: session2.cwd, error: clipMiddle(stripPrivate(failure.error), 4e3), ...command ? { command } : {} } };
 }
 function hookSpecificOutput(event2, reply) {
   if (reply.context) return { hookSpecificOutput: { hookEventName: event2, additionalContext: reply.context } };
@@ -433,6 +411,11 @@ function toContextRequest(event2, raw) {
     if (!filePath) return null;
     return { hookEventName: "PreToolUse", ...fileContext(session2, filePath) };
   }
+  if (event2 === "PostToolUseFailure" && raw.is_interrupt !== true) {
+    const input = isRecord(raw.tool_input) ? raw.tool_input : {};
+    const request = failureContext(session2, { error: raw.error, ...raw.tool_name === "Bash" ? { command: input.command } : {} });
+    return request && { hookEventName: "PostToolUseFailure", ...request };
+  }
   return null;
 }
 var claudeCode = {
@@ -450,7 +433,7 @@ var claudeCode = {
 };
 
 // src/hosts/codex/adapter.ts
-import path5 from "node:path";
+import path4 from "node:path";
 var HOST2 = "codex";
 var IGNORED_TOOLS = /* @__PURE__ */ new Set(["update_plan"]);
 var OWN_TOOLS = `mcp__${MCP_SERVER}__`;
@@ -503,8 +486,8 @@ function shellCommand(input) {
 }
 function patchCalls(files, cwd, response) {
   return files.map((file) => {
-    const file_path = path5.resolve(cwd, file.path);
-    const moved = file.movedTo ? { moved_to: path5.resolve(cwd, file.movedTo) } : {};
+    const file_path = path4.resolve(cwd, file.path);
+    const moved = file.movedTo ? { moved_to: path4.resolve(cwd, file.movedTo) } : {};
     if (file.kind === "delete") return { toolName: "Delete", toolInput: { file_path }, toolResponse: response };
     if (file.kind === "add") return { toolName: "Write", toolInput: { file_path, content: file.hunks.map((h) => h.after).join("\n") }, toolResponse: response };
     const edits = file.hunks.map((h) => ({ old_string: h.before, new_string: h.after }));
@@ -557,7 +540,7 @@ var codex = {
     if (event2 !== "PreToolUse") return null;
     if (raw.tool_name === "Bash") return commandContext(session2, shellCommand(raw.tool_input));
     if (raw.tool_name === "apply_patch") {
-      const filePaths = parsePatch(patchText(raw.tool_input) ?? "").map((file) => path5.resolve(session2.cwd, file.path));
+      const filePaths = parsePatch(patchText(raw.tool_input) ?? "").map((file) => path4.resolve(session2.cwd, file.path));
       if (filePaths.length === 0) return null;
       return { path: "/v1/context/files", body: { sessionId: session2.sessionId, cwd: session2.cwd, filePaths } };
     }
@@ -575,7 +558,7 @@ var TOOLS = [
     title: "Search project memory",
     readOnly: true,
     alwaysLoad: true,
-    description: "Search this project's memory from earlier sessions: decisions, conventions, gotchas, facts about the system, and past work. Returns a short list with ids and the reason each result matched. Superseded knowledge is labelled and its current version is listed above it. Use before re-investigating something that may already be known.",
+    description: "Search this project's memory from earlier sessions: decisions, conventions, gotchas, facts about the system, and how things are run here (environment, commands). Returns a short list with ids and the reason each result matched. Superseded knowledge is labelled and its current version is listed above it. Use before re-investigating something that may already be known.",
     inputSchema: {
       type: "object",
       properties: {
@@ -602,7 +585,7 @@ var TOOLS = [
     title: "What currently holds",
     readOnly: true,
     alwaysLoad: true,
-    description: "What currently holds: active decisions, conventions, gotchas and facts. With `file`, only those that apply to that file. Without it, everything current for the project. Superseded and retracted knowledge is left out.",
+    description: "What currently holds: active decisions, conventions, gotchas, facts, and what it takes to run things here. With `file`, only those that apply to that file. Without it, everything current for the project. Superseded and retracted knowledge is left out.",
     inputSchema: { type: "object", properties: { file: { type: "string", description: "Optional file path, absolute or relative to the project root." } }, additionalProperties: false },
     route: "/v1/decisions",
     needsCwd: true
@@ -611,7 +594,7 @@ var TOOLS = [
     name: "why",
     title: "Why a memory holds",
     readOnly: true,
-    description: "The reasoning behind a memory: its rationale, the user request it came from, the code it applies to, and the memories that support, contradict or implement it.",
+    description: "The reasoning behind a memory: its rationale, the user request it came from, the code it applies to, and the memories that support, contradict or refine it.",
     inputSchema: { type: "object", properties: { id }, required: ["id"], additionalProperties: false },
     route: "/v1/why",
     needsCwd: false
@@ -626,20 +609,6 @@ var TOOLS = [
     needsCwd: false
   },
   {
-    name: "timeline",
-    title: "Memories around another",
-    readOnly: true,
-    description: "What was recorded just before and after a memory in this project, in order. Use to reconstruct the context around a past change.",
-    inputSchema: {
-      type: "object",
-      properties: { id, before: { type: "integer", description: "How many earlier memories, default 5." }, after: { type: "integer", description: "How many later memories, default 5." } },
-      required: ["id"],
-      additionalProperties: false
-    },
-    route: "/v1/timeline",
-    needsCwd: false
-  },
-  {
     name: "remember",
     title: "Remember something",
     readOnly: false,
@@ -648,9 +617,10 @@ var TOOLS = [
       type: "object",
       properties: {
         statement: { type: "string", description: "One sentence stating what holds." },
-        kind: { type: "string", enum: ["decision", "fact", "gotcha", "convention"], description: "Default fact." },
+        kind: { type: "string", enum: ["decision", "fact", "gotcha", "convention", "environment", "procedure"], description: "Default fact. environment: what must be in place to run things here. procedure: the command or steps for a task." },
         rationale: { type: "string", description: "Why it holds or was chosen." },
         files: { type: "array", items: { type: "string" }, description: "Files it applies to." },
+        commands: { type: "array", items: { type: "string" }, description: 'Commands it is about, by program and subcommand ("npm test"). Shown before that command runs.' },
         supersedes: { type: "integer", description: "Id of existing knowledge this replaces, when the user is changing an earlier decision or rule." }
       },
       required: ["statement"],

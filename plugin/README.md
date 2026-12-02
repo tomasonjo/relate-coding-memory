@@ -4,31 +4,53 @@ Memory across sessions for coding agents, stored as a graph in
 [RelateDB](https://github.com/relatedb/relate). This repository holds
 **relate-memory**, a Claude Code plugin that can also be set up in Codex,
 Cursor and Gemini CLI. It watches what the agent does, keeps what a future
-session would want to know, and puts it back in front of the agent at the right
-moment. Inspired by
-[claude-mem](https://github.com/thedotmack/claude-mem).
+session would want to know and the repository's history does not hold, and
+puts it back in front of the agent at the right moment. Inspired by
+[claude-mem](https://github.com/thedotmack/claude-mem), with three changes to
+the design:
+
+- **Only knowledge is stored**: decisions, facts, gotchas, conventions, and
+  what it takes to run things here (the environment, the commands that
+  worked). What a session did is not recorded again; git has it.
+- **Memory is written only after a turn that edited files or got a failing
+  command to work**, with two model calls at most: one extracts the knowledge,
+  one judges everything the turn wrote against what is already held. There is
+  no record of events and no session summary.
+- **Knowledge is a graph**: each item is linked to the files, symbols,
+  commands and errors it is about and to the item it replaced, and is checked
+  against the code.
+
+![The whole loop: two model calls to write, none to read](docs/diagrams/memory-loop.svg)
+
+Reading costs no model call. Hooks put memory in front of the agent at the
+moment it applies: at session start, before a file is touched, before a shell
+command runs and after a call fails. MCP tools answer when the agent asks.
 
 Status: early. It works end to end, and no benefit on task success has been
 measured yet; see [the benchmark](#swe-contextbench) and
 [Limitations](#limitations).
 
-- [The plugin](#the-plugin) ([other agents](#other-agents))
+- [The plugin](#the-plugin): [install](#install), [other agents](#other-agents), [what the agent sees](#what-the-agent-sees)
 - [RelateDB](#relatedb)
-- [Graph model](#graph-model)
+- [Graph model](#graph-model): [kinds](#nodes), [pitfalls of commands](#pitfalls-of-commands), [how knowledge changes](#how-knowledge-changes)
 - [Hooks and MCP tools](#hooks-and-mcp-tools)
 - [SWE-ContextBench](#swe-contextbench)
+- [Configuration](#configuration), [your data](#your-data), [development](#development), [limitations](#limitations)
 
 ## The plugin
 
 The plugin does three things:
 
 1. **Capture.** Hooks send each request and tool call to a local worker. When a
-   turn ends, a small model (Haiku by default) turns it into memories.
-2. **Store.** Memories and how they relate go into a graph: which session and
-   request they came from, which files and symbols they concern, and which
-   older memory they replace.
+   turn that edited files, or worked out how to run something, ends, a small
+   model (Haiku by default) writes down the knowledge it holds, and a second
+   call compares it with what is already known.
+2. **Store.** Knowledge and how it relates goes into a graph: which session and
+   request it came from, which files, symbols, commands and errors it is
+   about, and which older item it replaces.
 3. **Recall.** The agent gets memory at session start, when it touches a file,
-   and when it asks through a tool.
+   before it runs a shell command, after a call fails, and when it asks
+   through a tool.
 
 ### Install
 
@@ -103,7 +125,7 @@ from it; see [Limitations](#limitations).
 Claude Code hooks ──HTTP──▶ worker ──▶ RelateDB graph (system of record)
 MCP memory tools  ──HTTP──▶   │
                               ├──▶ text index and vector index (in memory, rebuildable)
-                              └──▶ Claude (extraction, summaries, relation verdicts)
+                              └──▶ Claude Haiku (per extracted turn: one extraction call, one judge call)
 ```
 
 - One **worker** process per data directory owns the store. The first hook
@@ -116,14 +138,49 @@ MCP memory tools  ──HTTP──▶   │
 
 ### What the agent sees
 
-- **At session start**: current knowledge for the project, memories whose
-  lines are not in this checkout, the last few session notes, and recent work.
+- **At session start**: current knowledge for the project, what it takes to
+  run things here under its own heading, and memories whose lines are not in
+  this checkout. A decision and a gotcha come with their reason; when the
+  block runs out of room, reasons are dropped before any item is.
 - **When it opens a file, or names one in a shell command**: the knowledge that
   applies to that file. Each item is given once per session.
+- **Before a shell command runs**: what is known about that command, such as a
+  pitfall or the way it has to be run here.
+- **After a tool call fails**: what is known about that error, or about the
+  command that failed. See [Pitfalls of commands](#pitfalls-of-commands).
 - **On request**: the [memory tools](#mcp-tools).
 
-Memory is checked against the code in front of the agent. A memory about a
-file its session edited keeps a few of the lines that session wrote, and a fact
+The block at session start looks like this (content made up, format real):
+
+```
+# Memory for project "checkout"
+Recorded by relate-memory from earlier sessions. It can be out of date: check the code before relying on it. Use the memory tools (get, search, why, history) for detail by #id.
+
+## What currently holds
+- [convention #4] Named exports only, never default exports.
+- [decision #12] Tax is rounded per line item, not on the order total. Why: matches the invoices finance already issues.
+- [gotcha #19] (DISPUTED by #23: check before relying on it) Prices are cached for 10 minutes. Why: the price service allows 100 requests a minute.
+
+## Running things here
+- [environment #7] The order tests need the Postgres container from docker compose, on port 5433.
+- [procedure #8] Run one test file with: npm test -- --runInBand test/orders.test.ts
+
+## Not in the code now
+- [decision #31] Failed payment webhooks are retried three times with backoff. — src/webhooks.ts
+```
+
+And before a file is opened, or a command is run:
+
+```
+Memory about src/tax.ts (recorded in earlier sessions; verify against the code):
+- [decision #12] Tax is rounded per line item, not on the order total. Why: matches the invoices finance already issues.
+
+Memory about running `npm test` (recorded in earlier sessions; verify before relying on it):
+- [procedure #2] Run the whole test suite from the project root with: SHOP_ENV=test npm test
+```
+
+Memory is checked against the code in front of the agent. Knowledge that holds
+because of an edit its session made keeps a few of the lines that session wrote, and a fact
 learned by reading keeps the one to three lines of code that show it. When
 those lines are no longer in the file (the change was reverted or rewritten, or
 the agent is on a branch or commit that never had it) the memory is listed
@@ -185,27 +242,26 @@ RETURN h
 
 ## Graph model
 
-The model separates **what happened** from **what currently holds**, and ties
-both to the code they concern.
+The model holds **what currently holds**, and ties it to the code it governs
+and to where it came from. What happened is not in it: which bug was fixed and
+which file changed is in the repository's history.
 
 ```mermaid
 graph LR
   S[Session] -- IN_PROJECT --> PJ[Project]
   S -- HAS_PROMPT --> P[Prompt]
-  SU[Summary] -- SUMMARIZES --> S
-  M["Memory<br/>(Event or Knowledge)"] -- IN_SESSION --> S
-  M -- FROM_PROMPT --> P
-  M -- "TOUCHES {mode}" --> F[File]
-  M -- MENTIONS --> E[Entity]
+  K[Knowledge] -- IN_SESSION --> S
+  K -- FROM_PROMPT --> P
+  K -- "TOUCHES {mode}" --> F[File]
+  K -- MENTIONS --> E[Entity]
   E -- DEFINED_IN --> F
   F -- RENAMED_TO --> F
-  K[Knowledge] -- APPLIES_TO --> F
+  K -- APPLIES_TO --> F
   K -- APPLIES_TO --> E
   K -- SUPERSEDES --> K
   K -- REFINES --> K
-  K -- SUPPORTED_BY --> M
-  M -- CONTRADICTS --> K
-  EV[Event] -- IMPLEMENTS --> K
+  K -- SUPPORTED_BY --> K
+  K -- CONTRADICTS --> K
 ```
 
 ### Nodes
@@ -215,21 +271,81 @@ graph LR
 | `Project` | A repository | `key`, `name`, `root` |
 | `Session` | One agent session | `id`, `host`, `started_at`, `ended_at` |
 | `Prompt` | A user request within a session | `number`, `text` |
-| `Summary` | The note written when a session stops | `request`, `learned`, `completed`, `next_steps` |
-| `Memory:Event` | Something that was done: `bugfix`, `feature`, `refactor`, `change` | `id`, `title`, `narrative`, `facts[]`, `verified`, `anchors` |
-| `Memory:Knowledge` | Something that holds until replaced: `decision`, `fact`, `gotcha`, `convention` | as Event, plus `statement`, `rationale`, `status`, `valid_from`, `valid_to`, `seen_count`, `last_seen` |
+| `Memory:Knowledge` | Something that holds until replaced, of one of the six kinds below | `id`, `kind`, `title`, `statement`, `rationale`, `narrative`, `facts[]`, `status`, `valid_from`, `valid_to`, `seen_count`, `last_seen`, `anchors` |
 | `File` | A path in a project | `path` |
 | `Entity` | A recurring thing that is not a file: symbol, module, dependency, config key, command, error | `kind`, `name` |
 
-- **Events** are history. They never change. Each says whether the session
-  showed it working (`verified`: yes, no, failed).
-- **Knowledge** has a `status` (`active`, `superseded`, `retracted`), so "what
-  is the current decision about X" is a direct lookup, not something the agent
-  infers from old notes.
+Knowledge has a `status` (`active`, `superseded`, `retracted`), so "what is
+the current decision about X" is a direct lookup, not something the agent
+infers from old notes. Its kinds:
+
+| Kind | What it is | Example |
+| --- | --- | --- |
+| `decision` | A choice between alternatives, with its reason | The price cache is an in-process map, not Redis: 2,000 rows do not need a network hop |
+| `fact` | How the system works or behaves | The sitemap index sends Last-Modified only when every sitemap has a lastmod |
+| `gotcha` | A trap someone will hit again, including an approach that did not work | Flags are read once at startup; editing flags.yaml needs a restart |
+| `convention` | A rule for how people and agents work here | Named exports only, never default exports |
+| `environment` | What must be in place to build, run or test | The order tests need the Postgres container from docker compose, on port 5433 |
+| `procedure` | The command or tool that worked for a task | Run one test file with: `node --test --experimental-strip-types test/slug.test.ts` |
+
+A store written by an earlier version also holds events (what a session did)
+and session notes. Opening it sets them aside: they stay in the graph and in
+the export, and are no longer read.
+
+The last two kinds are what a new session needs before it can run anything. They
+mostly govern the whole project, so they are shown at session start under
+"Running things here", and extraction is shown the ones already known, so that
+the test command is written once and replaced when it stops working.
+
+### Pitfalls of commands
+
+Some knowledge is about a command, not a file: `npm test` has to be run with a
+variable set, `make migrate` fails until the database exists. A gotcha, a
+procedure or an environment item is tied to the commands it names and to the
+error it quotes, as entities of kind `command` and `error`:
+
+- **The command**, by its program and what follows it (`npm test`,
+  `docker compose up`, `node --test`). Before a shell command runs, the
+  `PreToolUse` hook looks up what is tied to any of its names.
+- **The error**, by the words of the message that identify it
+  (`jest: command not found`, `database "shop_dev" does not exist`). When a
+  tool call fails, the `PostToolUseFailure` hook looks for a recorded error
+  whose words occur in the message, whatever command or tool it came from, and
+  then for what is known about the command that failed.
+
+Both names come from the worker, not from the model: a command counts when
+the session really ran it and the item names it, and an error when the item
+shares a run of words with what a failed call really printed. Words any
+failure could hold ("does not exist") are not enough, paths are left out, and
+a line that looks like a secret is never used. An error the model names is
+kept only when a call printed it. Each item is shown once per session before a
+command, and once more if the failure happens anyway. Neither lookup calls a
+model. The `remember` tool takes `commands` for a pitfall you state yourself.
+
+**Commands that stop working.** Code knowledge is checked against lines in the
+files; a command has no lines to check, so it is checked by being run. Every
+shell call the agent makes is compared with the procedures memory holds for
+that command, without a model:
+
+- The command ran: the procedure counts as seen again (once a session), which
+  keeps the commands in use at the top of "Running things here".
+- The command could not be run at all (`command not found`, `Missing script`,
+  exit code 126 or 127, no such make target): the procedure is shown as
+  `COULD NOT BE RUN when last tried`, with the line that said so, until a run
+  works or a session records what replaced it. Extraction is shown that mark,
+  so the turn that finds the new command retires the old one.
+- The command ran and reported a failure, such as a red test run: nothing is
+  said about the procedure. It worked.
+
+The idea of keeping failures indexed by their symptom is from Meta's
+[Self-Improving Memory](https://facebookresearch.github.io/RAM/blogs/self_improving_memory/),
+where the memory design that did well on a codebase task had a short
+quickstart and a registry of fixes indexed by symptom. Here the quickstart is
+"Running things here" and the index is the graph.
 
 ### Relationships
 
-- `TOUCHES` records that a memory is about a file, with `mode` `read` or
+- `TOUCHES` records that an item is about a file, with `mode` `read` or
   `modified`. `MENTIONS` does the same for entities.
 - `APPLIES_TO` is the scope of a piece of knowledge: the code it governs.
   Opening a file brings up what applies to it, directly, through an entity
@@ -237,7 +353,7 @@ graph LR
 - `SUPERSEDES` points from the newer item to the one it replaced, and sets the
   older item's `status` and `valid_to`. The current item is the active head of
   the chain.
-- `SUPPORTED_BY`, `CONTRADICTS`, `IMPLEMENTS` and `REFINES` are the evidence
+- `SUPPORTED_BY`, `CONTRADICTS` and `REFINES` are the evidence
   trail. Each carries `confidence`, `source` (`extraction`, `heuristic`, `llm`,
   `user`) and a reason, so a link can be weighted, audited and undone.
 
@@ -270,31 +386,51 @@ and none can fail a session: every error is swallowed and the hook exits 0.
 | --- | --- |
 | `SessionStart` | Starts the worker if needed and injects the session-start context |
 | `UserPromptSubmit` | Records the request |
-| `PostToolUse`, `PostToolUseFailure` | Buffers the tool call for extraction (asynchronous, does not delay the agent) |
-| `PreToolUse` on `Read`, `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `Bash` | Injects the knowledge that applies to the file being touched |
-| `Stop` | Extracts memories from the turn that just ended, then writes the session note |
+| `PostToolUse` | Buffers the tool call for extraction (asynchronous, does not delay the agent) |
+| `PostToolUseFailure` | Buffers the failed call, and injects what memory holds about that error or the command that failed |
+| `PreToolUse` on `Read`, `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `Bash` | Injects the knowledge that applies to the file being touched, or to the command about to run |
+| `Stop` | Extracts knowledge from the turn that just ended, if it edited a file or got a failing command to work |
 | `SessionEnd` | Closes the session |
 
-**Memory is written only after a turn that edited files.** When the agent
-stops, the worker checks whether the turn changed a file: with a file tool, or
-through the shell, which shows as a modified or new file in the git working
-tree, or a commit. If it did, the turn is extracted from the request, the tool
-calls and the agent's closing message. A turn that only read, searched, ran
-the tests or talked makes no model call and leaves no memory or note. Only a
+**Memory is written only after a turn that edited files or got a failing
+command to work.** When the agent stops, the worker checks whether the turn
+changed a file: with a file tool, or through the shell, which shows as a
+modified or new file in the git working tree, or a commit. It also checks
+whether a shell command failed in the turn and the same command then worked,
+or another one did after a command that could not be run at all: that turn
+found out how something is run here, which is knowledge even when no file
+changed. It does not count when memory already held the command that worked.
+If either holds, the turn is extracted from the request, the tool calls and
+the agent's closing message. A turn that only read, searched, ran
+the tests or talked makes no model call and leaves no memory. Only a
 very long turn (20 tool calls or about 60,000 characters) is cut into batches;
 the calls just before its first edit are extracted with it.
 `RELATE_MEMORY_EXTRACT=always` extracts every turn, conversation included.
 
-![When memory is written](docs/diagrams/capture-gate.svg)
+A turn that is extracted costs two model calls at most:
+
+1. **Extraction** reads the request, the tool calls, the agent's own words and
+   what memory already holds about the files and commands involved, and writes
+   the knowledge. It is told to leave out what was done, since the history has
+   that, and anything about the change that someone reading the changed lines
+   would already know. A small edit with nothing to learn leaves nothing.
+2. **The judge** compares everything the first call wrote with what is already
+   held, in one call. It runs only when something was written and there is
+   existing knowledge to compare it with (see
+   [How knowledge changes](#how-knowledge-changes)).
+
+Between the two, the worker works out without a model which files, symbols,
+commands and errors each item is about, and which lines of code it rests on.
 
 In Claude Code, extraction also reads what the agent wrote before each tool
 call: its text to you and, where the transcript holds it, its thinking. That is
 where the reason for a choice is usually said. The worker reads it from the
 session's transcript when it extracts, so the agent calls no tool for it.
 Current models write little there, so a Claude Code session gets one standing
-line at its start: when you choose between approaches or find something
-surprising, say why in one short line before acting. The other agents have no
-transcript the worker reads, and are not asked.
+line at its start: when you choose between approaches, run into a trap or a
+surprise, or get a failing command to work, say why or what fixed it in one
+short line before moving on. The other agents have no transcript the worker
+reads, and are not asked.
 
 You can switch a project off, from its directory. Its sessions are then not
 recorded and get no memory context:
@@ -305,7 +441,10 @@ node src/cli.ts project off
 node src/cli.ts project on
 ```
 
-A hook call costs about 100 ms, most of it Node starting up.
+A hook call costs about 100 ms, most of it Node starting up. The hook for a
+failed call is the one capture hook that is waited for, so that what memory
+knows about the failure arrives with the error; a call that succeeds is never
+held up.
 
 The other agents use the same hook program with their own event names
 (`node hook.js <host> <event>`). An adapter per agent translates the payload:
@@ -327,9 +466,13 @@ for the agent, with ids to follow up on.
 | `decisions` | What currently holds, for the project or one file |
 | `why` | Rationale, originating request, scope and evidence for a memory |
 | `history` | The chain of versions that replaced one another |
-| `timeline` | What was recorded around a memory |
 | `remember` | Record something explicitly, optionally replacing an older item |
 | `retract` | Mark knowledge as wrong; the user confirms where the client can ask |
+
+The tools answer when the agent asks. What reaches it unasked, at the moment
+it applies, comes from the hooks; a server alone cannot see what the agent is
+about to do, and what it ships (instructions, tool descriptions, a skill) is
+the same in every session.
 
 `search` seeds from the text and vector indexes, then follows the graph: from
 a matching memory to the knowledge that governs the same files, and from a
@@ -341,8 +484,8 @@ revisions to the rest. On top of the tools it offers:
 
 - **Server instructions**: one paragraph on when to reach for memory.
 - **`search` and `decisions` loaded upfront** (`anthropic/alwaysLoad`), so
-  Claude Code does not hide them behind tool search; the other six are found
-  by search when needed. Titles and read-only hints on all eight.
+  Claude Code does not hide them behind tool search; the other five are found
+  by search when needed. Titles and read-only hints on all seven.
 - **A skill over MCP**, `using-project-memory`, on when to look, how far to
   trust what comes back and how to follow a decision. Claude Code 2.1.331 and
   later lists it as `plugin_relate-memory_memory:using-project-memory` in
@@ -353,7 +496,7 @@ revisions to the rest. On top of the tools it offers:
 In the [memory Q&A eval](eval/memory-qa/README.md) these changes took the
 agent from using memory in 8 of 18 sessions to 17 of 18, and from 10 to 17
 correct answers. The skill was offered in every interactive session and
-loaded in none.
+loaded in none. (Measured when the server had an eighth tool, `timeline`.)
 
 ## SWE-ContextBench
 
@@ -364,6 +507,10 @@ Code with no plugin, with claude-mem 17.0.0 and with relate-memory: the earlier
 task's recorded session (35 to 65 tool calls) is replayed through each plugin's
 hooks, then a fresh session solves the later task and hidden tests grade the
 patch. Full write-up: [eval/swe-context/README.md](eval/swe-context/README.md).
+
+These runs were made before memory became knowledge only: relate-memory then
+also recorded what each session did and a note for each session, and showed
+both at session start. They have not been repeated since.
 
 20 tasks, one to three runs per arm, `claude-sonnet-5-5` solving,
 `claude-haiku-5-5` for memory in both plugins:
@@ -429,13 +576,13 @@ verdicts, and claude-mem's own read-gate suite run on relate-memory.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `RELATE_MEMORY_DATA_DIR` | `~/.relate-memory` | Where the graph, embeddings and log live |
-| `RELATE_MEMORY_MODEL` | `claude-haiku-5-5` | Model for extraction, summaries and relation verdicts |
+| `RELATE_MEMORY_MODEL` | `claude-haiku-5-5` | Model for extraction and relation verdicts |
 | `RELATE_MEMORY_JUDGE` | unset | `decisions` sends relation verdicts to OpenAI's Decisions API (`gpt-6-luna`) and needs `OPENAI_API_KEY`. A verdict takes about 0.3 s where the default takes about 8 s, and it makes fewer wrong retirements and drops, but on real sessions it retired 1 of 9 replaced items where the default retired 6 ([eval/judge-bench](eval/judge-bench/README.md)). `decisions-first` asks the Decisions API first and the default judge only when it sees any relation: the same verdicts as the default on every measured pair, with the default judge called on about half of the comparisons. With either setting the judge is asked about one new item at a time, where the default asks once for everything a batch produced. See [Your data](#your-data) |
 | `RELATE_MEMORY_PORT` | free port | Worker port; the chosen one is written to `worker.json` |
 | `RELATE_MEMORY_COMPARISON_LOG` | unset | A file every knowledge comparison is appended to as JSON lines. For the judge benchmark; leave unset otherwise |
 | `RELATE_MEMORY_CAPTURE` | on | `off` makes the worker recall-only: memory is still injected and searchable, but sessions are not recorded |
 | `RELATE_MEMORY_AGENT_TEXT` | on | `off` leaves what the agent wrote between its tool calls out of extraction; the session's transcript is then never opened, and the session is not asked to say why |
-| `RELATE_MEMORY_EXTRACT` | `edits` | Extract a turn only when it edited a file. `always` extracts every turn, conversation included |
+| `RELATE_MEMORY_EXTRACT` | `edits` | Extract a turn only when it edited a file or got a failing command to work. `always` extracts every turn, conversation included |
 
 ## Your data
 
@@ -500,18 +647,44 @@ npm run eval:read-gate                          # claude-mem's read-gate suite, 
 npm run eval:swe-context -- solve --work <dir> --arm relate   # needs Docker to grade; see its README
 ```
 
-The two `eval/llm` scripts make about 60 small model calls in total.
+The two `eval/llm` scripts make about 70 small model calls in total.
 
 ## Limitations
 
 - Tested end to end on one small throwaway project and on replays of 20 recorded
   sessions. No benefit on task success has been measured.
+- The benchmark runs and the timings in this README were made when memory also
+  held events and session notes. Since it became knowledge only, the model
+  evals, the tests and about a dozen short live sessions have been run; the
+  benchmarks have not.
+- Pitfalls are tied to shell commands. What is known about another kind of
+  tool (an MCP tool, a web fetch) reaches the agent only when a call fails
+  with a recorded error. An error is recognised by its words occurring in the
+  new message, so a different failure that prints the same words gets the
+  same hint; the hint says so. Hints after a failure are given in Claude Code
+  only; the other agents get what is known about a command with their shell
+  hook. Measured on eval scenarios and six short live sessions, not on real
+  projects.
+- A command is known to be stale only when it cannot be run at all, by a short
+  list of shell messages. One that still runs and does the wrong thing, or
+  fails for a reason of its own, is not noticed. State of one machine or one
+  checkout ("the dev database does not exist yet") can be recorded as if it
+  held everywhere.
+- Text a hook adds to a session is part of the prompt. A longer wording of the
+  line that asks the agent to say why, which also said that memory reads what
+  the agent writes between tool calls, got both sessions it was tried in
+  refused by Sonnet 5.5's safeguards before the agent did anything. The line
+  in use ran in five of five sessions; that is all that has been checked.
+- Memory does not say what earlier sessions did or where one stopped: that is
+  left to the repository's history. Work that was never committed and taught
+  nothing leaves no trace. Whether the environment and procedure items save a
+  later session time has not been measured.
 - The check against the code only sees edits made with the file tools. A change
   made through the shell (`sed`, a heredoc) leaves no lines to compare, so
   memories that rest on it are never reported as missing from the code.
-- A memory recorded at a different commit than the one checked out is not
-  flagged unless it rests on an edit.
-- Session notes are shown at session start but are not searchable.
+- A memory recorded at a different commit than the one checked out is flagged
+  only when lines it rests on are gone. A statement that was inexact when
+  written, or is about something being absent, is not caught.
 - Entities are matched by exact key or unique name only; near-duplicates are not
   merged.
 - The worker uses about 250 MB with the embedding model loaded, and more as

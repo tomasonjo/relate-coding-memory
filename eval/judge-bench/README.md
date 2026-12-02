@@ -169,27 +169,12 @@ under each way of judging. Only replayed pairs can be used here: a constructed
 item has no tool calls to extract it from. `inline.ts run --plain` is the control:
 the worker's extraction prompt as it is, shown the same items.
 
-`twocall.ts` measures splitting extraction differently: a first call that
-writes the events from the request, the agent's own text and the tool calls
-without their results, and leaves leads; and a second that runs only when there
-are leads, reads the results they point to and the existing knowledge, and
-writes the knowledge with its relations.
-
-```bash
-node eval/judge-bench/twocall.ts prepare --work $JB_WORK              # no model calls
-node eval/judge-bench/twocall.ts run --work $JB_WORK --arm said       # the agent's text without its thinking
-node eval/judge-bench/twocall.ts run --work $JB_WORK --arm thinking
-node eval/judge-bench/twocall.ts score --work $JB_WORK
-node eval/judge-bench/twocall.ts grade --work $JB_WORK --sample 40    # claude-sonnet-5-5, blind, against today's extraction
-node eval/judge-bench/twocall.ts grades
-```
-
-`prepare` reads each replayed session's transcript for the agent's text and a
-copy of each repository's store for what today's pipeline wrote and what was
-known when a batch ran. The existing items shown to the second call are chosen
-from the first call's output, before any knowledge is written. `score` compares
-with today's pipeline: calls, cost, what was written, which results were shown,
-and what was retired. Results are in `results/twocall`.
+A third split was measured and its script removed: a first call that wrote
+events from the request, the agent's own text and the tool calls without their
+results, and a second call for knowledge and its relations. It depended on
+events, which memory no longer holds. The script is `eval/judge-bench/twocall.ts`
+at commit `da5cb94`, its results are in `results/twocall`, and the account is
+in `eval/RESULTS.md` ("Extraction in two calls").
 
 A judge named `noconf:<judge>` is asked without a confidence: the line that asks
 for one is cut from the prompt and the field from the schema, and its answers

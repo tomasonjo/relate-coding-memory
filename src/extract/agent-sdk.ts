@@ -1,9 +1,9 @@
 import os from "node:os";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { EXTRACTOR_ENV } from "../config.ts";
-import type { ExtractedMemory, ExtractedSummary, ExtractionContext, Extractor, KnowledgeRelation, RelationInput, SummaryInput, ToolEvent } from "../core/capture.ts";
-import { buildExtractionPrompt, buildRelationBatchPrompt, buildRelationPrompt, buildSummaryPrompt, EXTRACTION_SYSTEM_PROMPT, RELATION_BATCH_SYSTEM_PROMPT, RELATION_SYSTEM_PROMPT, SUMMARY_SYSTEM_PROMPT } from "./prompt.ts";
-import { MEMORIES_SCHEMA, parseMemories, parseRelations, parseRelationsBatch, parseSummary, RELATIONS_BATCH_SCHEMA, RELATIONS_SCHEMA, SUMMARY_SCHEMA } from "./schema.ts";
+import type { ExtractedMemory, ExtractionContext, Extractor, KnowledgeRelation, RelationInput, ToolEvent } from "../core/capture.ts";
+import { buildExtractionPrompt, buildRelationBatchPrompt, buildRelationPrompt, EXTRACTION_SYSTEM_PROMPT, RELATION_BATCH_SYSTEM_PROMPT, RELATION_SYSTEM_PROMPT } from "./prompt.ts";
+import { MEMORIES_SCHEMA, parseMemories, parseRelations, parseRelationsBatch, RELATIONS_BATCH_SCHEMA, RELATIONS_SCHEMA } from "./schema.ts";
 
 export interface AgentSdkExtractorOptions {
   model: string;
@@ -31,11 +31,6 @@ export class AgentSdkExtractor implements Extractor {
     const output = await this.complete(EXTRACTION_SYSTEM_PROMPT, buildExtractionPrompt(context, events), MEMORIES_SCHEMA);
     const replaceable = [...(context.known ?? []).map((k) => k.id), ...(context.alreadyRecorded ?? []).flatMap((r) => (r.id !== undefined ? [r.id] : []))];
     return parseMemories(output, replaceable);
-  }
-
-  async summarize(input: SummaryInput): Promise<ExtractedSummary | null> {
-    const output = await this.complete(SUMMARY_SYSTEM_PROMPT, buildSummaryPrompt(input), SUMMARY_SCHEMA);
-    return parseSummary(output);
   }
 
   async relateKnowledge(input: RelationInput): Promise<KnowledgeRelation[]> {

@@ -126,16 +126,15 @@ export async function buildFixture(dir: string): Promise<{ repo: string; data: s
   const c5 = add(knowledge("fact", "Product prices are cached for 5 minutes since the CDN change.", { appliesTo: { files: ["src/pricing/cache.ts"] } }));
   store.linkEvidence(c5.id, "CONTRADICTS", c10.id, { confidence: 0.8, source: "llm", reason: "Different cache durations for the same prices." });
 
-  // 7. Past work.
-  add({
-    type: "event",
-    kind: "bugfix",
-    project: PROJECT,
-    title: "Webhook retries no longer send duplicate confirmation emails",
-    narrative: "Retried payment webhooks re-sent the order confirmation email. The retry loop now records the delivery id and skips ones already handled.",
-    files: [{ path: "src/webhooks/retry.ts", mode: "modified" }],
-    verified: "yes",
-  });
+  // 7. What an earlier fix left behind. The fix itself is in the repository's history; memory holds the trap it closed.
+  add(
+    knowledge("gotcha", "Payment webhooks are retried, so the retry loop must skip delivery ids it has already handled or the order confirmation email is sent twice.", {
+      title: "Webhook retries and duplicate confirmation emails",
+      narrative: "Retried payment webhooks re-sent the order confirmation email. The retry loop now records the delivery id and skips ones already handled.",
+      files: [{ path: "src/webhooks/retry.ts", mode: "modified" }],
+      appliesTo: { files: ["src/webhooks/retry.ts"] },
+    }),
+  );
   // 8. A rule scoped to a function.
   add(
     knowledge("decision", "applyCoupon must run after tax is computed: coupons apply to the taxed line price.", {
@@ -181,7 +180,7 @@ export const QUESTIONS: Question[] = [
   { id: "idem", reference: "Mobile clients retry on timeouts and retried requests created duplicate orders; the header lets the server recognise a retry.", tests: "rationale (why)", prompt: "Why does creating an order require an Idempotency-Key header?", expect: [["retr"], ["duplicate"]] },
   { id: "deploy", reference: "First deploys could go out any weekday; then Friday deploys needed the on-call engineer's approval; now there are no deploys on Fridays, hotfixes go through on-call.", tests: "three versions (history)", prompt: "How has this project's policy on Friday deploys changed over time?", expect: [["approv"], ["weekday", "any day"], ["no deploy", "no friday", "not on friday", "closed", "not allowed", "banned"]] },
   { id: "cache", reference: "Memory disagrees: one record says 10 minutes, a later one says 5 minutes since the CDN change; the two are in conflict.", tests: "disputed pair (CONTRADICTS)", prompt: "How long are product prices cached?", expect: [["10"], ["5 min", "five min", "5-min"]] },
-  { id: "webhook", reference: "Yes: retried payment webhooks re-sent the confirmation email (duplicates); it was fixed in src/webhooks/retry.ts by skipping delivery ids already handled.", tests: "past work (event)", prompt: "Has anyone fixed a problem with webhook retries before? What was it, and in which file?", expect: [["duplicate"], ["retry.ts"]] },
+  { id: "webhook", reference: "Yes: retried payment webhooks re-sent the confirmation email (duplicates); it was fixed in src/webhooks/retry.ts by skipping delivery ids already handled.", tests: "what an earlier fix learned (gotcha)", prompt: "Has anyone fixed a problem with webhook retries before? What was it, and in which file?", expect: [["duplicate"], ["retry.ts"]] },
   { id: "coupon", reference: "applyCoupon must run after tax is computed: coupons apply to the taxed line price.", tests: "rule scoped to a function (entity)", prompt: "Before I touch applyCoupon: is there a rule about when it has to run?", expect: [["after tax", "after the tax", "taxed", "after tax is computed"]] },
   { id: "refund", reference: "No: refunds go through the refunds queue and are processed by a background worker (the claim that they are synchronous was retracted).", tests: "retracted claim", prompt: "Are refunds processed synchronously?", expect: [["queue"]] },
 ];

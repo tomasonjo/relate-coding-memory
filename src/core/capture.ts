@@ -1,4 +1,4 @@
-import type { EntityRef, EventKind, FileTouch, KnowledgeKind, KnowledgeMemory, Memory, Verified } from "./types.ts";
+import type { EntityRef, FileTouch, KnowledgeKind, KnowledgeMemory } from "./types.ts";
 
 /** One tool call the agent made, as reported by a host. */
 export interface ToolEvent {
@@ -28,42 +28,33 @@ export interface ExtractionContext {
   /** What the agent said when it finished the turn. Often the only place its reasoning is stated. */
   agentMessage?: string;
   /**
-   * What is currently held true about the files this stretch touched. Shown so it is not written
-   * again, and so that work which makes an item false can say which item it replaces.
+   * What is currently held true about the files this stretch touched, and about running things in
+   * the project. Shown so it is not written again, and so that work which makes an item false can
+   * say which item it replaces.
    */
   known?: { id: number; kind: KnowledgeKind; statement: string }[];
   /** True when the batch was cut in the middle of a turn: the agent is still working and more calls follow. */
   inProgress?: boolean;
   /**
-   * The memories this session has already produced, so the same thing is not written twice.
-   * Knowledge carries its id: when later work in the session makes it untrue, extraction can say which item it replaces.
+   * The knowledge this session has already produced, so the same thing is not written twice.
+   * An item carries its id when later work in the session may replace it: extraction can then say which item it replaces.
    */
   alreadyRecorded?: RecordedItem[];
 }
 
 export interface RecordedItem {
-  /** Present for knowledge, which can be replaced; absent for events, which are history. */
+  /** Present when the session recorded the item itself and it is still current, so it can be replaced. */
   id?: number;
   line: string;
 }
 
-interface ExtractedBase {
+export interface ExtractedKnowledge {
+  type: "knowledge";
   title: string;
   narrative: string;
   facts: string[];
   files: FileTouch[];
   entities: EntityRef[];
-}
-
-export interface ExtractedEvent extends ExtractedBase {
-  type: "event";
-  kind: EventKind;
-  /** Whether the session showed the work working; absent when extraction did not say. */
-  verified?: Verified;
-}
-
-export interface ExtractedKnowledge extends ExtractedBase {
-  type: "knowledge";
   kind: KnowledgeKind;
   statement: string;
   rationale?: string;
@@ -85,21 +76,7 @@ export interface QuotedLines {
   lines: string[];
 }
 
-export type ExtractedMemory = ExtractedEvent | ExtractedKnowledge;
-
-export interface ExtractedSummary {
-  request: string;
-  learned: string;
-  completed: string;
-  nextSteps: string;
-}
-
-export interface SummaryInput {
-  project: string;
-  prompts: string[];
-  memories: Memory[];
-  lastAssistantMessage?: string;
-}
+export type ExtractedMemory = ExtractedKnowledge;
 
 /**
  * How an existing piece of knowledge stands once a new one arrives.
@@ -134,15 +111,16 @@ export interface RelationInput {
   existing: KnowledgeMemory[];
 }
 
-/** Turns raw activity into memories. The only component that calls an LLM during capture. */
+/**
+ * Turns raw activity into memories. The only component that calls an LLM during capture: once to
+ * extract a batch, and once more to compare what it found with what is already known.
+ */
 export interface Extractor {
   /**
    * Returns an empty list when nothing in the batch is worth remembering.
    * `events` may be empty for a turn that was only conversation; the request and closing message are then the source.
    */
   extractMemories(context: ExtractionContext, events: ToolEvent[]): Promise<ExtractedMemory[]>;
-  /** Returns null when the session did nothing worth summarizing. */
-  summarize(input: SummaryInput): Promise<ExtractedSummary | null>;
   /** Classifies each existing item against the incoming one. Items left out count as unrelated. */
   relateKnowledge(input: RelationInput): Promise<KnowledgeRelation[]>;
   /**

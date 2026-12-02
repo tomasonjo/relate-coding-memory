@@ -2,7 +2,6 @@
 // leave the hook process, and building the worker requests.
 import { clipMiddle } from "../core/clip.ts";
 import type { HookReply, WorkerRequest } from "../core/host.ts";
-import { pathsInCommand } from "../core/keys.ts";
 import { stripPrivate, stripPrivateDeep } from "../core/privacy.ts";
 
 /** The name the memory tools are registered under in hosts set up by `relate-memory install`. */
@@ -88,11 +87,20 @@ export const fileContext = (session: SessionRef, filePath: string): WorkerReques
   body: { sessionId: session.sessionId, cwd: session.cwd, filePath },
 });
 
-/** Agents often read and edit files through the shell instead of the file tools. */
+/**
+ * What memory holds about a shell command that is about to run: about the command itself, and about
+ * the files it names, since agents often read and edit files through the shell instead of the file tools.
+ */
 export function commandContext(session: SessionRef, command: unknown): WorkerRequest | null {
-  // A command that names no file has nothing to look up; skip the round trip.
-  if (typeof command !== "string" || pathsInCommand(command).length === 0) return null;
-  return { path: "/v1/context/command", body: { sessionId: session.sessionId, cwd: session.cwd, command: command.slice(0, 4_000) } };
+  if (typeof command !== "string" || !command.trim()) return null;
+  return { path: "/v1/context/command", body: { sessionId: session.sessionId, cwd: session.cwd, command: stripPrivate(command).slice(0, 4_000) } };
+}
+
+/** What memory holds about a failure that just happened. Null when there is no error text to look up. */
+export function failureContext(session: SessionRef, failure: { error: unknown; command?: unknown }): WorkerRequest | null {
+  if (typeof failure.error !== "string" || !failure.error.trim()) return null;
+  const command = typeof failure.command === "string" && failure.command.trim() ? stripPrivate(failure.command).slice(0, 4_000) : undefined;
+  return { path: "/v1/context/failure", body: { sessionId: session.sessionId, cwd: session.cwd, error: clipMiddle(stripPrivate(failure.error), 4_000), ...(command ? { command } : {}) } };
 }
 
 /**

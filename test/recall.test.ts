@@ -4,15 +4,14 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import type { Embedder } from "../src/core/search.ts";
-import type { NewKnowledge } from "../src/core/types.ts";
-import { formatSessionContext } from "../src/pipeline/format.ts";
+import type { KnowledgeKind, KnowledgeMemory, NewKnowledge } from "../src/core/types.ts";
+import { formatSessionContext, SETUP_TITLE } from "../src/pipeline/format.ts";
 import { RecallService } from "../src/pipeline/recall.ts";
 import { LexicalIndex, stem, tokenize } from "../src/search/lexical.ts";
 import { VectorIndex } from "../src/search/vectors.ts";
 import { RelateMemoryStore } from "../src/store/relate-store.ts";
 
 const P = "shop";
-const DAY = 86_400_000;
 const NOW = 1_800_000_000_000;
 
 /**
@@ -51,7 +50,7 @@ function setup(withVectors = true) {
   const embedder = new ConceptEmbedder();
   const lexical = new LexicalIndex();
   const vector = withVectors ? new VectorIndex(embedder) : undefined;
-  const recall = new RecallService(store, { lexical, ...(vector ? { vector } : {}) }, { now: () => NOW + 10 * DAY });
+  const recall = new RecallService(store, { lexical, ...(vector ? { vector } : {}) });
   const add = (memory: Parameters<typeof store.addMemory>[0]) => {
     const stored = store.addMemory(memory);
     recall.index(stored);
@@ -81,7 +80,7 @@ test("tokenizer keeps identifiers whole and also splits them", () => {
 test("lexical search ranks by relevance, weights the statement, and stays inside the project", () => {
   const { add, lexical } = setup(false);
   const inTitle = add(knowledge("Retries use exponential backoff"));
-  const inBody = add({ type: "event", kind: "change", project: P, title: "Tuned the uploader", narrative: "Changed backoff once." });
+  const inBody = add(knowledge("The uploader sends files in chunks", { kind: "fact", narrative: "Its backoff was changed once." }));
   add(knowledge("Unrelated logging rule"));
   add(knowledge("Backoff elsewhere", { project: "other" }));
   assert.deepEqual(lexical.search("backoff", { project: P, limit: 10 }).map((h) => h.id), [inTitle.id, inBody.id]);
@@ -106,19 +105,18 @@ test("search finds by meaning what the words alone miss, and says why", async ()
   assert.deepEqual(await recall.search(P, "kubernetes ingress"), []);
 });
 
-test("search follows the graph from a matching event to the knowledge that governs its file", async () => {
+test("search follows the graph from a matching memory to the knowledge that governs its file", async () => {
   const { add, recall } = setup();
   const rule = add(knowledge("Never log request bodies", { kind: "convention", appliesTo: { files: ["src/http/server.ts"] } }));
-  const event = add({
-    type: "event", kind: "bugfix", project: P, title: "Fixed keepalive timeout",
-    narrative: "The listener dropped idle sockets.", files: [{ path: "src/http/server.ts", mode: "modified" }],
-  });
+  const seed = add(knowledge("The keepalive timeout is 65 seconds", {
+    kind: "fact", narrative: "The listener dropped idle sockets before that.", files: [{ path: "src/http/server.ts", mode: "modified" }],
+  }));
   add(knowledge("Billing rounds half up", { appliesTo: { files: ["src/billing/round.ts"] } }));
   await recall.idle();
 
   const results = await recall.search(P, "keepalive timeout");
-  assert.deepEqual(ids(results), [event.id, rule.id]);
-  assert.deepEqual(results[1].why, [`applies to src/http/server.ts, which #${event.id} is about`]);
+  assert.deepEqual(ids(results), [seed.id, rule.id]);
+  assert.deepEqual(results[1].why, [`applies to src/http/server.ts, which #${seed.id} is about`]);
   assert.ok(results[1].score < results[0].score, "knowledge reached through the graph ranks below its seed");
 });
 
@@ -140,7 +138,7 @@ test("a superseded match brings its current version to the top and stays, labell
 test("retracted knowledge is demoted and labelled", async () => {
   const { store, add, recall } = setup(false);
   const wrong = add(knowledge("Webhook retries are capped at three"));
-  const right = add({ type: "event", kind: "change", project: P, title: "Raised webhook retries cap", narrative: "" });
+  const right = add(knowledge("The webhook retries cap is configurable", { kind: "fact" }));
   store.retract(wrong.id, "the cap is configurable", NOW);
   const results = await recall.search(P, "webhook retries capped");
   assert.deepEqual(ids(results), [right.id, wrong.id]);
@@ -196,8 +194,6 @@ test("session context lists conventions first and is null for an empty project",
   const old = add(knowledge("Use SQLite"));
   const next = add(knowledge("Use RelateDB"));
   store.supersede(next.id, old.id, { confidence: 1, source: "user" });
-  add({ type: "event", kind: "bugfix", project: P, title: "Fixed token refresh race", narrative: "" });
-  store.saveSummary({ sessionId: "s1", request: "Harden login", learned: "", completed: "Serialized refresh", nextSteps: "Add tests", createdAt: NOW });
 
   const text = recall.sessionContext(P) as string;
   const lines = text.split("\n");
@@ -205,8 +201,39 @@ test("session context lists conventions first and is null for an empty project",
   assert.ok(at("Always use pnpm") < at("Sessions expire after one hour"), "conventions come first");
   assert.ok(at("Use RelateDB") > 0);
   assert.equal(at("Use SQLite"), -1, "superseded knowledge is not injected");
-  assert.match(text, /## Recent sessions\n- \d{4}-\d\d-\d\d: Harden login Done: Serialized refresh Next: Add tests/);
-  assert.match(text, /## Recent work\n- \d{4}-\d\d-\d\d \[bugfix #\d+\] Fixed token refresh race/);
+  // What a session did is not memory: there is nothing but knowledge to list.
+  assert.deepEqual(lines.filter((l) => l.startsWith("## ")), ["## What currently holds"]);
+});
+
+test("session context lists what it takes to run things apart, the environment before the commands", () => {
+  const { add, recall } = setup(false);
+  const command = add(knowledge("Run the tests with: pnpm test", { kind: "procedure" }));
+  const fact = add(knowledge("Sessions expire after one hour", { kind: "fact" }));
+  const node = add(knowledge("The tests need Node 22 or later", { kind: "environment" }));
+  const rule = add(knowledge("Always use pnpm", { kind: "convention" }));
+  const build = add(knowledge("Build with: pnpm build", { kind: "procedure" }));
+  const text = recall.sessionContext(P) as string;
+  // Neither kind is listed with what holds about the code, and within a kind the most recently seen comes first.
+  assert.deepEqual(text.split("\n").slice(2), [
+    "",
+    "## What currently holds",
+    `- [convention #${rule.id}] Always use pnpm`,
+    `- [fact #${fact.id}] Sessions expire after one hour`,
+    "",
+    SETUP_TITLE,
+    `- [environment #${node.id}] The tests need Node 22 or later`,
+    `- [procedure #${build.id}] Build with: pnpm build`,
+    `- [procedure #${command.id}] Run the tests with: pnpm test`,
+  ]);
+  assert.equal(SETUP_TITLE, "## Running things here");
+});
+
+test("a project that only knows how it is run still gets that at session start", () => {
+  const { add, recall } = setup(false);
+  add(knowledge("Run the tests with: pnpm test", { kind: "procedure" }));
+  const text = recall.sessionContext(P) as string;
+  assert.match(text, /\n\n## Running things here\n- \[procedure #1\] Run the tests with: pnpm test$/);
+  assert.doesNotMatch(text, /What currently holds/);
 });
 
 test("an old convention stays in session context however many newer facts there are", () => {
@@ -219,16 +246,74 @@ test("an old convention stays in session context however many newer facts there 
   assert.doesNotMatch(text, /Fact number 5 /, "the oldest facts make room");
 });
 
-test("session context drops old work first to fit its budget", () => {
-  const k = (id: number) => ({ id, type: "knowledge" as const, kind: "decision" as const, project: P, title: "t", narrative: "", facts: [], createdAt: NOW, statement: `Decision number ${id} ${"x".repeat(80)}`, status: "active" as const, validFrom: NOW, seenCount: 1, lastSeen: NOW });
-  const e = (id: number) => ({ id, type: "event" as const, kind: "change" as const, project: P, title: `Event number ${id} ${"y".repeat(80)}`, narrative: "", facts: [], createdAt: NOW });
-  const input = { project: P, knowledge: [1, 2, 3].map(k), summaries: [], events: [10, 11, 12, 13].map(e) };
+test("how things are run stays in session context however many newer facts there are", () => {
+  const { add, recall } = setup(false);
+  add(knowledge("The tests need Node 22 or later", { kind: "environment" }));
+  add(knowledge("Run the tests with: pnpm test", { kind: "procedure" }));
+  for (const n of [1, 2, 3]) add(knowledge(`Convention number ${n} of the project`, { kind: "convention" }));
+  for (let n = 0; n < 40; n++) add(knowledge(`Fact number ${n} about the system`, { kind: "fact" }));
+  const text = recall.sessionContext(P) as string;
+  assert.match(text, /## Running things here\n- \[environment #1\] The tests need Node 22 or later\n- \[procedure #2\] Run the tests with: pnpm test$/);
+  assert.match(text, /Fact number 39 /);
+  // Thirty items in all: the setup items and the conventions take their places from the oldest facts.
+  assert.equal(text.match(/^- \[fact #/gm)?.length, 25);
+  assert.equal(text.match(/^- \[/gm)?.length, 30);
+});
+
+test("session context keeps room for at most ten items about running things", () => {
+  const { add, recall } = setup(false);
+  for (let n = 0; n < 12; n++) add(knowledge(`Run task ${n} with: pnpm task${n}`, { kind: "procedure" }));
+  for (let n = 0; n < 40; n++) add(knowledge(`Fact number ${n} about the system`, { kind: "fact" }));
+  const text = recall.sessionContext(P) as string;
+  assert.equal(text.match(/^- \[procedure #/gm)?.length, 10);
+  assert.match(text, /Run task 11 with/);
+  assert.doesNotMatch(text, /Run task 1 with/, "the least recently seen make room");
+  assert.equal(text.match(/^- \[fact #/gm)?.length, 20);
+});
+
+test("to fit its budget, session context drops what is not in the code first and how things are run last", () => {
+  const k = (id: number, kind: KnowledgeKind = "decision"): KnowledgeMemory => ({ id, type: "knowledge", kind, project: P, title: "t", narrative: "", facts: [], createdAt: NOW, statement: `Item number ${id} ${"x".repeat(80)}`, status: "active", validFrom: NOW, seenCount: 1, lastSeen: NOW });
+  const input = { project: P, knowledge: [k(1), k(2), k(3), k(4, "procedure"), k(5, "environment"), k(6), k(7)], gone: new Map([[6, ["a.ts"]], [7, ["a.ts"]]]) };
+  const kept = (text: string) => [...text.matchAll(/Item number (\d)/g)].map((m) => Number(m[1]));
   const full = formatSessionContext({ ...input, budget: 10_000 }) as string;
-  assert.match(full, /Event number 13/);
+  assert.deepEqual(kept(full), [1, 2, 3, 5, 4, 6, 7]);
+
   const tight = formatSessionContext({ ...input, budget: full.length - 150 }) as string;
   assert.ok(tight.length <= full.length - 150);
-  assert.match(tight, /Decision number 3/);
-  assert.doesNotMatch(tight, /Event number 13/);
+  assert.deepEqual(kept(tight), [1, 2, 3, 5, 4]);
+  assert.doesNotMatch(tight, /Not in the code now/);
+
+  // Tighter still: what holds about the code goes, from its tail, before anything about running things.
+  const tighter = formatSessionContext({ ...input, budget: tight.length - 150 }) as string;
+  assert.ok(tighter.length <= tight.length - 150);
+  assert.deepEqual(kept(tighter), [1, 5, 4]);
+  const tightest = formatSessionContext({ ...input, budget: tighter.length - 150 }) as string;
+  assert.deepEqual(kept(tightest), [5]);
+  assert.doesNotMatch(tightest, /What currently holds/);
+
+  // Nothing known: nothing to say.
+  assert.equal(formatSessionContext({ project: P, knowledge: [], budget: 10_000 }), null);
+});
+
+test("at session start a decision and a gotcha carry their reason, and reasons go before any line does", () => {
+  const k = (id: number, kind: KnowledgeKind): KnowledgeMemory => ({ id, type: "knowledge", kind, project: P, title: "t", narrative: "", facts: [], createdAt: NOW, statement: `Item number ${id}`, rationale: `reason ${id} ${"y".repeat(60)}`, status: "active", validFrom: NOW, seenCount: 1, lastSeen: NOW });
+  const input = { project: P, knowledge: [k(1, "decision"), k(2, "gotcha"), k(3, "convention"), k(4, "fact"), k(5, "procedure"), k(6, "decision")], gone: new Map([[6, ["a.ts"]]]) };
+  const reasons = (text: string) => [...text.matchAll(/Why: reason (\d)/g)].map((m) => Number(m[1]));
+  const items = (text: string) => [...text.matchAll(/Item number (\d)/g)].map((m) => Number(m[1]));
+  const full = formatSessionContext({ ...input, budget: 10_000 }) as string;
+  assert.match(full, /- \[decision #1\] Item number 1 Why: reason 1 y+\n/);
+  // Not a rule, a fact or a command, and not an item whose lines are gone from the code.
+  assert.deepEqual(reasons(full), [1, 2]);
+  assert.deepEqual(items(full), [3, 1, 2, 4, 5, 6]);
+
+  // Short of room: the last reason goes, then the other, and only then a line.
+  const tight = formatSessionContext({ ...input, budget: full.length - 10 }) as string;
+  assert.deepEqual(reasons(tight), [1]);
+  assert.deepEqual(items(tight), [3, 1, 2, 4, 5, 6]);
+  const tighter = formatSessionContext({ ...input, budget: tight.length - 10 }) as string;
+  assert.deepEqual(reasons(tighter), []);
+  assert.deepEqual(items(tighter), [3, 1, 2, 4, 5, 6]);
+  assert.deepEqual(items(formatSessionContext({ ...input, budget: tighter.length - 10 }) as string), [3, 1, 2, 4, 5]);
 });
 
 test("file context is injected once per session and again when the knowledge changes", () => {

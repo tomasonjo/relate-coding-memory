@@ -18,6 +18,10 @@ function decision(statement: string, extra: Partial<NewKnowledge> = {}): NewKnow
   return { type: "knowledge", kind: "decision", project: PROJECT, title: statement, narrative: "", statement, ...extra };
 }
 
+function fact(statement: string, extra: Partial<NewKnowledge> = {}): NewKnowledge {
+  return decision(statement, { kind: "fact", ...extra });
+}
+
 function isInvalid(err: unknown) {
   return err instanceof MemoryStoreError && err.code === "invalid";
 }
@@ -34,14 +38,15 @@ test("bootstrap is idempotent and records the schema version", () => {
   assert.throws(() => store.endSession("nope", 1), isNotFound);
 });
 
-test("an event round-trips with its session, prompt, files and entities", () => {
+test("a memory round-trips with its session, prompt, files and entities", () => {
   const store = open();
   store.addPrompt({ sessionId: SESSION, number: 1, text: "fix the login bug", createdAt: 5 });
   const event = store.addMemory({
-    type: "event",
-    kind: "bugfix",
+    type: "knowledge",
+    kind: "procedure",
     project: PROJECT,
-    title: "Fixed token refresh race",
+    title: "Running the auth tests",
+    statement: "Run the auth tests with: node --test test/auth",
     narrative: "Two refreshes could overlap.",
     facts: ["refresh is now serialized"],
     sessionId: SESSION,
@@ -57,7 +62,7 @@ test("an event round-trips with its session, prompt, files and entities", () => 
     ],
   });
   assert.equal(event.id, 1);
-  assert.equal(event.type, "event");
+  assert.equal(event.kind, "procedure");
   assert.deepEqual(event.facts, ["refresh is now serialized"]);
   assert.equal(event.sessionId, SESSION);
   assert.equal(event.promptNumber, 1);
@@ -78,7 +83,7 @@ test("an event round-trips with its session, prompt, files and entities", () => 
 
 test("ids increase and getMemories keeps the requested order and skips unknown ids", () => {
   const store = open();
-  const a = store.addMemory({ type: "event", kind: "change", project: PROJECT, title: "a", narrative: "" });
+  const a = store.addMemory(fact("a"));
   const b = store.addMemory(decision("b"));
   assert.deepEqual([a.id, b.id], [1, 2]);
   assert.deepEqual(store.getMemories([2, 999, 1]).map((m) => m.title), ["b", "a"]);
@@ -87,7 +92,9 @@ test("ids increase and getMemories keeps the requested order and skips unknown i
 
 test("invalid memories are rejected and leave nothing behind", () => {
   const store = open();
-  assert.throws(() => store.addMemory({ type: "event", kind: "nonsense" as never, project: PROJECT, title: "x", narrative: "" }), isInvalid);
+  assert.throws(() => store.addMemory(decision("x", { kind: "nonsense" as never })), isInvalid);
+  // What a session did is not a memory any more.
+  assert.throws(() => store.addMemory({ ...decision("x"), type: "event", kind: "bugfix" } as never), isInvalid);
   assert.throws(() => store.addMemory(decision("  ")), isInvalid);
   // Unknown session: the whole write rolls back, including the id it took.
   assert.throws(() => store.addMemory(decision("orphan", { sessionId: "missing" })), isNotFound);
@@ -139,17 +146,15 @@ test("superseding makes the newer decision current and keeps the older one, labe
   assert.ok(old.validTo !== undefined && old.validTo > old.validFrom);
 });
 
-test("supersession rules: same project, knowledge only, active target, no self", () => {
+test("supersession rules: same project, active target, no self", () => {
   const store = open();
   const a = store.addMemory(decision("a"));
   const b = store.addMemory(decision("b"));
   const c = store.addMemory(decision("c"));
-  const event = store.addMemory({ type: "event", kind: "change", project: PROJECT, title: "e", narrative: "" });
   const foreign = store.addMemory(decision("x", { project: "other" }));
   const meta = { confidence: 1, source: "user" as const };
 
   assert.throws(() => store.supersede(a.id, a.id, meta), isInvalid);
-  assert.throws(() => store.supersede(a.id, event.id, meta), isInvalid);
   assert.throws(() => store.supersede(a.id, foreign.id, meta), isInvalid);
   assert.throws(() => store.supersede(a.id, 999, meta), isNotFound);
   store.supersede(b.id, a.id, meta);
@@ -185,55 +190,34 @@ test("evidence links are directional, deduplicated and show up in why()", () => 
   const store = open();
   const k = store.addMemory(decision("Serialize token refresh"));
   const finding = store.addMemory({ type: "knowledge", kind: "fact", project: PROJECT, title: "Refreshes overlap", narrative: "", statement: "Refreshes overlap" });
-  const fix = store.addMemory({ type: "event", kind: "bugfix", project: PROJECT, title: "Added a mutex", narrative: "" });
-  const objection = store.addMemory({ type: "event", kind: "change", project: PROJECT, title: "Mutex caused a deadlock", narrative: "" });
+  const detail = store.addMemory(fact("The mutex is per session"));
+  const objection = store.addMemory({ ...fact("The mutex deadlocks under load"), kind: "gotcha" });
 
   store.linkEvidence(k.id, "SUPPORTED_BY", finding.id, { confidence: 0.5, source: "heuristic" });
   store.linkEvidence(k.id, "SUPPORTED_BY", finding.id, { confidence: 0.9, source: "llm" });
-  store.linkEvidence(fix.id, "IMPLEMENTS", k.id, { confidence: 0.7, source: "heuristic" });
+  store.linkEvidence(k.id, "REFINES", detail.id, { confidence: 0.7, source: "llm" });
   store.linkEvidence(objection.id, "CONTRADICTS", k.id, { confidence: 0.6, source: "llm" });
 
   const evidence = store.why(k.id)!.evidence.map((e) => [e.type, e.memory.id, e.confidence, e.source]);
   assert.deepEqual(evidence, [
     ["SUPPORTED_BY", finding.id, 0.9, "llm"],
     ["CONTRADICTS", objection.id, 0.6, "llm"],
-    ["IMPLEMENTS", fix.id, 0.7, "heuristic"],
+    ["REFINES", detail.id, 0.7, "llm"],
   ]);
-  assert.throws(() => store.linkEvidence(fix.id, "SUPPORTED_BY", k.id, { confidence: 1, source: "user" }), isInvalid);
-  assert.throws(() => store.linkEvidence(k.id, "IMPLEMENTS", finding.id, { confidence: 1, source: "user" }), isInvalid);
-  assert.throws(() => store.linkEvidence(k.id, "CONTRADICTS", fix.id, { confidence: 1, source: "user" }), isInvalid);
+  assert.throws(() => store.linkEvidence(k.id, "IMPLEMENTS" as never, finding.id, { confidence: 1, source: "user" }), isInvalid);
+  assert.throws(() => store.linkEvidence(k.id, "SUPPORTED_BY", k.id, { confidence: 1, source: "user" }), isInvalid);
+  assert.throws(() => store.linkEvidence(k.id, "SUPPORTED_BY", 999, { confidence: 1, source: "user" }), isNotFound);
   assert.equal(store.why(999), undefined);
 });
 
-test("timeline returns neighbours in order within the anchor's project", () => {
-  const store = open();
-  const ids: number[] = [];
-  for (let i = 0; i < 6; i++) {
-    ids.push(store.addMemory({ type: "event", kind: "change", project: i === 2 ? "other" : PROJECT, title: `m${i}`, narrative: "" }).id);
-  }
-  assert.deepEqual(store.timeline(ids[3], 2, 1).map((m) => m.title), ["m0", "m1", "m3", "m4"]);
-  assert.deepEqual(store.timeline(ids[0], 2, 0).map((m) => m.title), ["m0"]);
-  assert.throws(() => store.timeline(999, 1, 1), isNotFound);
-});
-
-test("recent memories, summaries and entities are scoped to a project", () => {
+test("recent memories and entities are scoped to a project", () => {
   const store = open();
   store.startSession({ id: "s2", project: "other", host: "claude-code", startedAt: 2 });
-  store.addMemory({ type: "event", kind: "feature", project: PROJECT, title: "old", narrative: "", createdAt: 100 });
-  store.addMemory({ type: "event", kind: "feature", project: PROJECT, title: "new", narrative: "", createdAt: 200, entities: [{ kind: "config", name: "MAX_RETRIES" }] });
-  store.addMemory({ type: "event", kind: "feature", project: "other", title: "elsewhere", narrative: "", createdAt: 300 });
+  store.addMemory(fact("old", { createdAt: 100 }));
+  store.addMemory(fact("new", { createdAt: 200, entities: [{ kind: "config", name: "MAX_RETRIES" }] }));
+  store.addMemory(fact("elsewhere", { project: "other", createdAt: 300 }));
   assert.deepEqual(store.recentMemories(PROJECT, 5).map((m) => m.title), ["new", "old"]);
   assert.deepEqual(store.recentMemories(PROJECT, 1).map((m) => m.title), ["new"]);
-
-  const summary = { request: "r", learned: "l", completed: "c", nextSteps: "n" };
-  store.startSession({ id: "s3", project: PROJECT, host: "claude-code", startedAt: 3 });
-  store.saveSummary({ sessionId: SESSION, ...summary, createdAt: 10 });
-  // Saving again for the same session replaces the note instead of adding one.
-  store.saveSummary({ sessionId: SESSION, ...summary, request: "revised", createdAt: 20 });
-  store.saveSummary({ sessionId: "s3", ...summary, request: "newest", createdAt: 25 });
-  store.saveSummary({ sessionId: "s2", ...summary, createdAt: 30 });
-  assert.deepEqual(store.latestSummaries(PROJECT, 5).map((s) => s.request), ["newest", "revised"]);
-  assert.throws(() => store.saveSummary({ sessionId: "missing", ...summary, createdAt: 1 }), isNotFound);
 
   assert.deepEqual(store.entitiesIn(PROJECT).map((e) => e.name), ["MAX_RETRIES"]);
   assert.deepEqual(store.entitiesIn("other"), []);
@@ -248,10 +232,9 @@ test("an export loads into an empty store with everything intact, and ids contin
   const v2 = source.addMemory(decision("Use Postgres", { rationale: "Concurrency.", appliesTo: { files: [file] } }));
   source.supersede(v2.id, v1.id, { confidence: 0.9, source: "llm", reason: "needed concurrency" });
   source.linkEvidence(v2.id, "SUPPORTED_BY", finding.id, { confidence: 0.4, source: "heuristic" });
-  source.addMemory({ type: "event", kind: "refactor", project: PROJECT, title: "Moved client", narrative: "", files: [{ path: file, mode: "modified" }] });
+  source.addMemory({ ...fact("The client is created once"), kind: "environment", files: [{ path: file, mode: "modified" }] });
   source.recordRename(PROJECT, file, "src/db/pg.ts");
   source.reinforce(v2.id, 9_999);
-  source.saveSummary({ sessionId: SESSION, request: "r", learned: "l", completed: "c", nextSteps: "n", createdAt: 50 });
 
   const lines: string[] = [];
   const exported = source.exportGraph((line) => lines.push(line));
@@ -266,7 +249,6 @@ test("an export loads into an empty store with everything intact, and ids contin
   assert.deepEqual(target.history(v1.id), source.history(v1.id));
   assert.deepEqual(target.why(v2.id), source.why(v2.id));
   assert.deepEqual(target.knowledgeForFile(PROJECT, "src/db/pg.ts"), source.knowledgeForFile(PROJECT, "src/db/pg.ts"));
-  assert.deepEqual(target.latestSummaries(PROJECT, 5), source.latestSummaries(PROJECT, 5));
   assert.deepEqual(target.sessionPrompts(SESSION), source.sessionPrompts(SESSION));
   // The id counter came across: the next memory does not collide.
   assert.equal(target.addMemory(decision("Next")).id, source.addMemory(decision("Next")).id);
@@ -286,12 +268,44 @@ test("import refuses a non-empty store, a foreign file and unsafe labels", () =>
   const empty = () => RelateMemoryStore.open(":memory:");
   assert.throws(() => empty().importGraph(['{"t":"node","id":"1","labels":["Memory"],"props":{}}']), isInvalid, "no header");
   assert.throws(() => empty().importGraph(['{"t":"header","format":"something-else"}']), isInvalid);
-  assert.throws(() => empty().importGraph([lines[0].replace('"schema":1', '"schema":99')]), isInvalid);
+  assert.throws(() => empty().importGraph([lines[0].replace(`"schema":${SCHEMA_VERSION}`, '"schema":99')]), isInvalid);
   const evilLabel = '{"t":"node","id":"1","labels":["Memory) DETACH DELETE n //"],"props":{}}';
   const guarded = empty();
   assert.throws(() => guarded.importGraph([lines[0], evilLabel]), isInvalid);
   assert.throws(() => empty().importGraph([lines[0], '{"t":"rel","type":"X]->() DELETE r //","from":"1","to":"2","props":{}}']), isInvalid);
   assert.equal(guarded.stats().memories, 0);
+});
+
+test("an export from before memory was knowledge only loads with its events set aside", () => {
+  // What a store of schema 1 exported: one piece of knowledge, one event, a session note, and the links between them.
+  const lines = [
+    '{"t":"header","format":"relate-memory-export","version":1,"schema":1,"exported_at":1}',
+    '{"t":"node","id":"m","labels":["Meta"],"props":{"key":"schema_version","value":1}}',
+    '{"t":"node","id":"q","labels":["Meta"],"props":{"key":"memory_seq","value":2}}',
+    '{"t":"node","id":"p","labels":["Project"],"props":{"key":"demo","name":"demo"}}',
+    '{"t":"node","id":"s","labels":["Session"],"props":{"id":"s1","project":"demo","host":"claude-code","started_at":1}}',
+    '{"t":"node","id":"k","labels":["Memory","Knowledge"],"props":{"id":1,"project":"demo","kind":"decision","title":"Use Postgres","narrative":"","facts":[],"created_at":5,"statement":"Use Postgres","status":"active","valid_from":5,"seen_count":1,"last_seen":5,"session_id":"s1"}}',
+    '{"t":"node","id":"e","labels":["Memory","Event"],"props":{"id":2,"project":"demo","kind":"bugfix","title":"Moved the client","narrative":"","facts":[],"created_at":6,"verified":"yes","session_id":"s1"}}',
+    '{"t":"node","id":"n","labels":["Summary"],"props":{"session_id":"s1","project":"demo","request":"r","learned":"l","completed":"c","next_steps":"","created_at":7}}',
+    '{"t":"rel","type":"IN_SESSION","from":"k","to":"s","props":{}}',
+    '{"t":"rel","type":"IN_SESSION","from":"e","to":"s","props":{}}',
+    '{"t":"rel","type":"IMPLEMENTS","from":"e","to":"k","props":{"confidence":0.4,"source":"heuristic"}}',
+    '{"t":"rel","type":"SUMMARIZES","from":"n","to":"s","props":{}}',
+  ];
+  const store = RelateMemoryStore.open(":memory:");
+  store.importGraph(lines);
+  assert.equal(store.schemaVersion(), SCHEMA_VERSION);
+  assert.equal(store.stats().memories, 1);
+  assert.deepEqual(store.listMemories(0, 10).map((m) => m.statement), ["Use Postgres"]);
+  assert.deepEqual(store.sessionMemories("s1").map((m) => m.id), [1]);
+  assert.deepEqual(store.getMemories([1, 2]).map((m) => m.id), [1]);
+  assert.deepEqual(store.why(1)?.evidence, []);
+  // Nothing was deleted: the event and the note are still in the graph, and a later export carries them.
+  const again: string[] = [];
+  store.exportGraph((line) => again.push(line));
+  assert.ok(again.some((line) => line.includes("Moved the client")) && again.some((line) => line.includes('"Summary"')));
+  // Ids go on from where the old store stopped, past the event's.
+  assert.equal(store.addMemory(decision("Next")).id, 3);
 });
 
 test("a project is recorded unless switched off, and recording it again keeps the switch", () => {

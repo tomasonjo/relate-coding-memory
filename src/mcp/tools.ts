@@ -30,7 +30,7 @@ export const TOOLS: ToolDefinition[] = [
     readOnly: true,
     alwaysLoad: true,
     description:
-      "Search this project's memory from earlier sessions: decisions, conventions, gotchas, facts about the system, and past work. Returns a short list with ids and the reason each result matched. Superseded knowledge is labelled and its current version is listed above it. Use before re-investigating something that may already be known.",
+      "Search this project's memory from earlier sessions: decisions, conventions, gotchas, facts about the system, and how things are run here (environment, commands). Returns a short list with ids and the reason each result matched. Superseded knowledge is labelled and its current version is listed above it. Use before re-investigating something that may already be known.",
     inputSchema: {
       type: "object",
       properties: {
@@ -58,7 +58,7 @@ export const TOOLS: ToolDefinition[] = [
     readOnly: true,
     alwaysLoad: true,
     description:
-      "What currently holds: active decisions, conventions, gotchas and facts. With `file`, only those that apply to that file. Without it, everything current for the project. Superseded and retracted knowledge is left out.",
+      "What currently holds: active decisions, conventions, gotchas, facts, and what it takes to run things here. With `file`, only those that apply to that file. Without it, everything current for the project. Superseded and retracted knowledge is left out.",
     inputSchema: { type: "object", properties: { file: { type: "string", description: "Optional file path, absolute or relative to the project root." } }, additionalProperties: false },
     route: "/v1/decisions",
     needsCwd: true,
@@ -67,7 +67,7 @@ export const TOOLS: ToolDefinition[] = [
     name: "why",
     title: "Why a memory holds",
     readOnly: true,
-    description: "The reasoning behind a memory: its rationale, the user request it came from, the code it applies to, and the memories that support, contradict or implement it.",
+    description: "The reasoning behind a memory: its rationale, the user request it came from, the code it applies to, and the memories that support, contradict or refine it.",
     inputSchema: { type: "object", properties: { id }, required: ["id"], additionalProperties: false },
     route: "/v1/why",
     needsCwd: false,
@@ -82,20 +82,6 @@ export const TOOLS: ToolDefinition[] = [
     needsCwd: false,
   },
   {
-    name: "timeline",
-    title: "Memories around another",
-    readOnly: true,
-    description: "What was recorded just before and after a memory in this project, in order. Use to reconstruct the context around a past change.",
-    inputSchema: {
-      type: "object",
-      properties: { id, before: { type: "integer", description: "How many earlier memories, default 5." }, after: { type: "integer", description: "How many later memories, default 5." } },
-      required: ["id"],
-      additionalProperties: false,
-    },
-    route: "/v1/timeline",
-    needsCwd: false,
-  },
-  {
     name: "remember",
     title: "Remember something",
     readOnly: false,
@@ -105,9 +91,10 @@ export const TOOLS: ToolDefinition[] = [
       type: "object",
       properties: {
         statement: { type: "string", description: "One sentence stating what holds." },
-        kind: { type: "string", enum: ["decision", "fact", "gotcha", "convention"], description: "Default fact." },
+        kind: { type: "string", enum: ["decision", "fact", "gotcha", "convention", "environment", "procedure"], description: "Default fact. environment: what must be in place to run things here. procedure: the command or steps for a task." },
         rationale: { type: "string", description: "Why it holds or was chosen." },
         files: { type: "array", items: { type: "string" }, description: "Files it applies to." },
+        commands: { type: "array", items: { type: "string" }, description: "Commands it is about, by program and subcommand (\"npm test\"). Shown before that command runs." },
         supersedes: { type: "integer", description: "Id of existing knowledge this replaces, when the user is changing an earlier decision or rule." },
       },
       required: ["statement"],
@@ -133,7 +120,7 @@ export const TOOLS: ToolDefinition[] = [
  * client may cut it short.
  */
 export const SERVER_INSTRUCTIONS =
-  "Memory of this project from earlier sessions: decisions, conventions, gotchas, facts and past work, each with an id like #12. " +
+  "Memory of this project from earlier sessions: decisions, conventions, gotchas, facts, and how things are run here, each with an id like #12. " +
   "Before re-investigating how something works or why it was done, search memory. Before changing a file, `decisions` with `file` lists what applies to it. " +
   "Memory can be out of date: items marked DISPUTED or NOT IN THE CODE NOW must be checked against the code. `why` and `history` give the reasoning and the earlier versions of a decision.";
 

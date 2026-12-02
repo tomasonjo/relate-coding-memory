@@ -49,9 +49,12 @@ Verified in the RelateDB source and docs:
 ## 3. Memory model
 
 claude-mem stores one flat kind of record (an observation with a type and
-concept tags) plus session summaries. The improvement is to separate **what
-happened** from **what is currently true**, and to connect both to the code
-they concern.
+concept tags) plus session summaries. The first design here separated **what
+happened** (events) from **what is currently true** (knowledge) and connected
+both to the code they concern. Events and session notes were later removed:
+memory is written only after a turn that edited files, and what such a turn
+did is already in the repository's history. What is stored now is knowledge
+only, including what it takes to run things in the project.
 
 ### 3.1 Nodes
 
@@ -60,16 +63,25 @@ they concern.
 | `Project` | A repository or workspace | `key`, `name`, `root` |
 | `Session` | One agent session | `id`, `host`, `started_at`, `ended_at` |
 | `Prompt` | A user request within a session | `number`, `text`, `created_at` |
-| `Summary` | End-of-session digest | `request`, `learned`, `completed`, `next_steps`, `embedding` |
-| `Memory:Event` | Something that was done: a fix, a feature, a refactor, a change | `id`, `kind`, `title`, `narrative`, `facts[]`, `created_at`, `embedding`, `verified` (yes, no, failed), `anchors` (lines its session wrote or quoted, as JSON) |
-| `Memory:Knowledge` | Something that holds until replaced: a decision, a fact about the system, a gotcha, a convention | Same as Event without `verified`, plus `statement`, `rationale`, `status`, `valid_from`, `valid_to`, `seen_count`, `last_seen` |
+| `Memory:Knowledge` | Something that holds until replaced: a decision, a fact about the system, a gotcha, a convention, and what it takes to run things: the environment, a procedure | `id`, `kind`, `title`, `statement`, `rationale`, `narrative`, `facts[]`, `created_at`, `status`, `valid_from`, `valid_to`, `seen_count`, `last_seen`, `anchors` (lines its session wrote or quoted, as JSON) |
 | `File` | A path in a project | `path`, `project` |
 | `Entity` | A recurring thing that is not a file: symbol, module, dependency, config key, command, error | `key`, `kind`, `name` |
 
-Why the Event/Knowledge split matters:
+Why only knowledge:
 
-- Events are history. They are never wrong later, only old, so they are
-  immutable and rank by recency.
+- An event (a fix, a feature) is history. Once only turns that edited files
+  were extracted, every event described a change that git records with its
+  diff, author and date. Events were about a third of what extraction wrote
+  in the eval scenarios, never changed, and were shown as "recent work" that
+  a session can get from `git log`. The session note repeated them and cost a third model call.
+- What git does not record is why a choice was made, what was learned on the
+  way, what will trip someone up, and how things are run: the kinds below.
+- `environment` and `procedure` items are what a new session needs before it
+  can run anything: a required version or service, the command that worked.
+  They are shown at session start under their own heading, and extraction is
+  shown the ones already known whatever files a turn touched, so the test
+  command is written once and replaced when it stops working.
+- An approach that was tried and failed is a `gotcha`, with the reason.
 - Knowledge can go stale. Each item has a `status` (`active`, `superseded`,
   `retracted`), so "what is the current decision about X" is a direct query
   rather than something the agent infers from a list of old notes.
@@ -85,25 +97,24 @@ Why the Event/Knowledge split matters:
 graph LR
   S[Session] -- IN_PROJECT --> PJ[Project]
   S -- HAS_PROMPT --> P[Prompt]
-  M[Memory] -- IN_SESSION --> S
-  M -- FROM_PROMPT --> P
-  SU[Summary] -- SUMMARIZES --> S
-  M -- TOUCHES --> F[File]
-  M -- MENTIONS --> E[Entity]
+  K[Knowledge] -- IN_SESSION --> S
+  K -- FROM_PROMPT --> P
+  K -- TOUCHES --> F[File]
+  K -- MENTIONS --> E[Entity]
   E -- DEFINED_IN --> F
-  K[Knowledge] -- SUPERSEDES --> K2[Knowledge]
+  K -- SUPERSEDES --> K2[Knowledge]
+  K -- REFINES --> K2
   K -- APPLIES_TO --> F
   K -- APPLIES_TO --> E
-  K -- SUPPORTED_BY --> M2[Memory]
-  M3[Memory] -- CONTRADICTS --> K
-  EV[Event] -- IMPLEMENTS --> K
+  K -- SUPPORTED_BY --> K2
+  K -- CONTRADICTS --> K2
   E -- ALIAS_OF --> E2[Entity]
   F -- RENAMED_TO --> F2[File]
 ```
 
 - `TOUCHES` carries `mode` (`read` or `modified`).
 - `APPLIES_TO` is the scope of a piece of knowledge: the code it governs.
-- `SUPPORTED_BY`, `CONTRADICTS` and `IMPLEMENTS` are the evidence trail. Every
+- `SUPPORTED_BY`, `CONTRADICTS` and `REFINES` are the evidence trail. Every
   inferred edge carries `confidence` and `source` (`extraction`, `heuristic`,
   `llm`) so links can be weighted, audited and reversed.
 - `SUPERSEDES` sets the older item's `status` and `valid_to`. The current item
@@ -119,7 +130,7 @@ Search indexes are derived data, kept outside the graph and rebuildable from it
 (the spike showed RelateDB's own vector storage and full-text search do not
 scale to this use yet):
 
-- **Vectors**: one embedding per memory and per summary in a sidecar file,
+- **Vectors**: one embedding per memory in a sidecar file,
   loaded into a single `Float32Array` matrix in the worker (about 77 MB at 50k).
   Missing vectors are re-embedded at startup.
 - **Lexical**: an in-worker BM25 index over title, statement, narrative and
@@ -159,18 +170,33 @@ Hook-driven, as in claude-mem, with our own extraction schema.
    their line just before a shell command that was denied, and it was lost.) A quote kept as evidence must still
    come from a tool call, never from the agent's words.
    A session in such a host gets one standing line at its start
-   (`format.ts`): when you choose between approaches or find something
-   surprising, say why in one short line before acting. Current models
-   otherwise write little between calls. The agent is asked for nothing else,
-   and calls no tool.
+   (`format.ts`): when you choose between approaches, run into a trap or a
+   surprise, or get a failing command to work, say why or what fixed it in
+   one short line before moving on. Current models otherwise write little
+   between calls. The agent is asked for nothing else, and calls no tool.
+   The line names the three things extraction keeps and the agent would
+   leave unsaid: the reason for a choice, a trap, what a command needed. It
+   stays one sentence in the form of the first version: a longer one, which
+   also said that memory reads what the agent writes between tool calls, got
+   both sessions it was tried in refused by Sonnet 5.5's safeguards
+   (`eval/RESULTS.md`, "The session-start line, reworded").
 
    **Only a turn that edited files is extracted** (`Config.extract`, default
    `edits`). When a batch is extracted the worker asks whether the turn has
    changed a file: a successful file-tool edit, or, for edits made through
    the shell, a commit or a modified or untracked file written since the turn
-   began (`changedSince` in `worker/git.ts`). If not, there is no model call,
-   no memory and no session note. This is a local check: it costs nothing and
+   began (`changedSince` in `worker/git.ts`). If not, there is no model call
+   and no memory. This is a local check: it costs nothing and
    asks nothing of the agent.
+   - A turn also counts when it got a failing command to work: a shell call
+     failed and the same command (its program and next word, ignoring
+     variables in front and commands that only look around) later succeeded,
+     or any other command did after one that could not be run at all. That is
+     how a session finds out how something is run here, usually without
+     touching a file. It does not count when memory already holds a procedure
+     for the command that worked: then there is nothing new, and the turn
+     costs nothing. Like the edit check this is local and reads only what the
+     hooks already report.
    - In a long turn, one batch with no edit yet waits for the next: the calls
      just before the first edit are what led to it. Once the turn has edited,
      the rest of it is extracted too, because that is where the work is checked.
@@ -191,11 +217,17 @@ Hook-driven, as in claude-mem, with our own extraction schema.
 3. Each memory is written in one transaction with its session, prompt,
    `TOUCHES` and `MENTIONS` edges, then embedded and added to the search
    indexes.
-4. `Stop` produces the session summary.
+4. Nothing else calls a model. There is no session note: a turn that edited
+   files costs the extraction call and, when what it wrote has something to
+   be compared with, one judge call (section 5).
 5. Content inside `<private>` tags is stripped before anything leaves the hook.
 
-Starting point for the extraction prompt is claude-mem's `code` mode (types,
-field guidance, skip rules), rewritten for the Event/Knowledge schema.
+Starting point for the extraction prompt was claude-mem's `code` mode (types,
+field guidance, skip rules). It now asks for knowledge only, with one test for
+an item about the change itself: would someone who reads the changed lines and
+their commit already know it? Then it is left out. What the session learned
+about the rest of the system by reading or running it is kept, and so is what
+it takes to run things (`eval/RESULTS.md`, "Memory as knowledge only").
 
 ## 5. Knowledge evolution
 
@@ -247,9 +279,8 @@ worker after a memory is stored, so capture never waits on it.
   read on another branch or at an older commit, which the edit check cannot.
   It does not catch a statement whose lines are all still there but which was
   imprecise, or a fact about something being absent.
-- **Evidence.** Within a session, earlier memories sharing files or entities
-  with a decision become `SUPPORTED_BY`; later events touching its scope become
-  `IMPLEMENTS`. These start at low confidence.
+- **Evidence.** Within a session, earlier facts and gotchas sharing files or
+  entities with a decision become `SUPPORTED_BY`, at low confidence.
 - **Retraction.** The agent or user can mark knowledge wrong through an MCP
   tool; it stays in the graph as `retracted` with the reason.
 
@@ -342,8 +373,8 @@ One retrieval pipeline serves every surface:
 2. **Expand**: in RelateDB, follow edges one or two hops from those ids. From a file or entity to the
    knowledge that applies to it; from any knowledge item to the active head of
    its chain; from knowledge to its evidence.
-3. **Rank**: fused score, recency for events, status and `seen_count` for
-   knowledge, graph distance from the seeds. Superseded items are demoted and
+3. **Rank**: fused score, status and `seen_count`, graph distance from the
+   seeds. Superseded items are demoted and
    labelled, never silently dropped.
 4. **Explain**: each result carries the path that brought it in, for example
    "decision #812 applies to `src/auth/session.ts`, supersedes #540, supported
@@ -351,9 +382,43 @@ One retrieval pipeline serves every surface:
 
 Surfaces:
 
-- **Session start**: active knowledge for the project (decisions, conventions,
-  gotchas), the last few session summaries, and recent events, within a fixed
-  size budget.
+- **Session start**: active knowledge for the project (conventions first),
+  then what it takes to run things here (environment, then procedures) under
+  its own heading, within a fixed size budget. Room is kept for both groups
+  so newer facts cannot push them out.
+- **Command context** (`PreToolUse` on a shell command): the active knowledge
+  tied to that command, looked up by the names the command line is known by
+  (its program and up to two words after it). Once per session per item.
+- **Failure context** (`PostToolUseFailure`): the active knowledge tied to an
+  `error` entity whose words occur in the failure's message, then what is tied
+  to the command that failed. Once per session per item, counted apart from
+  the above: an item shown before the command is said again when the failure
+  it warns of happens anyway. The hook is synchronous, so the text arrives
+  with the error; a successful call's hook stays asynchronous.
+
+  This follows Meta's Self-Improving Memory post, where the harness that did
+  well on a codebase task kept a short quickstart and a registry of fixes
+  indexed by symptom. The quickstart here is the "Running things here" block
+  at session start; the registry is `APPLIES_TO` from a gotcha to `command`
+  and `error` entities, read at the moment the command runs or the error is
+  printed instead of being loaded up front.
+
+  A procedure has no lines of code to be checked against, so it is checked by
+  being run. Every shell call is compared with the procedures tied to its
+  command: a run that worked reinforces the procedure, and a call that could
+  not start at all (command not found, missing script, exit code 126 or 127,
+  no such make target) marks it as "could not be run when last tried" until a
+  run works or it is replaced. A command that ran and reported a failure, such
+  as a red test run, says nothing about the procedure: telling a stale command
+  from a failing test is the whole point of the narrow list.
+
+  The scope is decided in the worker (`core/toolscope.ts`), not by the model:
+  a command the batch ran that the item names, and the longest run of words
+  the item shares with a line a failed call printed, provided it holds
+  something of the error's own (a number, a code, an identifier, a quoted
+  name) and no path. Asking the model to tag items was tried first and was
+  unreliable for errors (`eval/RESULTS.md`, "Pitfalls tied to commands and
+  errors").
 - **File context** (`PreToolUse` on read, edit and shell commands that name a
   file): the active knowledge that applies to that file, each item once per
   session. This is where the graph should pay off most. It is a
@@ -361,7 +426,6 @@ Surfaces:
 - **MCP tools**:
   - `search`: compact index of matches with ids and one-line reasons.
   - `get`: full detail for chosen ids.
-  - `timeline`: what happened around a memory or a point in time.
   - `decisions`: current knowledge for a file, entity or query.
   - `why`: the evidence and motivating prompt behind an item.
   - `history`: the supersession chain of an item.

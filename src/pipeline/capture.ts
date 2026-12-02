@@ -2,8 +2,9 @@ import path from "node:path";
 import { editOf, mergeAnchors, quotedAnchors, squash } from "../core/anchors.ts";
 import type { ExtractedMemory, Extractor, RecordedItem, ToolEvent } from "../core/capture.ts";
 import type { AgentText } from "../core/host.ts";
-import { normalizeFilePath, pathsInCommand } from "../core/keys.ts";
+import { commandAttempts, commandNames, couldNotRun, normalizeFilePath, pathsInCommand } from "../core/keys.ts";
 import type { MemoryStore } from "../core/store.ts";
+import { commandsNamedIn, errorNamedIn, errorWasPrinted, runsCommandOf } from "../core/toolscope.ts";
 import type { CodeAnchor, EntityRef, FileTouch, Memory, NewMemory } from "../core/types.ts";
 
 export interface CaptureOptions {
@@ -43,9 +44,9 @@ export interface CaptureOptions {
    */
   agentText?: (host: string, transcriptPath: string, from: number) => Promise<AgentText | undefined>;
   /**
-   * True extracts a turn only when it edited a file: with a file tool, or in any other way that
-   * `changedSince` can see. A turn that only read, searched, ran things or talked then costs no
-   * model call and leaves no memory. Default false: every turn is extracted.
+   * True extracts a turn only when it edited a file (with a file tool, or in any other way that
+   * `changedSince` can see) or got a failing command to work. A turn that only read, searched, ran
+   * things or talked then costs no model call and leaves no memory. Default false: every turn is extracted.
    */
   editsOnly?: boolean;
   /** Whether files under a project root were written or committed since a time. For edits made through the shell. */
@@ -65,6 +66,9 @@ const MAX_ALREADY_RECORDED = 25;
 
 // How much current knowledge about the touched files is shown to extraction.
 const MAX_KNOWN = 12;
+// And how much of what is known about running things in the project, which names no file and so is not found through one.
+const MAX_KNOWN_SETUP = 10;
+const SETUP_POOL = 200;
 const MAX_EVENT_PATHS = 30;
 /** What became of a memory handed to placement: stored, or folded into the existing one it repeats. */
 export interface Placed {
@@ -91,18 +95,70 @@ function eventPaths(events: ToolEvent[], root: string): string[] {
   return [...out].slice(0, MAX_EVENT_PATHS);
 }
 
+/** The shell commands a batch ran as they were typed, what its failed calls printed, and what every call printed. */
+interface WhatRan {
+  commands: string[];
+  failures: string[];
+  outputs: string[];
+}
+
+function whatRan(events: ToolEvent[]): WhatRan {
+  const out: WhatRan = { commands: [], failures: [], outputs: [] };
+  for (const event of events) {
+    const input = event.input;
+    const command = input !== null && typeof input === "object" ? (input as Record<string, unknown>).command : undefined;
+    if (typeof command === "string") out.commands.push(command);
+    const printed = leaves(event.output).join("\n");
+    out.outputs.push(printed);
+    if (event.isError) out.failures.push(printed);
+  }
+  return out;
+}
+
+// Only what is about running something is tied to a command or an error: a decision or a fact that mentions one is not about it.
+const TOOL_SCOPED_KINDS: ReadonlySet<string> = new Set(["gotcha", "procedure", "environment"]);
+
+/**
+ * The commands and the error an item is about, read off what the batch ran and what failed in it,
+ * whatever extraction said. A pitfall is then shown before its command runs again, and a fix when a
+ * call fails with its error. Entities the item already names are left out.
+ */
+function toolScope(memory: ExtractedMemory, ran: WhatRan): EntityRef[] {
+  if (!TOOL_SCOPED_KINDS.has(memory.kind)) return [];
+  const named = new Set(memory.appliesTo.entities.map((e) => `${e.kind}:${e.name.trim().toLowerCase()}`));
+  const text = [memory.title, memory.statement, memory.rationale ?? "", ...memory.facts].join("\n");
+  const out: EntityRef[] = commandsNamedIn(text, ran.commands).map((name) => ({ kind: "command" as const, name }));
+  // A procedure says how to run something, not what a failure looks like: the words it shares with a failed call are the command.
+  const error = memory.kind === "procedure" ? undefined : errorNamedIn(text, ran.failures);
+  if (error) out.push({ kind: "error", name: error });
+  return out.filter((e) => !named.has(`${e.kind}:${e.name.toLowerCase()}`));
+}
+
+/** The names of the shell commands a batch ran, see commandNames. */
+function eventCommands(events: ToolEvent[]): string[] {
+  const out = new Set<string>();
+  for (const event of events) {
+    const input = event.input;
+    if (input === null || typeof input !== "object") continue;
+    const command = (input as Record<string, unknown>).command;
+    if (typeof command === "string") for (const name of commandNames(command)) out.add(name);
+    if (out.size >= MAX_EVENT_PATHS) break;
+  }
+  return [...out].slice(0, MAX_EVENT_PATHS);
+}
+
 // Knowledge said to come from the session's change, but naming none of the files it edited, is tied to this many of them.
 const MAX_UNNAMED_ANCHOR_FILES = 4;
 
 /**
- * The session edits a memory rests on, as anchors. An event rests on the files it modified.
- * Knowledge rests on edits only when it holds because of them: extraction says so, and where it
- * did not say, a file the memory itself marks as modified is taken as the sign.
+ * The session edits a memory rests on, as anchors. Knowledge rests on edits only when it holds
+ * because of them: extraction says so, and where it did not say, a file the memory itself marks
+ * as modified is taken as the sign.
  */
 function restsOn(memory: ExtractedMemory, files: FileTouch[], scope: string[], edits: ReadonlyMap<string, string[]>): CodeAnchor[] {
   const modified = files.filter((f) => f.mode === "modified").map((f) => f.path);
   let about: string[];
-  if (memory.type === "event" || memory.fromChange === undefined) about = modified;
+  if (memory.fromChange === undefined) about = modified;
   else if (!memory.fromChange) about = [];
   else {
     about = [...files.map((f) => f.path), ...scope].filter((file) => edits.has(file));
@@ -181,6 +237,13 @@ interface SessionState {
   /** When the running turn began, and whether a file tool has edited anything in it. */
   turnStartedAt: number;
   turnEdited: boolean;
+  /** What the running turn's failed shell calls were trying to do (commandAttempts), and whether one of them could not be run at all. */
+  turnFailed: Set<string>;
+  turnCouldNotRun: boolean;
+  /** The running turn got a command to work that had failed in it, and memory did not already hold how. */
+  turnWorkedOut: boolean;
+  /** Procedures whose command this session has run with success, so each is counted as seen again once a session. */
+  ran: Set<number>;
   /** The last batch of the running turn in which nothing had been edited yet. It is what led up to the edit, and is extracted with it. */
   held: ToolEvent[];
   /** The host's transcript of the session and how far it has been read, when the host reports one. */
@@ -207,8 +270,6 @@ interface SessionState {
   edits: Map<string, string[]>;
   /** The agent's latest message, for hosts that report it apart from the end of the turn. */
   lastResponse?: string;
-  /** What the last session note already covered, so an unchanged session is not summarized twice. */
-  summarized: { memories: number; prompts: number };
   /** Tail of this session's extraction work, so batches never overlap. */
   work: Promise<void>;
 }
@@ -290,8 +351,8 @@ export class CaptureService {
     if (this.store.projectMemory(project) === "off") {
       // Kept so later events of the session are turned away without asking the store each time.
       const off: SessionState = {
-        id: input.sessionId, host: input.host, project, root, off: true, turnStartedAt: this.now(), turnEdited: false, held: [], said: new Map(), order: [],
-        promptNumber: 0, extractedPrompt: 0, startedAt: this.now(), buffer: [], bufferChars: 0, paths: new Set(), edits: new Map(), summarized: { memories: 0, prompts: 0 }, work: Promise.resolve(),
+        id: input.sessionId, host: input.host, project, root, off: true, turnStartedAt: this.now(), turnEdited: false, turnFailed: new Set(), turnCouldNotRun: false, turnWorkedOut: false, ran: new Set(), held: [], said: new Map(), order: [],
+        promptNumber: 0, extractedPrompt: 0, startedAt: this.now(), buffer: [], bufferChars: 0, paths: new Set(), edits: new Map(), work: Promise.resolve(),
       };
       this.sessions.set(input.sessionId, off);
       return off;
@@ -308,6 +369,10 @@ export class CaptureService {
       off: false,
       turnStartedAt: this.now(),
       turnEdited: false,
+      turnFailed: new Set(),
+      turnCouldNotRun: false,
+      turnWorkedOut: false,
+      ran: new Set(),
       held: [],
       said: new Map(),
       order: [],
@@ -321,7 +386,6 @@ export class CaptureService {
       bufferChars: 0,
       paths: new Set(),
       edits: new Map(),
-      summarized: { memories: 0, prompts: 0 },
       work: Promise.resolve(),
     };
     this.sessions.set(input.sessionId, state);
@@ -337,6 +401,9 @@ export class CaptureService {
     session.promptText = input.text;
     session.turnStartedAt = this.now();
     session.turnEdited = false;
+    session.turnFailed = new Set();
+    session.turnCouldNotRun = false;
+    session.turnWorkedOut = false;
     delete session.lastResponse;
     this.store.addPrompt({ sessionId: session.id, number: session.promptNumber, text: input.text, createdAt: this.now() });
   }
@@ -363,6 +430,7 @@ export class CaptureService {
     const callId = this.agentText && input.callId && input.transcript && path.isAbsolute(input.transcript) && input.transcript.endsWith(".jsonl") ? input.callId : undefined;
     if (callId && session.transcript?.path !== input.transcript) session.transcript = { path: input.transcript as string, offset: 0 };
     if (!input.isError) this.noteEdit(session, input.toolName, input.toolInput);
+    this.noteRun(session, input.toolInput, input.toolResponse, input.isError ?? false);
     const event: ToolEvent = { sessionId: session.id, toolName: input.toolName, input: input.toolInput, output: undefined, isError: false, at: 0 };
     if (session.paths.size < MAX_SESSION_PATHS) for (const p of eventPaths([event], session.root)) session.paths.add(p);
     session.buffer.push({
@@ -377,6 +445,52 @@ export class CaptureService {
     });
     session.bufferChars += Math.min(size(input.toolInput) + size(input.toolResponse), MAX_EVENT_CHARS);
     if (session.buffer.length >= this.batchSize || session.bufferChars >= this.batchChars) this.scheduleFlush(session, undefined, true);
+  }
+
+  /**
+   * A shell call came back. Two things are read off it, both without a model:
+   *
+   * How the commands memory knows are doing. A procedure whose command ran is seen again; one whose
+   * command could not be run at all is marked, and says so wherever it is shown until a run works
+   * or something replaces it. A command that ran and reported a failure (a red test run) says
+   * nothing about the procedure.
+   *
+   * Whether the turn worked out how to run something: a command failed, and later the same command
+   * worked, or any other did after one that could not be run. Such a turn is extracted like one that
+   * edited a file, unless memory already held the command that worked.
+   */
+  private noteRun(session: SessionState, toolInput: unknown, toolResponse: unknown, failed: boolean): void {
+    const command = toolInput !== null && typeof toolInput === "object" ? (toolInput as Record<string, unknown>).command : undefined;
+    if (typeof command !== "string" || !command.trim()) return;
+    // A call the user stopped says nothing about the command.
+    if (failed && toolResponse !== null && typeof toolResponse === "object" && (toolResponse as Record<string, unknown>).interrupted === true) return;
+    const attempts = commandAttempts(command);
+    try {
+      const procedures = this.store
+        .knowledgeForEntities(session.project, commandNames(command).map((name) => ({ kind: "command" as const, name })))
+        .map((item) => item.knowledge)
+        // A procedure that only mentions this command, say as the one it replaced, is not the one being run.
+        .filter((k) => k.kind === "procedure" && runsCommandOf(k.statement, command));
+      if (failed) {
+        const reason = couldNotRun(leaves(toolResponse).join("\n"));
+        for (const attempt of attempts) session.turnFailed.add(attempt);
+        if (reason) session.turnCouldNotRun = true;
+        // With several commands on one line there is no telling which of them was not there to run.
+        if (reason && attempts.length === 1) for (const k of procedures) this.store.markRun(k.id, { ok: false, at: this.now(), error: reason });
+        return;
+      }
+      for (const k of procedures) {
+        if (!session.ran.has(k.id)) {
+          session.ran.add(k.id);
+          this.store.reinforce(k.id, this.now());
+        }
+        this.store.markRun(k.id, { ok: true, at: this.now() });
+      }
+      // Memory already held the command that worked: there is nothing new in it to record.
+      if (procedures.length === 0 && attempts.length > 0 && (session.turnCouldNotRun || attempts.some((attempt) => session.turnFailed.has(attempt)))) session.turnWorkedOut = true;
+    } catch (err) {
+      this.log("run not noted", { session: session.id, error: String(err) });
+    }
   }
 
   private noteEdit(session: SessionState, toolName: string, toolInput: unknown): void {
@@ -395,14 +509,14 @@ export class CaptureService {
     if (!session.off) session.lastResponse = input.text;
   }
 
-  /** The agent finished a turn: extract what is buffered, then write the session note. */
+  /** The agent finished a turn: extract what is buffered. */
   stop(input: { sessionId: string; cwd: string; host: string; lastAssistantMessage?: string }): Promise<void> {
     const session = this.sessionStart(input);
     if (session.off) return Promise.resolve();
     const closing = input.lastAssistantMessage ?? session.lastResponse;
     delete session.lastResponse;
     this.scheduleFlush(session, closing);
-    session.work = session.work.then(() => this.recordRenames(session)).then(() => this.summarize(session, closing));
+    session.work = session.work.then(() => this.recordRenames(session));
     return session.work;
   }
 
@@ -448,7 +562,7 @@ export class CaptureService {
     session.bufferChars = 0;
     session.extractedPrompt = promptNumber;
     // Captured now as well: a later request starts a new turn before this batch runs.
-    const turn = { startedAt: session.turnStartedAt, edited: session.turnEdited };
+    const turn = { startedAt: session.turnStartedAt, edited: session.turnEdited || session.turnWorkedOut };
     session.work = session.work.then(() => this.extract(session, events, promptNumber, prompt, closingMessage, inProgress, edits, turn));
   }
 
@@ -468,12 +582,13 @@ export class CaptureService {
       const { trailing } = await this.attachAgentText(session, events, inProgress);
       // What the agent wrote after the turn's last reported call, before a call that was never reported, is read with its closing words.
       if (trailing.length > 0) closingMessage = [...trailing, ...(closingMessage?.trim() ? [closingMessage] : [])].join("\n\n");
-      // Only a turn that edited a file is worth a model call: with a file tool, or through the shell, which only the working tree shows.
+      // Only a turn that edited a file, or got a failing command to work, is worth a model call. An edit is one made
+      // with a file tool, or through the shell, which only the working tree shows.
       if (this.editsOnly) {
         if (!turn.edited && !this.changedSince(session.root, turn.startedAt)) {
           // The calls just before the first edit are what led to it, so one such batch waits for the next of its turn.
           session.held = inProgress ? events : [];
-          this.log("no file edited; not extracted", { session: session.id, calls: events.length, inProgress });
+          this.log("nothing edited or worked out; not extracted", { session: session.id, calls: events.length, inProgress });
           return;
         }
         events.unshift(...session.held);
@@ -482,17 +597,20 @@ export class CaptureService {
       // Read when the batch runs, not when it was queued: earlier batches of this session have landed by now.
       const recorded = this.recordedSince(session);
       const recordedIds = new Set(recorded.map((m) => m.id));
-      const known = this.store
-        .knowledgeInScope(session.project, { files: eventPaths(events, session.root) })
-        .filter((k) => !recordedIds.has(k.id))
-        .slice(0, MAX_KNOWN)
-        .map((k) => ({ id: k.id, kind: k.kind, statement: k.statement }));
+      // What is known about the files the batch touched, then about the commands it ran.
+      const byFile = this.store.knowledgeInScope(session.project, { files: eventPaths(events, session.root) });
+      const byCommand = this.store.knowledgeForEntities(session.project, eventCommands(events).map((name) => ({ kind: "command" as const, name }))).map((item) => item.knowledge);
+      const scoped = [...new Map([...byFile, ...byCommand].map((k) => [k.id, k])).values()].filter((k) => !recordedIds.has(k.id)).slice(0, MAX_KNOWN);
+      const scopedIds = new Set(scoped.map((k) => k.id));
+      // How things are run here is shown whatever files were touched: otherwise every session would write the test command down again.
+      const setup = this.store
+        .activeKnowledge(session.project, SETUP_POOL)
+        .filter((k) => (k.kind === "environment" || k.kind === "procedure") && !recordedIds.has(k.id) && !scopedIds.has(k.id))
+        .slice(0, MAX_KNOWN_SETUP);
+      // A command that could not be run when last tried is shown as such, so that the session that finds what works replaces it.
+      const known = [...scoped, ...setup].map((k) => ({ id: k.id, kind: k.kind, statement: k.lastRun && !k.lastRun.ok ? `${k.statement} (could not be run when last tried${k.lastRun.error ? `: ${k.lastRun.error}` : ""})` : k.statement }));
       // Only this session's own knowledge may be named as replaced: what the remember tool added came from the user.
-      const alreadyRecorded: RecordedItem[] = recorded.map((m) =>
-        m.type === "knowledge"
-          ? { ...(m.sessionId === session.id && m.status === "active" ? { id: m.id } : {}), line: `[${m.kind}] ${m.statement}` }
-          : { line: `[${m.kind}] ${m.title}` },
-      );
+      const alreadyRecorded: RecordedItem[] = recorded.map((m) => ({ ...(m.sessionId === session.id && m.status === "active" ? { id: m.id } : {}), line: `[${m.kind}] ${m.statement}` }));
       extracted = await this.extractor.extractMemories(
         {
           project: session.project,
@@ -511,12 +629,13 @@ export class CaptureService {
       return;
     }
     const shown = shownBy(events, session.root);
+    const ran = whatRan(events);
     // The whole batch goes to placement together: its knowledge is compared with what is known in one judge call.
     const items: { memory: NewMemory; replaces?: number[] }[] = [];
     for (const memory of extracted) {
       try {
-        const replaces = memory.type === "knowledge" ? (memory.replaces ?? []) : [];
-        items.push({ memory: this.toNewMemory(session, memory, promptNumber, edits, shown), ...(replaces.length > 0 ? { replaces } : {}) });
+        const replaces = memory.replaces ?? [];
+        items.push({ memory: this.toNewMemory(session, memory, promptNumber, edits, shown, ran), ...(replaces.length > 0 ? { replaces } : {}) });
       } catch (err) {
         this.log("memory rejected by store", { session: session.id, title: memory.title, error: String(err) });
       }
@@ -631,45 +750,24 @@ export class CaptureService {
     }
   }
 
-  private async summarize(session: SessionState, lastAssistantMessage: string | undefined): Promise<void> {
-    const memories = this.store.sessionMemories(session.id);
-    const prompts = this.store.sessionPrompts(session.id).map((p) => p.text);
-    // No memories and no stated request means there is nothing a note could add.
-    if (memories.length === 0 && prompts.length === 0) return;
-    // Stop fires after every turn. Only pay for a new note when the session has moved on.
-    if (memories.length === session.summarized.memories && prompts.length === session.summarized.prompts) return;
-    // Where only turns that edited are extracted, a turn that left no memory gets no note either.
-    if (this.editsOnly && memories.length === session.summarized.memories) return;
-    try {
-      const summary = await this.extractor.summarize({
-        project: session.project,
-        prompts,
-        memories,
-        ...(lastAssistantMessage !== undefined ? { lastAssistantMessage } : {}),
-      });
-      if (summary) this.store.saveSummary({ sessionId: session.id, ...summary, createdAt: this.now() });
-      session.summarized = { memories: memories.length, prompts: prompts.length };
-    } catch (err) {
-      this.log("summary failed", { session: session.id, error: String(err) });
-    }
-  }
-
   private toNewMemory(
     session: SessionState,
     memory: ExtractedMemory,
     promptNumber: number,
     edits: ReadonlyMap<string, string[]>,
     shown: (file: string) => string,
+    ran: WhatRan,
   ): NewMemory {
     const rel = (p: string) => knownPath(normalizeFilePath(p, session.root), session.paths);
     const files: FileTouch[] = memory.files.map((f) => ({ path: rel(f.path), mode: f.mode }));
-    let anchors = restsOn(memory, files, memory.type === "knowledge" ? memory.appliesTo.files.map(rel) : [], edits);
+    let anchors = restsOn(memory, files, memory.appliesTo.files.map(rel), edits);
     // Knowledge tied to no edit rests on the lines it quoted from what the session saw.
-    if (anchors.length === 0 && memory.type === "knowledge" && memory.evidence) {
+    if (anchors.length === 0 && memory.evidence) {
       anchors = quotedAnchors(memory.evidence.map((e) => ({ file: rel(e.file), lines: e.lines })), shown);
     }
     const ents = (refs: EntityRef[]): EntityRef[] => refs.map((e) => ({ ...e, ...(e.definedIn ? { definedIn: rel(e.definedIn) } : {}) }));
-    const base = {
+    return {
+      type: "knowledge",
       project: session.project,
       title: memory.title,
       narrative: memory.narrative,
@@ -679,15 +777,10 @@ export class CaptureService {
       files,
       entities: ents(memory.entities),
       ...(anchors.length > 0 ? { anchors } : {}),
-    };
-    if (memory.type === "event") return { ...base, type: "event", kind: memory.kind, ...(memory.verified !== undefined ? { verified: memory.verified } : {}) };
-    return {
-      ...base,
-      type: "knowledge",
       kind: memory.kind,
       statement: memory.statement,
       ...(memory.rationale !== undefined ? { rationale: memory.rationale } : {}),
-      appliesTo: { files: memory.appliesTo.files.map(rel), entities: ents(memory.appliesTo.entities) },
+      appliesTo: { files: memory.appliesTo.files.map(rel), entities: [...ents(memory.appliesTo.entities.filter((e) => e.kind !== "error" || errorWasPrinted(e.name, ran.outputs))), ...toolScope(memory, ran)] },
     };
   }
 }

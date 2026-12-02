@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { anchorGone, editOf, goneFiles, mergeAnchors, quotedAnchors, squash } from "../src/core/anchors.ts";
-import type { ExtractedMemory, Extractor, RelationInput, SummaryInput, ToolEvent, ExtractionContext } from "../src/core/capture.ts";
-import type { EventMemory } from "../src/core/types.ts";
+import type { ExtractedMemory, Extractor, RelationInput, ToolEvent, ExtractionContext } from "../src/core/capture.ts";
+import type { KnowledgeMemory } from "../src/core/types.ts";
 import { parseMemories } from "../src/extract/schema.ts";
 import { CaptureService } from "../src/pipeline/capture.ts";
 import { EvolutionService } from "../src/pipeline/evolution.ts";
-import { formatSessionContext, memoryLine } from "../src/pipeline/format.ts";
+import { memoryLine } from "../src/pipeline/format.ts";
 import { RecallService } from "../src/pipeline/recall.ts";
 import { LexicalIndex } from "../src/search/lexical.ts";
 import { RelateMemoryStore } from "../src/store/relate-store.ts";
@@ -79,16 +79,13 @@ class Scripted implements Extractor {
     this.relations.push(input);
     return this.verdict(input);
   }
-  async summarize(input: SummaryInput) {
-    return { request: input.prompts.join(" / "), learned: "", completed: "Wrapped the inverse call.", nextSteps: "" };
-  }
 }
 
 const ROOT_KEY = "/work/mpl";
 const base = { sessionId: "s1", cwd: ROOT_KEY, host: "claude-code" };
-const bugfix: ExtractedMemory = {
-  type: "event", kind: "bugfix", title: "format_cursor_data crash on BoundaryNorm", narrative: "Wrapped norm.inverse.", facts: [], verified: "no",
-  files: [{ path: `${ROOT_KEY}/lib/artist.py`, mode: "modified" }, { path: `${ROOT_KEY}/lib/colors.py`, mode: "read" }], entities: [],
+const gotcha: ExtractedMemory = {
+  type: "knowledge", kind: "gotcha", title: "format_cursor_data and BoundaryNorm", narrative: "Wrapped norm.inverse.", facts: [], statement: "format_cursor_data must not let norm.inverse raise.",
+  files: [{ path: `${ROOT_KEY}/lib/artist.py`, mode: "modified" }, { path: `${ROOT_KEY}/lib/colors.py`, mode: "read" }], entities: [], appliesTo: { files: [], entities: [] },
 };
 const decision: ExtractedMemory = {
   type: "knowledge", kind: "decision", title: "Fallback digits", narrative: "", facts: [], statement: "When norm.inverse raises, the cursor string uses 3 significant digits.",
@@ -99,12 +96,12 @@ const readOnlyFact: ExtractedMemory = {
   files: [{ path: "lib/colors.py", mode: "read" }], entities: [], appliesTo: { files: ["lib/colors.py"], entities: [] },
 };
 
-test("memories that rest on a session's edits carry its lines, and a checkout without them lists that work apart", async () => {
+test("memories that rest on a session's edits carry its lines, and a checkout without them lists those memories apart", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "relate-anchors-"));
   try {
     const store = RelateMemoryStore.open(":memory:");
     const extractor = new Scripted();
-    extractor.reply = () => [bugfix, decision, readOnlyFact];
+    extractor.reply = () => [gotcha, decision, readOnlyFact];
     const capture = new CaptureService(store, extractor, { resolveProject: () => ({ root: ROOT_KEY, project: "mpl" }) });
     capture.prompt({ ...base, text: "fix the BoundaryNorm crash" });
     capture.toolUse({ ...base, toolName: "Edit", toolInput: { file_path: `${ROOT_KEY}/lib/artist.py`, old_string: "x", new_string: FIX }, toolResponse: "File updated." });
@@ -112,20 +109,19 @@ test("memories that rest on a session's edits carry its lines, and a checkout wi
     capture.toolUse({ ...base, toolName: "Edit", toolInput: { file_path: `${ROOT_KEY}/lib/colors.py`, old_string: "x", new_string: "raise NotImplementedError('never written')" }, toolResponse: { error: "no match" }, isError: true });
     await capture.stop(base);
 
-    const [event, rule, fact] = store.sessionMemories("s1");
-    assert.deepEqual(event.anchors, [{ path: "lib/artist.py", lines: ["return self.fallback_digits(data)", "except (TypeError, ValueError):"] }]);
-    assert.deepEqual(rule.anchors, event.anchors);
+    const [trap, rule, fact] = store.sessionMemories("s1");
+    // Only the file it modified: the one it read holds no edit.
+    assert.deepEqual(trap.anchors, [{ path: "lib/artist.py", lines: ["return self.fallback_digits(data)", "except (TypeError, ValueError):"] }]);
+    assert.deepEqual(rule.anchors, trap.anchors);
     assert.equal(fact.anchors, undefined, "a fact learned by reading rests on no edit");
-    assert.equal((event as EventMemory).verified, "no");
 
     const recall = new RecallService(store, { lexical: new LexicalIndex() }, { probe: createCodeProbe() });
     // The checkout has the file, but without the edit.
     writeFileSync(path.join(root, "artist.py"), "");
     const absent = recall.sessionContext("mpl", { root }) ?? "";
     assert.match(absent, /## What currently holds\n- \[fact #3\] BoundaryNorm\.inverse always raises ValueError\.\n\n## Not in the code now\n/);
-    assert.match(absent, /- \d{4}-\d\d-\d\d \[bugfix #1\] format_cursor_data crash on BoundaryNorm \(not verified by a run\) — lib\/artist\.py\n- \[decision #2\] When norm\.inverse raises.* — lib\/artist\.py/);
-    assert.match(absent, /Done: Wrapped the inverse call\. \(Its edits are not in the code now\.\)/);
-    assert.doesNotMatch(absent, /## Recent work/);
+    assert.match(absent, /- \[decision #2\] When norm\.inverse raises.* — lib\/artist\.py$/m);
+    assert.match(absent, /- \[gotcha #1\] format_cursor_data must not let norm\.inverse raise\. — lib\/artist\.py$/m);
     assert.match(recall.fileContext("s2", "mpl", "lib/artist.py", root) ?? "", /\[decision #2\] \(NOT IN THE CODE NOW: the lines this rests on are gone from lib\/artist\.py\) When norm/);
 
     // With the edit in place the same memories are ordinary.
@@ -136,8 +132,7 @@ test("memories that rest on a session's edits carry its lines, and a checkout wi
       writeFileSync(path.join(present, "lib", "artist.py"), `def f(self, data):\n    try:\n        pass\n${FIX}\n`);
       const text = recall.sessionContext("mpl", { root: present }) ?? "";
       assert.doesNotMatch(text, /not in the code now/i);
-      assert.match(text, /## What currently holds\n- \[decision #2\]/);
-      assert.match(text, /## Recent work\n- \d{4}-\d\d-\d\d \[bugfix #1\] .* \(not verified by a run\)$/m);
+      assert.match(text, /## What currently holds\n- \[decision #2\] [^\n]*\n- \[gotcha #1\] [^\n]*\n- \[fact #3\] /);
       assert.doesNotMatch(recall.fileContext("s3", "mpl", "lib/artist.py", present) ?? "", /NOT IN THE CODE/);
     } finally {
       rmSync(present, { recursive: true, force: true });
@@ -169,27 +164,21 @@ test("what a session wrote down before changing the code is replaced by what it 
   const raw = { type: "knowledge", kind: "fact", title: "t", narrative: "", facts: [], files: [], entities: [], statement: "s.", replaces: [1, 99] };
   assert.deepEqual((parseMemories({ memories: [raw] }, [1])[0] as { replaces?: number[] }).replaces, [1]);
   assert.deepEqual(extractor.relations.at(-1)?.sameSession, [2]);
-  assert.deepEqual(store.sessionMemories("s1").map((m) => [m.id, m.type === "knowledge" ? m.status : ""]), [[1, "superseded"], [2, "superseded"], [3, "active"]]);
+  assert.deepEqual(store.sessionMemories("s1").map((m) => [m.id, m.status]), [[1, "superseded"], [2, "superseded"], [3, "active"]]);
   // The same verdict about an item from another session only records a conflict.
   store.startSession({ id: "s9", project: path.basename(ROOT_KEY), host: "claude-code", startedAt: 1 });
   const other = await evolution.place({ type: "knowledge", kind: "fact", project: path.basename(ROOT_KEY), title: "t", narrative: "", statement: "sign(0).rewrite(Abs) is 0.", sessionId: "s9", appliesTo: { files: ["complexes.py"] } });
   assert.deepEqual(other.actions, ["contradicts #3"]);
 });
 
-test("context lines end at a sentence or a word, and work says whether it was shown working", () => {
-  const event = (verified?: "yes" | "no" | "failed"): EventMemory => ({ id: 4, project: "p", type: "event", kind: "bugfix", title: "Retry storm", narrative: "", facts: [], createdAt: 0, ...(verified ? { verified } : {}) });
-  assert.equal(memoryLine(event("yes")), "[bugfix #4] Retry storm");
-  assert.equal(memoryLine(event()), "[bugfix #4] Retry storm");
-  assert.equal(memoryLine(event("no")), "[bugfix #4] Retry storm (not verified by a run)");
-  assert.equal(memoryLine(event("failed")), "[bugfix #4] Retry storm (still failing when recorded)");
-  const summary = (completed: string) => ({ sessionId: "s", request: "r.", learned: "", completed, nextSteps: "", createdAt: 0 });
-  const text = (completed: string, index = 0) =>
-    formatSessionContext({ project: "p", knowledge: [], events: [], summaries: [...Array.from({ length: index }, () => summary("x.")), summary(completed)], budget: 9_000 }) ?? "";
+test("context lines end at a sentence or a word", () => {
+  const fact = (statement: string): KnowledgeMemory => ({ id: 4, project: "p", type: "knowledge", kind: "fact", title: "t", narrative: "", facts: [], createdAt: 0, statement, status: "active", validFrom: 0, seenCount: 1, lastSeen: 0 });
+  assert.equal(memoryLine(fact("Retries  are capped\nat three.")), "[fact #4] Retries are capped at three.");
   const sentences = `${"Changed the except clause to catch both errors. ".repeat(9)}And then a last sentence that will not fit in the room there is.`;
-  // The latest session gets 480 characters and is cut after a full sentence; older ones get 220.
-  assert.match(text(sentences), /Done: (Changed the except clause to catch both errors\. ){8}Changed the except clause to catch both errors\.$/m);
-  assert.match(text(sentences, 1), /Done: (Changed the except clause to catch both errors\. ){3}Changed the except clause to catch both errors\.$/m);
-  assert.match(text(`${"word ".repeat(200)}`), /Done: (word )+word…$/m);
+  // Cut after the last full sentence that fits the room it is given.
+  assert.match(memoryLine(fact(sentences), 480), /^\[fact #4\] (Changed the except clause to catch both errors\. ){8}Changed the except clause to catch both errors\.$/);
+  assert.match(memoryLine(fact(sentences), 220), /^\[fact #4\] (Changed the except clause to catch both errors\. ){3}Changed the except clause to catch both errors\.$/);
+  assert.match(memoryLine(fact(`${"word ".repeat(200)}`)), /^\[fact #4\] (word )+word…$/);
 });
 
 test("only what was learned after an edit rests on it", async () => {
@@ -235,14 +224,14 @@ test("a path extraction got slightly wrong is matched to the file the session ac
 
   const store = RelateMemoryStore.open(":memory:");
   const extractor = new Scripted();
-  extractor.reply = () => [{ ...bugfix, files: [{ path: "mpl/lib/artist.py", mode: "modified" }] }];
+  extractor.reply = () => [{ ...gotcha, files: [{ path: "mpl/lib/artist.py", mode: "modified" }] }];
   const capture = new CaptureService(store, extractor, { resolveProject: () => ({ root: ROOT_KEY, project: "mpl" }) });
   capture.prompt({ ...base, text: "fix the BoundaryNorm crash" });
   capture.toolUse({ ...base, toolName: "Edit", toolInput: { file_path: `${ROOT_KEY}/lib/artist.py`, old_string: "x", new_string: FIX }, toolResponse: "File updated." });
   await capture.stop(base);
-  const [event] = store.sessionMemories("s1");
-  assert.deepEqual(store.why(event.id)?.files, [{ path: "lib/artist.py", mode: "modified" }]);
-  assert.deepEqual(event.anchors?.map((a) => a.path), ["lib/artist.py"]);
+  const [memory] = store.sessionMemories("s1");
+  assert.deepEqual(store.why(memory.id)?.files, [{ path: "lib/artist.py", mode: "modified" }]);
+  assert.deepEqual(memory.anchors?.map((a) => a.path), ["lib/artist.py"]);
 });
 
 test("quoted evidence is kept only when the tool calls showed it, without line numbers or lines that prove nothing", () => {
@@ -311,12 +300,10 @@ test("a fact learned by reading rests on the lines it quoted, and a checkout wit
       fact("The sitemap index view calls site.get_latest_lastmod() for each sitemap.", [{ file: `${ROOT_KEY}/sitemaps/views.py`, lines: ["        site_lastmod = site.get_latest_lastmod()"] }]),
       // A line the session never saw is not evidence, and neither is one from a file it did not open.
       fact("The index view caches its result.", [{ file: "sitemaps/views.py", lines: ["return cache.get_or_set(key, build_index)"] }, { file: "sitemaps/other.py", lines: ["site_lastmod = site.get_latest_lastmod()"] }]),
-      { ...bugfix, files: [{ path: "lib/artist.py", mode: "modified" }] },
     ];
     const capture = new CaptureService(store, extractor, { resolveProject: () => ({ root: ROOT_KEY, project: "mpl" }) });
     capture.prompt({ ...base, text: "why is the sitemap index slow?" });
     capture.toolUse({ ...base, toolName: "Read", toolInput: { file_path: `${ROOT_KEY}/sitemaps/views.py` }, toolResponse: VIEW });
-    capture.toolUse({ ...base, toolName: "Edit", toolInput: { file_path: `${ROOT_KEY}/lib/artist.py`, old_string: "x", new_string: FIX }, toolResponse: "File updated." });
     await capture.stop(base);
 
     const [quoted, unquoted] = store.sessionMemories("s1");
@@ -325,15 +312,11 @@ test("a fact learned by reading rests on the lines it quoted, and a checkout wit
 
     const fs = await import("node:fs");
     fs.mkdirSync(path.join(root, "sitemaps"));
-    fs.mkdirSync(path.join(root, "lib"));
-    writeFileSync(path.join(root, "lib", "artist.py"), FIX);
     const recall = new RecallService(store, { lexical: new LexicalIndex() }, { probe: createCodeProbe() });
     // This checkout has an older view that reads an attribute instead.
     writeFileSync(path.join(root, "sitemaps", "views.py"), "def index(request, sitemaps):\n    site_lastmod = getattr(site, 'latest_lastmod', None)\n");
     const older = recall.sessionContext("mpl", { root }) ?? "";
-    assert.match(older, /## What currently holds\n- \[fact #2\] The index view caches its result\.\n\n## Not in the code now\n.*\n- \[fact #1\] The sitemap index view calls site\.get_latest_lastmod\(\) for each sitemap\. — sitemaps\/views\.py\n/);
-    // The session's edit is here, so the session itself is not said to be absent.
-    assert.doesNotMatch(older, /Its edits are not in the code now/);
+    assert.match(older, /## What currently holds\n- \[fact #2\] The index view caches its result\.\n\n## Not in the code now\n.*\n- \[fact #1\] The sitemap index view calls site\.get_latest_lastmod\(\) for each sitemap\. — sitemaps\/views\.py$/);
     assert.match(recall.fileContext("s2", "mpl", "sitemaps/views.py", root) ?? "", /\[fact #1\] \(NOT IN THE CODE NOW: the lines this rests on are gone from sitemaps\/views\.py\) The sitemap index view/);
 
     // Reformatted but still there: the fact holds.

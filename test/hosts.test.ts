@@ -34,9 +34,6 @@ async function start() {
     async relateKnowledge() {
       return [];
     },
-    async summarize() {
-      return null;
-    },
   };
   const store = RelateMemoryStore.open(":memory:");
   const recall = new RecallService(store, { lexical: new LexicalIndex() });
@@ -126,7 +123,9 @@ test("a Codex session is recorded in the shared tool vocabulary and gets context
     assert.equal(patching.hookSpecificOutput.hookEventName, "PreToolUse");
     assert.match(patching.hookSpecificOutput.additionalContext, /^Memory about src\/cart\/total\.ts/);
     assert.equal(await hook(codex, "PreToolUse", { ...base, session_id: "c2", tool_name: "Bash", tool_input: { command: "sed -n 1,9p src/cart/total.ts" } }), null, "a file is announced once per session");
-    assert.equal(codex.context("PreToolUse", { ...base, tool_name: "Bash", tool_input: { command: "git status" } }), null);
+    // A command that names no file is still looked up: memory may know something about the command itself.
+    assert.deepEqual(codex.context("PreToolUse", { ...base, tool_name: "Bash", tool_input: { command: "git status" } }), { path: "/v1/context/command", body: { sessionId: "c1", cwd: "/work/shop", command: "git status" } });
+    assert.equal(codex.context("PreToolUse", { ...base, tool_name: "Bash", tool_input: { command: "  " } }), null);
     assert.equal(codex.context("PreToolUse", { ...base, tool_name: "web_search", tool_input: {} }), null);
 
     assert.deepEqual(codex.output("SessionStart", { notice: "installing" }), { systemMessage: "installing" });

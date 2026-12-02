@@ -6,9 +6,12 @@ description: How to use this project's memory from earlier sessions (relate-memo
 # Using project memory
 
 Earlier sessions on this project left memory: decisions, conventions, gotchas,
-facts about the system, and records of past work. Each item has an id like #12.
-Some of it reaches you on its own: a summary when the session starts, and the
-items that apply to a file when you open it. The tools find the rest.
+facts about the system, and how things are run here (what the environment
+needs, the commands that worked). Each item has an id like #12. Some of it
+reaches you on its own: what holds for the whole project when the session
+starts, and the items that apply to a file when you open it. The tools find the
+rest. What earlier sessions changed is not in memory: the repository's history
+has that.
 
 ## When to look
 
@@ -20,6 +23,10 @@ items that apply to a file when you open it. The tools find the rest.
   have.
 - **When asked what was decided.** `decisions` without a file gives everything
   that currently holds for the project.
+- **Before working out how to run something.** The commands and requirements
+  under "Running things here" were seen to work. Try them first. What is known
+  about a command also arrives by itself just before you run it, and what is
+  known about an error just after a call fails with it.
 
 Search with the words the code or the user would use: names of functions,
 files, errors, settings. Then read the few results that matter with `get`.
@@ -35,7 +42,6 @@ Memory is evidence, not truth. The code in front of you wins.
 - **NOT IN THE CODE NOW** means the lines it rests on are gone from this
   checkout: reverted, rewritten, or on another branch. It says how the code was.
   It is a starting point if the same problem returns, not a description of now.
-- **(not verified by a run)** on past work means the session never saw it pass.
 
 ## Following a decision
 
@@ -44,13 +50,11 @@ Memory is evidence, not truth. The code in front of you wins.
 - `history` gives the chain of versions that replaced one another, oldest first,
   with the reason for each replacement. Use it when the current rule looks odd:
   the reason is usually in what it replaced.
-- `timeline` shows what was recorded around a memory, to reconstruct a past
-  change.
 
 ## Writing to memory
 
-Normal work is recorded automatically when your turn ends. Do not save routine
-findings yourself.
+What a turn that edited files learned is recorded automatically when it ends.
+Do not save routine findings yourself.
 
 - `remember` only when the user asks you to remember something or states a
   lasting rule. If it changes an earlier decision, pass that decision's id as

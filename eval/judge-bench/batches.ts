@@ -43,7 +43,6 @@ async function inputsOf(transcript: string, session: string, checkout: string): 
   const seen: { context: ExtractionContext; events: ToolEvent[] }[] = [];
   const recorder: Extractor = {
     extractMemories: async (context, events) => (seen.push({ context, events }), []),
-    summarize: async () => null,
     relateKnowledge: async () => [],
   };
   const capture = new CaptureService(RelateMemoryStore.open(":memory:"), recorder, {

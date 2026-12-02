@@ -1,17 +1,17 @@
 // Domain types for the memory graph. No I/O here.
 
-/** Something that was done. Immutable history. */
-export type EventKind = "bugfix" | "feature" | "refactor" | "change";
-/** Something that holds until replaced. */
-export type KnowledgeKind = "decision" | "fact" | "gotcha" | "convention";
+/**
+ * Something that holds until replaced. The first four say how the code and the project are;
+ * `environment` is what must be in place to run things here, and `procedure` is how a task is done here.
+ */
+export type KnowledgeKind = "decision" | "fact" | "gotcha" | "convention" | "environment" | "procedure";
 export type KnowledgeStatus = "active" | "superseded" | "retracted";
 export type EntityKind = "symbol" | "module" | "dependency" | "config" | "command" | "error";
 /** How a link was made, so it can be weighted and audited. */
 export type LinkSource = "extraction" | "heuristic" | "llm" | "user";
 export type TouchMode = "read" | "modified";
 
-export const EVENT_KINDS: readonly EventKind[] = ["bugfix", "feature", "refactor", "change"];
-export const KNOWLEDGE_KINDS: readonly KnowledgeKind[] = ["decision", "fact", "gotcha", "convention"];
+export const KNOWLEDGE_KINDS: readonly KnowledgeKind[] = ["decision", "fact", "gotcha", "convention", "environment", "procedure"];
 
 export interface Project {
   key: string;
@@ -35,15 +35,6 @@ export interface Prompt {
   createdAt: number;
 }
 
-export interface Summary {
-  sessionId: string;
-  request: string;
-  learned: string;
-  completed: string;
-  nextSteps: string;
-  createdAt: number;
-}
-
 /**
  * Lines of a file that a memory rests on, kept so a later session can tell
  * whether they are still in the code it is looking at. Either lines the session
@@ -56,10 +47,6 @@ export interface CodeAnchor {
   /** True when the lines were quoted from what the session saw of the file, not taken from an edit it made. */
   read?: boolean;
 }
-
-/** Whether the session showed a piece of work working: a test or reproduction run after the change. */
-export type Verified = "yes" | "no" | "failed";
-export const VERIFIED: readonly Verified[] = ["yes", "no", "failed"];
 
 export interface FileTouch {
   /** Repo-relative path, see normalizeFilePath. */
@@ -96,16 +83,10 @@ interface MemoryBase {
   anchors?: CodeAnchor[];
 }
 
-export interface EventMemory extends MemoryBase {
-  type: "event";
-  kind: EventKind;
-  verified?: Verified;
-}
-
 export interface KnowledgeMemory extends MemoryBase {
   type: "knowledge";
   kind: KnowledgeKind;
-  /** One sentence that states the decision, fact, gotcha or convention. */
+  /** One sentence that states it. */
   statement: string;
   rationale?: string;
   status: KnowledgeStatus;
@@ -114,9 +95,15 @@ export interface KnowledgeMemory extends MemoryBase {
   /** How many times this has been observed again instead of stored twice. */
   seenCount: number;
   lastSeen: number;
+  /**
+   * For a procedure: how the last run of its command went, as far as a session showed. `ok` false
+   * means the command could not be run at all (not installed, script gone), with the line that said so.
+   */
+  lastRun?: { ok: boolean; at: number; error?: string };
 }
 
-export type Memory = EventMemory | KnowledgeMemory;
+/** Every memory is knowledge. What a session did is in the repository's history, and is not recorded again here. */
+export type Memory = KnowledgeMemory;
 
 interface NewMemoryBase {
   project: string;
@@ -131,12 +118,6 @@ interface NewMemoryBase {
   anchors?: CodeAnchor[];
 }
 
-export interface NewEvent extends NewMemoryBase {
-  type: "event";
-  kind: EventKind;
-  verified?: Verified;
-}
-
 export interface NewKnowledge extends NewMemoryBase {
   type: "knowledge";
   kind: KnowledgeKind;
@@ -146,16 +127,15 @@ export interface NewKnowledge extends NewMemoryBase {
   appliesTo?: { files?: string[]; entities?: EntityRef[] };
 }
 
-export type NewMemory = NewEvent | NewKnowledge;
+export type NewMemory = NewKnowledge;
 
 /**
  * Typed links between memories.
- * - SUPPORTED_BY: knowledge -> the memory that backs it
- * - CONTRADICTS: memory -> the knowledge it conflicts with (both stay current)
- * - IMPLEMENTS: event -> the knowledge it carried out
+ * - SUPPORTED_BY: knowledge -> the knowledge that backs it
+ * - CONTRADICTS: knowledge -> the knowledge it conflicts with (both stay current)
  * - REFINES: knowledge -> older knowledge it adds detail to (both stay current)
  */
-export type EvidenceType = "SUPPORTED_BY" | "CONTRADICTS" | "IMPLEMENTS" | "REFINES";
+export type EvidenceType = "SUPPORTED_BY" | "CONTRADICTS" | "REFINES";
 
 export interface LinkMeta {
   confidence: number;

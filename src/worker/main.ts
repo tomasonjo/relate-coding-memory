@@ -39,7 +39,7 @@ try {
 }
 
 const sdkExtractor = new AgentSdkExtractor({ model: config.model, log });
-// Opt-in: relation verdicts from OpenAI's Decisions API. Extraction and session notes stay with the extraction model.
+// Opt-in: relation verdicts from OpenAI's Decisions API. Extraction stays with the extraction model.
 const useDecisions = config.judge !== "extractor" && config.openaiApiKey !== undefined;
 if (config.judge !== "extractor" && !useDecisions) log(`RELATE_MEMORY_JUDGE=${config.judge} needs OPENAI_API_KEY; using the extraction model for verdicts`);
 const decisions = useDecisions ? new DecisionsJudge({ apiKey: config.openaiApiKey as string, log }) : undefined;

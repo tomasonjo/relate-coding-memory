@@ -9,7 +9,7 @@ import { KNOWLEDGE_KINDS } from "../core/types.ts";
 import type { KnowledgeKind } from "../core/types.ts";
 import type { CaptureService } from "../pipeline/capture.ts";
 import type { EvolutionService } from "../pipeline/evolution.ts";
-import { formatFileContext, formatHistory, formatMemory, formatProvenance, formatSearchResults, formatSessionNotes, formatTimeline, memoryLine } from "../pipeline/format.ts";
+import { formatFileContext, formatHistory, formatMemory, formatProvenance, formatSearchResults, formatSessionNotes, memoryLine } from "../pipeline/format.ts";
 import type { RecallService } from "../pipeline/recall.ts";
 import type { ProjectResolver } from "./project.ts";
 
@@ -149,7 +149,15 @@ export function createServer(deps: ServerDeps): http.Server {
     },
     "POST /v1/context/command": (b) => {
       const { root, project } = resolveProject(str(b, "cwd"));
-      return { text: recall.commandContext(str(b, "sessionId"), project, pathsInCommand(str(b, "command"), root), root) };
+      const command = str(b, "command");
+      return { text: recall.commandContext(str(b, "sessionId"), project, pathsInCommand(command, root), root, command) };
+    },
+    // A tool call failed: what memory holds about that error, or about the command that failed.
+    "POST /v1/context/failure": (b) => {
+      const { root, project } = resolveProject(str(b, "cwd"));
+      if (store.projectMemory(project) === "off") return { text: null };
+      const command = typeof b.command === "string" && b.command ? b.command : undefined;
+      return { text: recall.failureContext(str(b, "sessionId"), project, { error: str(b, "error"), ...(command ? { command } : {}) }, root) };
     },
 
     // --- recall: tools. Replies are text written for the agent to read. ---
@@ -165,10 +173,6 @@ export function createServer(deps: ServerDeps): http.Server {
       if (memories.length === 0) throw new HttpError(404, `No memories with ids ${ids.join(", ")}.`);
       const files = store.touchedFiles(memories.map((m) => m.id));
       return { text: memories.map((m) => formatMemory(m, files.get(m.id))).join("\n\n") };
-    },
-    "POST /v1/timeline": (b) => {
-      const id = int(b, "id");
-      return { text: formatTimeline(store.timeline(id, Math.min(int(b, "before", 5), 20), Math.min(int(b, "after", 5), 20)), id) };
     },
     "POST /v1/decisions": (b) => {
       const { root, project } = resolveProject(str(b, "cwd"));
@@ -197,12 +201,13 @@ export function createServer(deps: ServerDeps): http.Server {
       const kind = (typeof b.kind === "string" ? b.kind : "fact") as KnowledgeKind;
       if (!KNOWLEDGE_KINDS.includes(kind)) throw new HttpError(400, `Field "kind" must be one of ${KNOWLEDGE_KINDS.join(", ")}.`);
       const files = Array.isArray(b.files) ? b.files.filter((f): f is string => typeof f === "string" && f !== "").map((f) => normalizeFilePath(f, root)) : [];
+      // A command the item is about: it is shown before that command runs.
+      const commands = Array.isArray(b.commands) ? b.commands.filter((c): c is string => typeof c === "string" && c.trim() !== "").map((c) => c.trim().toLowerCase().replace(/\s+/g, " ")).slice(0, 5) : [];
       const supersedes = b.supersedes === undefined ? undefined : int(b, "supersedes");
       // Checked before anything is written, so a bad id cannot leave a half-applied change.
       if (supersedes !== undefined) {
         const [target] = store.getMemories([supersedes]);
         if (!target) throw new HttpError(404, `Memory ${supersedes} does not exist.`);
-        if (target.type !== "knowledge") throw new HttpError(400, `Memory ${supersedes} is an event; only knowledge can be replaced.`);
         if (target.project !== project) throw new HttpError(400, `Memory ${supersedes} belongs to another project.`);
         if (target.status !== "active") {
           const current = target.status === "superseded" ? store.currentVersion(supersedes) : undefined;
@@ -219,7 +224,7 @@ export function createServer(deps: ServerDeps): http.Server {
           narrative: "Recorded explicitly with the remember tool.",
           statement,
           ...(typeof b.rationale === "string" && b.rationale.trim() ? { rationale: b.rationale.trim() } : {}),
-          appliesTo: { files },
+          appliesTo: { files, entities: commands.map((name) => ({ kind: "command" as const, name })) },
         },
         supersedes !== undefined ? { replaces: [supersedes] } : {},
       );
@@ -267,7 +272,7 @@ export function createServer(deps: ServerDeps): http.Server {
       const project = url.searchParams.get("project");
       if (!project) throw new HttpError(400, 'Missing query parameter "project".');
       const limit = Math.min(Number(url.searchParams.get("limit") ?? 20) || 20, 200);
-      return { memories: store.recentMemories(project, limit), summaries: store.latestSummaries(project, 5) };
+      return { memories: store.recentMemories(project, limit) };
     },
   };
 

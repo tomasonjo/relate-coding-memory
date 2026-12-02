@@ -18,3 +18,9 @@ export function stripPrivateDeep<T>(value: T): T {
   }
   return value;
 }
+
+// A line that assigns a literal to something named like a secret, or holds a long token of mixed letters and digits.
+const SECRET_LINE = /(?:pass(?:word|wd|phrase)?|secret|token|api[_-]?key|private[_-]?key|credential)\w*["']?\s*[:=]\s*["'`][^"'`]{4,}["'`]|(?<![A-Za-z0-9+/=])(?=(?:[A-Za-z+/=]*[0-9]){4})(?=(?:[0-9+/=]*[A-Za-z]){4})[A-Za-z0-9+/=]{24,}/i;
+
+/** Whether a line of code or output holds what looks like a secret. Such a line is never kept or quoted. */
+export const looksSecret = (line: string): boolean => SECRET_LINE.test(line);

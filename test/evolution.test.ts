@@ -22,9 +22,6 @@ class ScriptedJudge implements Extractor {
   async extractMemories(): Promise<ExtractedMemory[]> {
     return [];
   }
-  async summarize() {
-    return null;
-  }
   async relateKnowledge(input: RelationInput) {
     this.asked.push(input);
     if (this.fail) throw new Error("model unavailable");
@@ -225,7 +222,7 @@ test("the judge is told the request and how the new item came about; a conflict 
   assert.equal(store.disputes([old.id]).size, 0);
 });
 
-test("within a session, findings support a later decision and later edits implement it", async () => {
+test("within a session, findings about the same files support a later decision", async () => {
   const { store, place } = setup();
   const file = "src/auth/session.ts";
   const finding = (await place(k("Token refreshes can overlap", { kind: "gotcha", sessionId: "s1", appliesTo: { files: [file] } }))).memory;
@@ -233,25 +230,20 @@ test("within a session, findings support a later decision and later edits implem
   const decision = await place(k("Serialize token refresh behind a mutex", { sessionId: "s1", appliesTo: { files: [file] } }));
   assert.deepEqual(decision.actions, [`supported by #${finding.id}`]);
 
-  const edit = await place({ type: "event", kind: "bugfix", project: P, title: "Added refresh mutex", narrative: "", sessionId: "s1", files: [{ path: file, mode: "modified" }] });
-  assert.deepEqual(edit.actions, [`implements #${decision.memory.id}`]);
-  const readOnly = await place({ type: "event", kind: "change", project: P, title: "Reviewed session code", narrative: "", sessionId: "s1", files: [{ path: file, mode: "read" }] });
-  assert.deepEqual(readOnly.actions, []);
-
   const evidence = store.why(decision.memory.id)?.evidence.map((e) => [e.type, e.memory.id, e.confidence, e.source]);
-  assert.deepEqual(evidence, [["SUPPORTED_BY", finding.id, 0.4, "heuristic"], ["IMPLEMENTS", edit.memory.id, 0.4, "heuristic"]]);
+  assert.deepEqual(evidence, [["SUPPORTED_BY", finding.id, 0.4, "heuristic"]]);
   assert.ok(!evidence?.some((e) => e[1] === elsewhere.id));
 });
 
 test("a symbol named without its file resolves to the one known symbol of that name", async () => {
   const { store, place } = setup();
-  await place({ type: "event", kind: "change", project: P, title: "a", narrative: "", entities: [{ kind: "symbol", name: "cartTotal", definedIn: "src/cart/total.ts" }] });
-  await place({ type: "event", kind: "change", project: P, title: "b", narrative: "", entities: [{ kind: "symbol", name: "cartTotal" }] });
+  await place(k("a", { kind: "fact", entities: [{ kind: "symbol", name: "cartTotal", definedIn: "src/cart/total.ts" }] }));
+  await place(k("b", { kind: "fact", entities: [{ kind: "symbol", name: "cartTotal" }] }));
   assert.deepEqual(store.entitiesIn(P).map((e) => e.key), ["shop:symbol:src/cart/total.ts#cartTotal"]);
 
   // Two definitions of one name: a bare mention is ambiguous and stays separate.
-  await place({ type: "event", kind: "change", project: P, title: "c", narrative: "", entities: [{ kind: "symbol", name: "init", definedIn: "a.ts" }, { kind: "symbol", name: "init", definedIn: "b.ts" }] });
-  await place({ type: "event", kind: "change", project: P, title: "d", narrative: "", entities: [{ kind: "symbol", name: "init" }] });
+  await place(k("c", { kind: "fact", entities: [{ kind: "symbol", name: "init", definedIn: "a.ts" }, { kind: "symbol", name: "init", definedIn: "b.ts" }] }));
+  await place(k("d", { kind: "fact", entities: [{ kind: "symbol", name: "init" }] }));
   assert.deepEqual(store.findEntities(P, "symbol", "init").map((e) => e.definedIn), ["a.ts", "b.ts", undefined]);
 
   // Knowledge scoped to the bare name is found from the defining file.
@@ -401,14 +393,13 @@ test("a batch is judged in one call; a replacement or a conflict is acted on at 
 
   const results = await evolution.placeBatch([
     { memory: k("Deploys go out on Tuesdays", about("deploy.ts")) },
-    { memory: { type: "event", kind: "change", project: P, title: "Moved the deploy day", narrative: "" } },
     { memory: k("Retries are capped at five", about("retry.ts")) },
     { memory: k("pnpm is the package manager", about("package.json")) },
     { memory: k("pnpm-lock.yaml is checked in", about("pnpm-lock.yaml")) },
     { memory: k("Logs go to stderr", about("log.ts")) },
   ]);
 
-  // One call for the four items that had something to compare with; the event and the item with no candidate were not sent.
+  // One call for the four items that had something to compare with; the item with no candidate was not sent.
   assert.equal(judge.batches.length, 1);
   assert.equal(judge.asked.length, 0);
   assert.deepEqual(judge.batches[0]?.map((input) => [input.incoming.statement, input.existing.map((e) => e.id)]), [
@@ -417,10 +408,9 @@ test("a batch is judged in one call; a replacement or a conflict is acted on at 
     ["pnpm is the package manager", [pnpm.id]],
     ["pnpm-lock.yaml is checked in", [lockfile.id]],
   ]);
-  const [tuesday, event, five, manager, checkedIn, logs] = results.map(placed);
+  const [tuesday, five, manager, checkedIn, logs] = results.map(placed);
   assert.deepEqual(tuesday?.actions, [`superseded #${friday.id}`]);
   assert.equal((store.getMemories([friday.id])[0] as KnowledgeMemory).status, "superseded");
-  assert.equal(event?.memory.type, "event");
   assert.deepEqual(five?.actions, [`contradicts #${three.id}`]);
   // A "same" the judge is not sure of keeps the new item.
   assert.deepEqual([manager?.stored, manager?.actions], [true, []]);

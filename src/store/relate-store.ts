@@ -3,13 +3,12 @@ import type { Connection, Database, NodeValue, ParamValue } from "@relate/relate
 import { entityKey, fileKey } from "../core/keys.ts";
 import { MemoryStoreError } from "../core/store.ts";
 import type { MemoryStore, StoreStats } from "../core/store.ts";
-import { EVENT_KINDS, KNOWLEDGE_KINDS, VERIFIED } from "../core/types.ts";
+import { KNOWLEDGE_KINDS } from "../core/types.ts";
 import type {
   CodeAnchor,
   Entity,
   EntityKind,
   EntityRef,
-  EventMemory,
   Evidence,
   EvidenceType,
   FileTouch,
@@ -24,18 +23,17 @@ import type {
   RelatedKnowledge,
   ScopedKnowledge,
   Session,
-  Summary,
-  Verified,
 } from "../core/types.ts";
 
-export const SCHEMA_VERSION = 1;
+// 2: every memory is knowledge. A store written before that also holds events (what a session did)
+// and session notes; opening it takes the events out of the memories, see `migrate`.
+export const SCHEMA_VERSION = 2;
 
 const SCHEMA: readonly string[] = [
   "CREATE CONSTRAINT meta_key IF NOT EXISTS FOR (x:Meta) REQUIRE x.key IS UNIQUE",
   "CREATE CONSTRAINT project_key IF NOT EXISTS FOR (p:Project) REQUIRE p.key IS UNIQUE",
   "CREATE CONSTRAINT session_id IF NOT EXISTS FOR (s:Session) REQUIRE s.id IS UNIQUE",
   "CREATE CONSTRAINT prompt_key IF NOT EXISTS FOR (p:Prompt) REQUIRE p.key IS UNIQUE",
-  "CREATE CONSTRAINT summary_session IF NOT EXISTS FOR (x:Summary) REQUIRE x.session_id IS UNIQUE",
   "CREATE CONSTRAINT memory_id IF NOT EXISTS FOR (m:Memory) REQUIRE m.id IS UNIQUE",
   "CREATE CONSTRAINT file_key IF NOT EXISTS FOR (f:File) REQUIRE f.key IS UNIQUE",
   "CREATE CONSTRAINT entity_key IF NOT EXISTS FOR (e:Entity) REQUIRE e.key IS UNIQUE",
@@ -45,7 +43,7 @@ const SCHEMA: readonly string[] = [
 ];
 
 // Interpolated as literals after this check, never passed as $(type): a parameter type expands every relationship.
-const EVIDENCE_TYPES: readonly EvidenceType[] = ["SUPPORTED_BY", "CONTRADICTS", "IMPLEMENTS", "REFINES"];
+const EVIDENCE_TYPES: readonly EvidenceType[] = ["SUPPORTED_BY", "CONTRADICTS", "REFINES"];
 // How many renames back a file's knowledge is followed.
 const MAX_RENAMES = 5;
 // Upper bound on supersession chain length that traversals follow.
@@ -107,6 +105,19 @@ export class RelateMemoryStore implements MemoryStore {
     if (found > SCHEMA_VERSION) {
       throw new MemoryStoreError("invalid", `Store schema version ${found} is newer than this build supports (${SCHEMA_VERSION}).`);
     }
+    if (found < SCHEMA_VERSION) this.migrate();
+  }
+
+  /**
+   * Brings a store written by an earlier build up to this one. Events, which recorded what a session
+   * did, are no longer memories: they lose that label and are read by nothing. They stay in the graph
+   * with their links, as do the session notes, because nothing is deleted from it.
+   */
+  private migrate(): void {
+    this.tx(() => {
+      this.run("MATCH (m:Event) REMOVE m:Memory");
+      this.run("MATCH (x:Meta {key: 'schema_version'}) SET x.value = $v", { v: SCHEMA_VERSION });
+    });
   }
 
   // --- helpers ---
@@ -134,7 +145,6 @@ export class RelateMemoryStore implements MemoryStore {
   private requireKnowledge(id: number): KnowledgeMemory {
     const [memory] = this.getMemories([id]);
     if (!memory) throw new MemoryStoreError("not_found", `Memory ${id} does not exist.`);
-    if (memory.type !== "knowledge") throw new MemoryStoreError("invalid", `Memory ${id} is an event, not knowledge.`);
     return memory;
   }
 
@@ -210,36 +220,6 @@ export class RelateMemoryStore implements MemoryStore {
     if (rows.length === 0) throw new MemoryStoreError("not_found", `Session ${prompt.sessionId} does not exist.`);
   }
 
-  saveSummary(summary: Summary): void {
-    const rows = this.run(
-      `MATCH (s:Session {id: $sessionId})
-       MERGE (x:Summary {session_id: $sessionId})
-       SET x.project = s.project, x.request = $request, x.learned = $learned,
-           x.completed = $completed, x.next_steps = $nextSteps, x.created_at = $createdAt
-       MERGE (x)-[:SUMMARIZES]->(s)
-       RETURN x.session_id AS id`,
-      { ...summary },
-    );
-    if (rows.length === 0) throw new MemoryStoreError("not_found", `Session ${summary.sessionId} does not exist.`);
-  }
-
-  latestSummaries(project: string, limit: number): Summary[] {
-    return this.run(
-      "MATCH (x:Summary) WHERE x.project = $project RETURN x ORDER BY x.created_at DESC LIMIT $limit",
-      { project, limit },
-    ).map((row) => {
-      const p = (row.x as NodeValue).properties;
-      return {
-        sessionId: p.session_id as string,
-        request: p.request as string,
-        learned: p.learned as string,
-        completed: p.completed as string,
-        nextSteps: p.next_steps as string,
-        createdAt: Number(p.created_at),
-      };
-    });
-  }
-
   // --- memories ---
 
   addMemory(input: NewMemory): Memory {
@@ -247,8 +227,8 @@ export class RelateMemoryStore implements MemoryStore {
     const createdAt = input.createdAt ?? this.now();
     const files = dedupeTouches(input.files ?? []);
     const mentioned = input.entities ?? [];
-    const scopeFiles = input.type === "knowledge" ? [...new Set(input.appliesTo?.files ?? [])] : [];
-    const scopeEntities = input.type === "knowledge" ? (input.appliesTo?.entities ?? []) : [];
+    const scopeFiles = [...new Set(input.appliesTo?.files ?? [])];
+    const scopeEntities = input.appliesTo?.entities ?? [];
 
     const id = this.tx(() => {
       const id = Number(this.run("MATCH (x:Meta {key: 'memory_seq'}) SET x.value = x.value + 1 RETURN x.value AS id")[0].id);
@@ -266,18 +246,13 @@ export class RelateMemoryStore implements MemoryStore {
       // Stored as one JSON string: the lines are only ever read back whole.
       if (input.anchors && input.anchors.length > 0) props.anchors = JSON.stringify(input.anchors);
 
-      if (input.type === "knowledge") {
-        props.statement = input.statement;
-        if (input.rationale !== undefined) props.rationale = input.rationale;
-        props.status = "active";
-        props.valid_from = createdAt;
-        props.seen_count = 1;
-        props.last_seen = createdAt;
-        this.run("CREATE (m:Memory:Knowledge) SET m = $props", { props });
-      } else {
-        if (input.verified !== undefined) props.verified = input.verified;
-        this.run("CREATE (m:Memory:Event) SET m = $props", { props });
-      }
+      props.statement = input.statement;
+      if (input.rationale !== undefined) props.rationale = input.rationale;
+      props.status = "active";
+      props.valid_from = createdAt;
+      props.seen_count = 1;
+      props.last_seen = createdAt;
+      this.run("CREATE (m:Memory:Knowledge) SET m = $props", { props });
 
       if (input.sessionId !== undefined) {
         const linked = this.run(
@@ -386,21 +361,6 @@ export class RelateMemoryStore implements MemoryStore {
     );
   }
 
-  timeline(anchorId: number, before: number, after: number): Memory[] {
-    const [anchor] = this.getMemories([anchorId]);
-    if (!anchor) throw new MemoryStoreError("not_found", `Memory ${anchorId} does not exist.`);
-    const params = { project: anchor.project, id: anchorId };
-    const earlier = this.run(
-      "MATCH (m:Memory) WHERE m.project = $project AND m.id < $id RETURN m ORDER BY m.id DESC LIMIT $n",
-      { ...params, n: before },
-    ).map((row) => toMemory(row.m as NodeValue));
-    const later = this.run(
-      "MATCH (m:Memory) WHERE m.project = $project AND m.id > $id RETURN m ORDER BY m.id ASC LIMIT $n",
-      { ...params, n: after },
-    ).map((row) => toMemory(row.m as NodeValue));
-    return [...earlier.reverse(), anchor, ...later];
-  }
-
   // --- knowledge ---
 
   activeKnowledge(project: string, limit: number): KnowledgeMemory[] {
@@ -408,7 +368,7 @@ export class RelateMemoryStore implements MemoryStore {
       `MATCH (k:Knowledge) WHERE k.project = $project AND k.status = 'active'
        RETURN k ORDER BY k.last_seen DESC, k.id DESC LIMIT $limit`,
       { project, limit },
-    ).map((row) => toMemory(row.k as NodeValue) as KnowledgeMemory);
+    ).map((row) => toMemory(row.k as NodeValue));
   }
 
   knowledgeForFile(project: string, path: string): ScopedKnowledge[] {
@@ -431,12 +391,38 @@ export class RelateMemoryStore implements MemoryStore {
     const seen = new Set<number>();
     const out: ScopedKnowledge[] = [];
     for (const row of [...direct, ...viaEntity, ...viaRename]) {
-      const knowledge = toMemory(row.k as NodeValue) as KnowledgeMemory;
+      const knowledge = toMemory(row.k as NodeValue);
       if (seen.has(knowledge.id)) continue;
       seen.add(knowledge.id);
       out.push({ knowledge, via: row.via as string });
     }
     return out.sort((a, b) => b.knowledge.lastSeen - a.knowledge.lastSeen || b.knowledge.id - a.knowledge.id);
+  }
+
+  knowledgeForEntities(project: string, refs: EntityRef[]): ScopedKnowledge[] {
+    const keys = [...new Set(refs.map((ref) => entityKey(project, ref)))];
+    if (keys.length === 0) return [];
+    // Anchored on the entities (a key-index lookup), then in along APPLIES_TO. No label on k: only knowledge has that link.
+    const rows = this.run(
+      `MATCH (e:Entity) WHERE e.key IN $keys
+       MATCH (e)<-[:APPLIES_TO]-(k)
+       WHERE k.status = 'active'
+       RETURN k, e.name AS via`,
+      { keys },
+    );
+    const seen = new Set<number>();
+    const out: ScopedKnowledge[] = [];
+    for (const row of rows) {
+      const knowledge = toMemory(row.k as NodeValue);
+      if (seen.has(knowledge.id)) continue;
+      seen.add(knowledge.id);
+      out.push({ knowledge, via: row.via as string });
+    }
+    return out.sort((a, b) => b.knowledge.lastSeen - a.knowledge.lastSeen || b.knowledge.id - a.knowledge.id);
+  }
+
+  entitiesOfKind(project: string, kind: EntityKind): Entity[] {
+    return this.run("MATCH (e:Entity) WHERE e.project = $project AND e.kind = $kind RETURN e ORDER BY e.key", { project, kind }).map((row) => toEntity(row.e as NodeValue));
   }
 
   knowledgeInScope(project: string, scope: { files?: string[]; entities?: EntityRef[] }): KnowledgeMemory[] {
@@ -450,7 +436,7 @@ export class RelateMemoryStore implements MemoryStore {
         "MATCH (e:Entity) WHERE e.key IN $keys MATCH (e)<-[:APPLIES_TO]-(k:Knowledge) WHERE k.status = 'active' RETURN k",
         { keys },
       )) {
-        const knowledge = toMemory(row.k as NodeValue) as KnowledgeMemory;
+        const knowledge = toMemory(row.k as NodeValue);
         byId.set(knowledge.id, knowledge);
       }
     }
@@ -468,7 +454,7 @@ export class RelateMemoryStore implements MemoryStore {
        RETURN DISTINCT m.id AS seed, k, coalesce(x.path, x.name) AS via
        LIMIT $limit`,
       { ids: seedIds, limit },
-    ).map((row) => ({ seedId: Number(row.seed), knowledge: toMemory(row.k as NodeValue) as KnowledgeMemory, via: row.via as string }));
+    ).map((row) => ({ seedId: Number(row.seed), knowledge: toMemory(row.k as NodeValue), via: row.via as string }));
   }
 
   disputes(ids: number[]): Map<number, number[]> {
@@ -484,8 +470,8 @@ export class RelateMemoryStore implements MemoryStore {
       { ids },
     );
     for (const row of rows) {
-      // A conflict raised by something since replaced or retracted no longer counts. Events have no status.
-      if (row.status !== null && row.status !== undefined && row.status !== "active") continue;
+      // A conflict raised by something since replaced or retracted no longer counts.
+      if (row.status !== "active") continue;
       const id = Number(row.id);
       out.set(id, [...(out.get(id) ?? []), Number(row.by)]);
     }
@@ -500,7 +486,7 @@ export class RelateMemoryStore implements MemoryStore {
        WHERE h.status <> 'superseded' RETURN h`,
       { id },
     );
-    const head = rows.length > 0 ? (toMemory(rows[0].h as NodeValue) as KnowledgeMemory) : start;
+    const head = rows.length > 0 ? toMemory(rows[0].h as NodeValue) : start;
     return head.status === "active" ? head : undefined;
   }
 
@@ -516,7 +502,7 @@ export class RelateMemoryStore implements MemoryStore {
     )) {
       if (typeof row.reason === "string") reasons.set(Number(row.id), row.reason);
     }
-    return (this.getMemories(ids) as KnowledgeMemory[])
+    return this.getMemories(ids)
       .sort((a, b) => a.validFrom - b.validFrom || a.id - b.id)
       .map((knowledge) => {
         const entry: HistoryEntry = { knowledge };
@@ -539,7 +525,6 @@ export class RelateMemoryStore implements MemoryStore {
     const evidenceRows = [
       ...this.run("MATCH (m:Memory {id: $id})-[r:SUPPORTED_BY]->(x:Memory) RETURN 'SUPPORTED_BY' AS type, x, r", { id }),
       ...this.run("MATCH (m:Memory {id: $id})<-[r:CONTRADICTS]-(x:Memory) RETURN 'CONTRADICTS' AS type, x, r", { id }),
-      ...this.run("MATCH (m:Memory {id: $id})<-[r:IMPLEMENTS]-(x:Memory) RETURN 'IMPLEMENTS' AS type, x, r", { id }),
       ...this.run("MATCH (m:Memory {id: $id})-[r:REFINES]->(x:Memory) RETURN 'REFINES' AS type, x, r", { id }),
     ];
     provenance.evidence = evidenceRows.map((row): Evidence => {
@@ -586,7 +571,16 @@ export class RelateMemoryStore implements MemoryStore {
   reinforce(id: number, at: number): KnowledgeMemory {
     this.requireKnowledge(id);
     this.run("MATCH (k:Knowledge {id: $id}) SET k.seen_count = k.seen_count + 1, k.last_seen = $at", { id, at });
-    return this.getMemories([id])[0] as KnowledgeMemory;
+    return this.getMemories([id])[0];
+  }
+
+  markRun(id: number, run: { ok: boolean; at: number; error?: string }): void {
+    this.requireKnowledge(id);
+    this.run(
+      `MATCH (k:Knowledge {id: $id})
+       SET k.last_run = $outcome, k.last_run_at = $at, k.last_run_error = $error, k.last_seen = CASE WHEN $ok THEN $at ELSE k.last_seen END`,
+      { id, outcome: run.ok ? "ok" : "failed", at: run.at, error: run.ok ? null : (run.error ?? null), ok: run.ok },
+    );
   }
 
   retract(id: number, reason: string, at: number): void {
@@ -601,15 +595,7 @@ export class RelateMemoryStore implements MemoryStore {
     const [from, to] = [this.getMemories([fromId])[0], this.getMemories([toId])[0]];
     if (!from) throw new MemoryStoreError("not_found", `Memory ${fromId} does not exist.`);
     if (!to) throw new MemoryStoreError("not_found", `Memory ${toId} does not exist.`);
-    // Direction: knowledge -SUPPORTED_BY-> memory, memory -CONTRADICTS-> knowledge, event -IMPLEMENTS-> knowledge.
-    if (type === "SUPPORTED_BY" && from.type !== "knowledge") throw new MemoryStoreError("invalid", "SUPPORTED_BY must start at knowledge.");
-    if (type === "CONTRADICTS" && to.type !== "knowledge") throw new MemoryStoreError("invalid", "CONTRADICTS must point at knowledge.");
-    if (type === "REFINES" && (from.type !== "knowledge" || to.type !== "knowledge")) {
-      throw new MemoryStoreError("invalid", "REFINES must go from knowledge to knowledge.");
-    }
-    if (type === "IMPLEMENTS" && (from.type !== "event" || to.type !== "knowledge")) {
-      throw new MemoryStoreError("invalid", "IMPLEMENTS must go from an event to knowledge.");
-    }
+    // Direction: knowledge -SUPPORTED_BY-> what backs it, knowledge -CONTRADICTS-> what it conflicts with, knowledge -REFINES-> the older item.
     this.run(
       `MATCH (a:Memory {id: $fromId}) MATCH (b:Memory {id: $toId})
        MERGE (a)-[r:${type}]->(b)
@@ -754,6 +740,8 @@ export class RelateMemoryStore implements MemoryStore {
       this.run("MATCH (n:ImportTmp) REMOVE n.import_id REMOVE n:ImportTmp");
       this.conn.query("DROP INDEX import_tmp_id IF EXISTS");
     }
+    // An export of an older store arrives with that store's schema version, and its events.
+    if (this.schemaVersion() < SCHEMA_VERSION) this.migrate();
     return { nodes: nodes + meta.length, relationships };
   }
 
@@ -789,14 +777,9 @@ function validateNewMemory(input: NewMemory): void {
   };
   if (!input.project) fail("A memory needs a project.");
   if (!input.title.trim()) fail("A memory needs a title.");
-  if (input.type === "event") {
-    if (!EVENT_KINDS.includes(input.kind)) fail(`Unknown event kind ${String(input.kind)}.`);
-  } else if (input.type === "knowledge") {
-    if (!KNOWLEDGE_KINDS.includes(input.kind)) fail(`Unknown knowledge kind ${String(input.kind)}.`);
-    if (!input.statement.trim()) fail("Knowledge needs a statement.");
-  } else {
-    fail("A memory must be an event or knowledge.");
-  }
+  if ((input as { type?: unknown }).type !== "knowledge") fail("A memory must be knowledge.");
+  if (!KNOWLEDGE_KINDS.includes(input.kind)) fail(`Unknown knowledge kind ${String(input.kind)}.`);
+  if (!input.statement.trim()) fail("Knowledge needs a statement.");
   if (input.promptNumber !== undefined && input.sessionId === undefined) fail("A prompt number needs a session.");
 }
 
@@ -821,9 +804,10 @@ function toEntity(node: NodeValue): Entity {
   };
 }
 
-function toMemory(node: NodeValue): Memory {
+function toMemory(node: NodeValue): KnowledgeMemory {
   const p = node.properties;
-  const base = {
+  return {
+    type: "knowledge",
     id: Number(p.id),
     project: p.project as string,
     title: p.title as string,
@@ -833,22 +817,18 @@ function toMemory(node: NodeValue): Memory {
     ...(p.session_id !== undefined && p.session_id !== null ? { sessionId: p.session_id as string } : {}),
     ...(p.prompt_number !== undefined && p.prompt_number !== null ? { promptNumber: Number(p.prompt_number) } : {}),
     ...(typeof p.anchors === "string" ? { anchors: parseAnchors(p.anchors) } : {}),
+    kind: p.kind as KnowledgeMemory["kind"],
+    statement: p.statement as string,
+    ...(typeof p.rationale === "string" ? { rationale: p.rationale } : {}),
+    status: p.status as KnowledgeMemory["status"],
+    validFrom: Number(p.valid_from),
+    ...(p.valid_to !== undefined && p.valid_to !== null ? { validTo: Number(p.valid_to) } : {}),
+    seenCount: Number(p.seen_count),
+    lastSeen: Number(p.last_seen),
+    ...(p.last_run === "ok" || p.last_run === "failed"
+      ? { lastRun: { ok: p.last_run === "ok", at: Number(p.last_run_at), ...(typeof p.last_run_error === "string" ? { error: p.last_run_error } : {}) } }
+      : {}),
   };
-  if (node.labels.includes("Knowledge")) {
-    return {
-      ...base,
-      type: "knowledge",
-      kind: p.kind as KnowledgeMemory["kind"],
-      statement: p.statement as string,
-      ...(typeof p.rationale === "string" ? { rationale: p.rationale } : {}),
-      status: p.status as KnowledgeMemory["status"],
-      validFrom: Number(p.valid_from),
-      ...(p.valid_to !== undefined && p.valid_to !== null ? { validTo: Number(p.valid_to) } : {}),
-      seenCount: Number(p.seen_count),
-      lastSeen: Number(p.last_seen),
-    };
-  }
-  return { ...base, type: "event", kind: p.kind as EventMemory["kind"], ...(VERIFIED.includes(p.verified as Verified) ? { verified: p.verified as Verified } : {}) };
 }
 
 function parseAnchors(raw: string): CodeAnchor[] {

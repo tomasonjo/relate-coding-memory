@@ -15,7 +15,6 @@ import type {
   RelatedKnowledge,
   ScopedKnowledge,
   Session,
-  Summary,
 } from "./types.ts";
 
 /**
@@ -37,9 +36,6 @@ export interface MemoryStore {
   addPrompt(prompt: Prompt): void;
   /** Prompts of a session, oldest first. */
   sessionPrompts(sessionId: string): Prompt[];
-  /** One summary per session: saving again replaces the earlier one. */
-  saveSummary(summary: Summary): void;
-  latestSummaries(project: string, limit: number): Summary[];
 
   // --- memories ---
   /** Writes the memory and all its edges atomically. Files and entities are created on first sight. */
@@ -52,11 +48,13 @@ export interface MemoryStore {
   recentMemories(project: string, limit: number): Memory[];
   /** All memories with an id above `afterId`, in id order. Used to rebuild search indexes. */
   listMemories(afterId: number, limit: number): Memory[];
-  /** Memories just before and after an anchor within its project, oldest first, anchor included. */
-  timeline(anchorId: number, before: number, after: number): Memory[];
 
   // --- knowledge ---
   activeKnowledge(project: string, limit: number): KnowledgeMemory[];
+  /** Active knowledge whose scope includes one of these entities, with the entity that matched. For commands and errors. */
+  knowledgeForEntities(project: string, refs: EntityRef[]): ScopedKnowledge[];
+  /** The entities of one kind a project knows. */
+  entitiesOfKind(project: string, kind: EntityKind): Entity[];
   /** Active knowledge whose scope includes this file. */
   knowledgeForFile(project: string, path: string): ScopedKnowledge[];
   /**
@@ -82,6 +80,8 @@ export interface MemoryStore {
   supersede(newerId: number, olderId: number, meta: LinkMeta): void;
   /** Records that existing knowledge was observed again. */
   reinforce(id: number, at: number): KnowledgeMemory;
+  /** Records how the last run of a procedure's command went. A run that worked also counts as the item being seen again. */
+  markRun(id: number, run: { ok: boolean; at: number; error?: string }): void;
   retract(id: number, reason: string, at: number): void;
   linkEvidence(fromId: number, type: EvidenceType, toId: number, meta: LinkMeta): void;
   /** Widens what a piece of knowledge applies to. Existing scope is kept. */
