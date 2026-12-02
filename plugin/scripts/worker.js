@@ -2,7 +2,7 @@ import { createRequire as __createRequire } from 'node:module'; const require = 
 
 // src/worker/main.ts
 import { randomBytes } from "node:crypto";
-import fs5 from "node:fs";
+import fs6 from "node:fs";
 
 // src/config.ts
 import os from "node:os";
@@ -24,7 +24,8 @@ function loadConfig(env = process.env) {
     ...env.OPENAI_API_KEY ? { openaiApiKey: env.OPENAI_API_KEY } : {},
     ...env.RELATE_MEMORY_COMPARISON_LOG ? { comparisonLog: env.RELATE_MEMORY_COMPARISON_LOG } : {},
     capture: env.RELATE_MEMORY_CAPTURE !== "off",
-    agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off"
+    agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off",
+    extract: env.RELATE_MEMORY_EXTRACT === "always" ? "always" : "edits"
   };
 }
 
@@ -268,8 +269,8 @@ var linesOf = (text3) => typeof text3 === "string" ? text3.split("\n").map((line
 function editOf(toolName, input) {
   if (input === null || typeof input !== "object") return null;
   const fields = input;
-  const path7 = typeof fields.file_path === "string" ? fields.file_path : typeof fields.notebook_path === "string" ? fields.notebook_path : void 0;
-  if (!path7) return null;
+  const path8 = typeof fields.file_path === "string" ? fields.file_path : typeof fields.notebook_path === "string" ? fields.notebook_path : void 0;
+  if (!path8) return null;
   const pairs = [];
   if (toolName === "Edit") pairs.push({ before: linesOf(fields.old_string), after: linesOf(fields.new_string) });
   else if (toolName === "MultiEdit" && Array.isArray(fields.edits)) {
@@ -289,7 +290,7 @@ function editOf(toolName, input) {
     for (const line of after) if (!old.has(squash(line)) && distinctive(line)) added.push(line.slice(0, MAX_LINE_CHARS));
     for (const line of old) if (!kept.has(line)) removed.add(line);
   }
-  return { path: path7, added, removed };
+  return { path: path8, added, removed };
 }
 function mergeAnchors(existing, edit) {
   const bySquash = /* @__PURE__ */ new Map();
@@ -314,7 +315,7 @@ function quotedAnchors(evidence, shown) {
       if (kept.size < MAX_QUOTED_LINES) kept.set(squash(line), line);
     }
   }
-  return [...byFile].map(([path7, kept]) => ({ path: path7, lines: [...kept.values()], read: true }));
+  return [...byFile].map(([path8, kept]) => ({ path: path8, lines: [...kept.values()], read: true }));
 }
 function anchorGone(anchor, squashed) {
   if (anchor.lines.length === 0 || squashed === null) return false;
@@ -448,9 +449,9 @@ function files(value) {
   for (const item of value) {
     if (item === null || typeof item !== "object") continue;
     const raw = item;
-    const path7 = text(raw.path, 1e3);
-    if (!path7) continue;
-    out.push({ path: path7, mode: raw.mode === "modified" ? "modified" : "read" });
+    const path8 = text(raw.path, 1e3);
+    if (!path8) continue;
+    out.push({ path: path8, mode: raw.mode === "modified" ? "modified" : "read" });
   }
   return out.slice(0, MAX_LINKS);
 }
@@ -941,6 +942,7 @@ var MAX_TEXT_CHARS = 8e3;
 var NEWLINE = 10;
 async function readAgentText(transcriptPath, from) {
   const byCall = /* @__PURE__ */ new Map();
+  const order = [];
   const file = await fs.open(transcriptPath, "r");
   let data;
   let base;
@@ -958,7 +960,7 @@ async function readAgentText(transcriptPath, from) {
     base = start;
     if (partial) {
       const firstBreak = data.indexOf(NEWLINE);
-      if (firstBreak === -1) return { byCall, offset: start + bytesRead };
+      if (firstBreak === -1) return { byCall, order, offset: start + bytesRead };
       data = data.subarray(firstBreak + 1);
       base = start + firstBreak + 1;
     }
@@ -990,6 +992,8 @@ async function readAgentText(transcriptPath, from) {
     if (!isRecord(row) || row.isSidechain === true) continue;
     if (row.type === "user") {
       drop();
+      const content = isRecord(row.message) ? row.message.content : void 0;
+      if (!Array.isArray(content) || !content.some((block) => isRecord(block) && block.type === "tool_result")) order.push(null);
       continue;
     }
     if (row.type !== "assistant" || !isRecord(row.message) || !Array.isArray(row.message.content)) continue;
@@ -1000,12 +1004,15 @@ async function readAgentText(transcriptPath, from) {
         pendingStart ??= base + lineStart;
         pending.push(said.trim());
       } else if (block.type === "tool_use") {
-        if (typeof block.id === "string" && block.id && pending.length > 0) byCall.set(block.id, clipMiddle(stripPrivate(pending.join("\n\n")), MAX_TEXT_CHARS));
+        if (typeof block.id === "string" && block.id) {
+          if (pending.length > 0) byCall.set(block.id, clipMiddle(stripPrivate(pending.join("\n\n")), MAX_TEXT_CHARS));
+          order.push(block.id);
+        }
         drop();
       }
     }
   }
-  return { byCall, offset: pendingStart ?? base + pos };
+  return { byCall, order, offset: pendingStart ?? base + pos };
 }
 
 // src/hosts/claude-code/adapter.ts
@@ -1474,140 +1481,6 @@ var HOSTS = Object.fromEntries([claudeCode, codex, cursor, gemini].map((adapter)
 
 // src/pipeline/capture.ts
 import path4 from "node:path";
-
-// src/pipeline/format.ts
-var day = (ms) => new Date(ms).toISOString().slice(0, 10);
-var oneLine = (text3, max) => {
-  const flat = text3.replace(/\s+/g, " ").trim();
-  if (flat.length <= max) return flat;
-  const cut = flat.slice(0, max);
-  const sentence = cut.lastIndexOf(". ");
-  if (sentence >= max * 0.6) return cut.slice(0, sentence + 1);
-  const word = cut.lastIndexOf(" ");
-  return `${cut.slice(0, word >= max * 0.6 ? word : max - 1)}\u2026`;
-};
-function statusTag(memory) {
-  return memory.type === "knowledge" && memory.status !== "active" ? ` (${memory.status.toUpperCase()})` : "";
-}
-function verifiedTag(memory) {
-  if (memory.type !== "event") return "";
-  return memory.verified === "no" ? " (not verified by a run)" : memory.verified === "failed" ? " (still failing when recorded)" : "";
-}
-function memoryLine(memory, max = 260, disputes, gone) {
-  const text3 = memory.type === "knowledge" ? memory.statement : memory.title;
-  const by = disputes?.get(memory.id);
-  const doubt = by && by.length > 0 ? ` (DISPUTED by ${by.map((id2) => `#${id2}`).join(", ")}: check before relying on it)` : "";
-  const files2 = gone?.get(memory.id);
-  const absent = files2 && files2.length > 0 ? ` (NOT IN THE CODE NOW: the lines this rests on are gone from ${files2.join(", ")})` : "";
-  return `[${memory.kind} #${memory.id}]${statusTag(memory)}${doubt}${absent} ${oneLine(text3, max)}${verifiedTag(memory)}`;
-}
-var MEMORY_OFF_MARKER = "relate-memory: off";
-function saysMemoryOff(text3) {
-  return text3 !== void 0 && /^[\s>*_`-]*relate-memory:\s*off[\s*_`.]*$/im.test(text3);
-}
-var SAY_WHY = "For relate-memory: when you choose between approaches or find something surprising, say why in one short line before acting.";
-var NEW_PROJECT = `relate-memory has nothing on this project yet and will record its coding sessions. If this is not a coding project, write \`${MEMORY_OFF_MARKER}\` on a line of its own in your first reply, and nothing will be recorded here.`;
-function formatSessionNotes(input) {
-  const lines = [...input.newProject ? [NEW_PROJECT] : [], ...input.sayWhy ? [SAY_WHY] : []];
-  return lines.length > 0 ? lines.join("\n") : null;
-}
-var NOT_IN_CODE_TITLE = "## Not in the code now";
-var KIND_ORDER = { convention: 0, decision: 1, gotcha: 2, fact: 3 };
-function formatSessionContext(input) {
-  if (input.knowledge.length === 0 && input.summaries.length === 0 && input.events.length === 0) return null;
-  const header = [
-    `# Memory for project "${input.project}"`,
-    "Recorded by relate-memory from earlier sessions. It can be out of date: check the code before relying on it. Use the memory tools (get, search, why, history) for detail by #id."
-  ];
-  const isGone = (memory) => (input.gone?.get(memory.id)?.length ?? 0) > 0;
-  const where = (memory) => ` \u2014 ${(input.gone?.get(memory.id) ?? []).join(", ")}`;
-  const knowledge = [...input.knowledge].sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9));
-  const sections = [
-    { title: "## What currently holds", lines: knowledge.filter((k) => !isGone(k)).map((k) => `- ${memoryLine(k, 260, input.disputes)}`) },
-    {
-      title: NOT_IN_CODE_TITLE,
-      intro: "The lines these rest on, written or read by earlier sessions, are not in the files named now: reverted, rewritten, or on another branch. They say how the code was, not how it behaves now. If the same problem comes up here they are a starting point, not a verdict (get #id has the detail).",
-      lines: [
-        ...input.events.filter(isGone).map((e) => `- ${day(e.createdAt)} ${memoryLine(e, 160)}${where(e)}`),
-        ...knowledge.filter(isGone).map((k) => `- ${memoryLine(k, 260, input.disputes)}${where(k)}`)
-      ]
-    },
-    {
-      title: "## Recent sessions",
-      // The latest session is the one most likely being continued, so it gets room to finish its sentences.
-      lines: input.summaries.map((s, index) => {
-        const room = index === 0 ? { request: 240, done: 480, next: 320 } : { request: 160, done: 220, next: 220 };
-        const next = s.nextSteps ? ` Next: ${oneLine(s.nextSteps, room.next)}` : "";
-        const absent = input.goneSessions?.has(s.sessionId) ? " (Its edits are not in the code now.)" : "";
-        return `- ${day(s.createdAt)}: ${oneLine(s.request, room.request)} Done: ${oneLine(s.completed, room.done)}${next}${absent}`;
-      })
-    },
-    { title: "## Recent work", lines: input.events.filter((e) => !isGone(e)).map((e) => `- ${day(e.createdAt)} ${memoryLine(e, 160)}`) }
-  ];
-  const render2 = () => [...header, ...sections.filter((s) => s.lines.length > 0).flatMap((s) => ["", s.title, ...s.intro ? [s.intro] : [], ...s.lines])].join("\n");
-  let text3 = render2();
-  for (const section of [sections[3], sections[2], sections[1], sections[0]]) {
-    while (text3.length > input.budget && section.lines.length > 0) {
-      section.lines.pop();
-      text3 = render2();
-    }
-  }
-  return text3.length > input.budget ? text3.slice(0, input.budget) : text3;
-}
-function formatFileContext(path7, items, disputes, gone) {
-  const lines = items.map((item) => {
-    const scope = item.via === path7 ? "" : ` (via ${item.via})`;
-    const why = item.knowledge.rationale ? ` Why: ${oneLine(item.knowledge.rationale, 200)}` : "";
-    return `- ${memoryLine(item.knowledge, 260, disputes, gone)}${scope}${why}`;
-  });
-  return [`Memory about ${path7} (recorded in earlier sessions; verify against the code):`, ...lines].join("\n");
-}
-function formatSearchResults(query2, results) {
-  if (results.length === 0) return `No memories found for "${query2}".`;
-  const lines = results.map((r) => `- ${memoryLine(r.memory)}
-  ${day(r.memory.createdAt)} \xB7 ${r.why.join("; ")}`);
-  return [`${results.length} memories for "${query2}" (use get for full detail, why for evidence):`, ...lines].join("\n");
-}
-function formatMemory(memory, files2 = []) {
-  const lines = [`${memoryLine(memory, 600)}`, `Title: ${memory.title}`, `Recorded: ${day(memory.createdAt)}`];
-  if (files2.length > 0) lines.push(`Files: ${files2.map((f) => `${f.path} (${f.mode})`).join(", ")}`);
-  if (memory.type === "knowledge") {
-    if (memory.rationale) lines.push(`Rationale: ${memory.rationale}`);
-    lines.push(`Seen ${memory.seenCount} time(s), last ${day(memory.lastSeen)}`);
-  }
-  if (memory.narrative) lines.push(`Narrative: ${memory.narrative}`);
-  if (memory.facts.length > 0) lines.push("Facts:", ...memory.facts.map((f) => `- ${f}`));
-  return lines.join("\n");
-}
-function formatProvenance(p) {
-  const lines = [formatMemory(p.memory)];
-  if (p.prompt) lines.push("", `Came from the user request: "${oneLine(p.prompt.text, 400)}"`);
-  if (p.appliesTo.length > 0) lines.push("", `Applies to: ${p.appliesTo.join(", ")}`);
-  if (p.files.length > 0) lines.push(`Files: ${p.files.map((f) => `${f.path} (${f.mode})`).join(", ")}`);
-  if (p.entities.length > 0) lines.push(`Mentions: ${p.entities.map((e) => `${e.name} (${e.kind})`).join(", ")}`);
-  if (p.evidence.length > 0) {
-    const label = { SUPPORTED_BY: "Supported by", CONTRADICTS: "Contradicted by", IMPLEMENTS: "Implemented by", REFINES: "Refines" };
-    lines.push("", "Evidence:", ...p.evidence.map((e) => `- ${label[e.type]} ${memoryLine(e.memory, 200)} (confidence ${e.confidence}, ${e.source})`));
-  } else if (p.memory.type === "knowledge") {
-    lines.push("", "No linked evidence recorded.");
-  }
-  return lines.join("\n");
-}
-function formatHistory(entries) {
-  if (entries.length === 1) return `${memoryLine(entries[0].knowledge, 400)}
-No earlier or later versions recorded.`;
-  const lines = entries.map((entry) => {
-    const because = entry.supersededBecause ? `
-  replaced because: ${entry.supersededBecause}` : "";
-    return `- ${day(entry.knowledge.validFrom)} ${memoryLine(entry.knowledge, 400)}${because}`;
-  });
-  return ["Oldest to newest:", ...lines].join("\n");
-}
-function formatTimeline(memories, anchorId) {
-  return memories.map((m) => `${m.id === anchorId ? ">" : "-"} ${day(m.createdAt)} ${memoryLine(m, 200)}`).join("\n");
-}
-
-// src/pipeline/capture.ts
 var MIN_CONVERSATION_PROMPT_CHARS = 20;
 var MAX_ALREADY_RECORDED = 25;
 var MAX_KNOWN = 12;
@@ -1669,8 +1542,7 @@ function size(value) {
     return 0;
   }
 }
-var MAX_UNCLAIMED_TEXTS = 5e3;
-var MAX_SKIPPED_CALLS = 20;
+var MAX_UNMATCHED_CALLS = 5e3;
 var DEFAULT_IGNORED_TOOLS = ["TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet", "AskUserQuestion", "ExitPlanMode", "EnterPlanMode", "ToolSearch"];
 var CaptureService = class {
   sessions = /* @__PURE__ */ new Map();
@@ -1688,6 +1560,8 @@ var CaptureService = class {
   placeBatch;
   detectRenames;
   agentText;
+  editsOnly;
+  changedSince;
   onSessionEnd;
   constructor(store2, extractor2, options = {}) {
     this.store = store2;
@@ -1724,6 +1598,8 @@ var CaptureService = class {
     });
     this.detectRenames = options.detectRenames ?? (() => []);
     this.agentText = options.agentText;
+    this.editsOnly = options.editsOnly ?? false;
+    this.changedSince = options.changedSince ?? (() => false);
     this.onSessionEnd = options.onSessionEnd ?? (() => {
     });
   }
@@ -1739,10 +1615,11 @@ var CaptureService = class {
         project,
         root,
         off: true,
-        deciding: false,
+        turnStartedAt: this.now(),
+        turnEdited: false,
+        held: [],
         said: /* @__PURE__ */ new Map(),
-        skipped: [],
-        after: /* @__PURE__ */ new Map(),
+        order: [],
         promptNumber: 0,
         extractedPrompt: 0,
         startedAt: this.now(),
@@ -1756,7 +1633,6 @@ var CaptureService = class {
       this.sessions.set(input.sessionId, off);
       return off;
     }
-    const deciding = this.store.projectIsNew(project);
     this.store.upsertProject({ key: project, name: project, root });
     this.store.startSession({ id: input.sessionId, project, host: input.host, startedAt: this.now() });
     const startedAt = this.store.getSession(input.sessionId)?.startedAt ?? this.now();
@@ -1766,10 +1642,11 @@ var CaptureService = class {
       id: input.sessionId,
       host: input.host,
       off: false,
-      deciding,
+      turnStartedAt: this.now(),
+      turnEdited: false,
+      held: [],
       said: /* @__PURE__ */ new Map(),
-      skipped: [],
-      after: /* @__PURE__ */ new Map(),
+      order: [],
       project,
       root,
       promptNumber: last?.number ?? 0,
@@ -1789,29 +1666,13 @@ var CaptureService = class {
   prompt(input) {
     const session2 = this.sessionStart(input);
     if (session2.off) return;
-    if (session2.deciding && session2.promptNumber > 0) this.settle(session2);
     this.scheduleFlush(session2);
     session2.promptNumber += 1;
     session2.promptText = input.text;
+    session2.turnStartedAt = this.now();
+    session2.turnEdited = false;
     delete session2.lastResponse;
-    const prompt = { sessionId: session2.id, number: session2.promptNumber, text: input.text, createdAt: this.now() };
-    if (session2.deciding) session2.heldPrompt = prompt;
-    else this.store.addPrompt(prompt);
-  }
-  /** The first turn of a new project's first session is over, or cannot be waited for: the session is recorded. */
-  settle(session2) {
-    session2.deciding = false;
-    this.writeHeldPrompt(session2);
-  }
-  writeHeldPrompt(session2) {
-    if (!session2.heldPrompt) return;
-    this.store.addPrompt(session2.heldPrompt);
-    delete session2.heldPrompt;
-  }
-  /** The agent declined: the project is not a coding project. Nothing buffered is kept, and nothing further is recorded. */
-  switchOff(session2) {
-    this.setProjectMemory(session2.project, "off");
-    this.log("project memory switched off by the agent", { project: session2.project, session: session2.id });
+    this.store.addPrompt({ sessionId: session2.id, number: session2.promptNumber, text: input.text, createdAt: this.now() });
   }
   /** Switches recording for a project, for the sessions already running in it as well. */
   setProjectMemory(project, memory) {
@@ -1819,28 +1680,18 @@ var CaptureService = class {
     for (const [id2, session2] of this.sessions) {
       if (session2.project !== project) continue;
       if (memory === "off") {
-        Object.assign(session2, { off: true, deciding: false, buffer: [], bufferChars: 0 });
-        delete session2.heldPrompt;
+        Object.assign(session2, { off: true, buffer: [], bufferChars: 0, held: [] });
       } else if (session2.off) {
         this.sessions.delete(id2);
       }
     }
   }
   toolUse(input) {
-    const ignored = this.ignored.has(input.toolName) || this.ignoredPrefixes.some((prefix) => input.toolName.startsWith(prefix));
-    const callId = this.agentText && input.callId && input.transcript && path4.isAbsolute(input.transcript) && input.transcript.endsWith(".jsonl") ? input.callId : void 0;
-    if (ignored && !callId) return;
+    if (this.ignored.has(input.toolName) || this.ignoredPrefixes.some((prefix) => input.toolName.startsWith(prefix))) return;
     const session2 = this.sessionStart(input);
     if (session2.off) return;
-    if (callId) {
-      if (session2.transcript?.path !== input.transcript) session2.transcript = { path: input.transcript, offset: 0 };
-      if (ignored) {
-        if (session2.skipped.length < MAX_SKIPPED_CALLS) session2.skipped.push(callId);
-        return;
-      }
-      if (session2.skipped.length > 0) session2.after.set(callId, session2.skipped);
-      session2.skipped = [];
-    }
+    const callId = this.agentText && input.callId && input.transcript && path4.isAbsolute(input.transcript) && input.transcript.endsWith(".jsonl") ? input.callId : void 0;
+    if (callId && session2.transcript?.path !== input.transcript) session2.transcript = { path: input.transcript, offset: 0 };
     if (!input.isError) this.noteEdit(session2, input.toolName, input.toolInput);
     const event = { sessionId: session2.id, toolName: input.toolName, input: input.toolInput, output: void 0, isError: false, at: 0 };
     if (session2.paths.size < MAX_SESSION_PATHS) for (const p of eventPaths([event], session2.root)) session2.paths.add(p);
@@ -1860,6 +1711,7 @@ var CaptureService = class {
   noteEdit(session2, toolName, toolInput) {
     const edit = editOf(toolName, toolInput);
     if (!edit) return;
+    session2.turnEdited = true;
     const file = normalizeFilePath(edit.path, session2.root);
     const lines = mergeAnchors(session2.edits.get(file) ?? [], edit);
     if (lines.length > 0) session2.edits.set(file, lines);
@@ -1876,13 +1728,6 @@ var CaptureService = class {
     if (session2.off) return Promise.resolve();
     const closing = input.lastAssistantMessage ?? session2.lastResponse;
     delete session2.lastResponse;
-    if (session2.deciding) {
-      if (saysMemoryOff(closing)) {
-        this.switchOff(session2);
-        return session2.work;
-      }
-      if (session2.buffer.length === 0) this.settle(session2);
-    }
     this.scheduleFlush(session2, closing);
     session2.work = session2.work.then(() => this.recordRenames(session2)).then(() => this.summarize(session2, closing));
     return session2.work;
@@ -1894,7 +1739,6 @@ var CaptureService = class {
       this.sessions.delete(session2.id);
       return Promise.resolve();
     }
-    if (session2.deciding) this.settle(session2);
     this.scheduleFlush(session2);
     session2.work = session2.work.then(() => {
       this.store.endSession(session2.id, this.now());
@@ -1924,20 +1768,23 @@ var CaptureService = class {
     session2.buffer = [];
     session2.bufferChars = 0;
     session2.extractedPrompt = promptNumber;
-    session2.work = session2.work.then(() => this.extract(session2, events, promptNumber, prompt, closingMessage, inProgress, edits));
+    const turn = { startedAt: session2.turnStartedAt, edited: session2.turnEdited };
+    session2.work = session2.work.then(() => this.extract(session2, events, promptNumber, prompt, closingMessage, inProgress, edits, turn));
   }
-  async extract(session2, events, promptNumber, prompt, closingMessage, inProgress, edits) {
+  async extract(session2, events, promptNumber, prompt, closingMessage, inProgress, edits, turn) {
     let extracted;
     try {
       if (session2.off) return;
-      await this.attachAgentText(session2, events);
-      if (session2.deciding) {
-        if (events.some((event) => saysMemoryOff(event.agentText))) {
-          this.switchOff(session2);
+      const { trailing } = await this.attachAgentText(session2, events, inProgress);
+      if (trailing.length > 0) closingMessage = [...trailing, ...closingMessage?.trim() ? [closingMessage] : []].join("\n\n");
+      if (this.editsOnly) {
+        if (!turn.edited && !this.changedSince(session2.root, turn.startedAt)) {
+          session2.held = inProgress ? events : [];
+          this.log("no file edited; not extracted", { session: session2.id, calls: events.length, inProgress });
           return;
         }
-        if (inProgress) this.writeHeldPrompt(session2);
-        else this.settle(session2);
+        events.unshift(...session2.held);
+        session2.held = [];
       }
       const recorded = this.recordedSince(session2);
       const recordedIds = new Set(recorded.map((m) => m.id));
@@ -1992,32 +1839,66 @@ var CaptureService = class {
    * Gives each call of a batch what the agent wrote before it, from the host's transcript. Read here,
    * when the batch is extracted, and not when a call is reported: by now the transcript has caught up
    * with all but perhaps the last call. A transcript that cannot be read leaves the batch as it was.
+   *
+   * Not every call in the transcript is reported: ignored tools are not, and a call the user or a
+   * permission rule turned down fires no hook at all. What the agent wrote before such a call goes to
+   * the next reported one. After the last reported call of a finished turn it is returned as `trailing`.
    */
-  async attachAgentText(session2, events) {
+  async attachAgentText(session2, events, inProgress) {
     const transcript = session2.transcript;
-    if (!this.agentText || !transcript || !events.some((event) => event.callId)) return;
+    if (!this.agentText || !transcript) return { read: false, trailing: [] };
+    let read = false;
     try {
-      const read = await this.agentText(session2.host, transcript.path, transcript.offset);
-      if (read) {
-        transcript.offset = read.offset;
-        for (const [id2, said] of read.byCall) session2.said.set(id2, said);
-        for (const id2 of session2.said.keys()) {
-          if (session2.said.size <= MAX_UNCLAIMED_TEXTS) break;
-          session2.said.delete(id2);
+      const found = await this.agentText(session2.host, transcript.path, transcript.offset);
+      if (found) {
+        read = true;
+        transcript.offset = found.offset;
+        for (const [id2, said] of found.byCall) session2.said.set(id2, said);
+        session2.order.push(...found.order);
+        if (session2.order.length > MAX_UNMATCHED_CALLS) {
+          for (const id2 of session2.order.splice(0, session2.order.length - MAX_UNMATCHED_CALLS)) if (id2 !== null) session2.said.delete(id2);
         }
       }
     } catch (err) {
       this.log("transcript not read", { session: session2.id, error: String(err) });
     }
-    for (const event of events) {
-      if (!event.callId) continue;
-      const ids = [...session2.after.get(event.callId) ?? [], event.callId];
-      const said = ids.flatMap((id2) => session2.said.get(id2) ?? []);
-      for (const id2 of ids) session2.said.delete(id2);
-      session2.after.delete(event.callId);
-      if (said.length > 0) event.agentText = said.join("\n\n");
+    const reported = new Map(events.flatMap((event) => event.callId ? [[event.callId, event]] : []));
+    const take = (id2) => {
+      const said = session2.said.get(id2);
+      session2.said.delete(id2);
+      return said ? [said] : [];
+    };
+    let last = -1;
+    session2.order.forEach((id2, index) => {
+      if (id2 !== null && reported.has(id2)) last = index;
+    });
+    let carried = [];
+    let next = 0;
+    for (; next <= last; next++) {
+      const id2 = session2.order[next];
+      if (id2 === null) carried = [];
+      else if (reported.has(id2)) {
+        const said = [...carried, ...take(id2)];
+        if (said.length > 0) reported.get(id2).agentText = said.join("\n\n");
+        carried = [];
+      } else carried.push(...take(id2));
     }
-    this.log("agent text read", { session: session2.id, calls: events.length, withText: events.filter((event) => event.agentText).length });
+    const trailing = [];
+    if (!inProgress) {
+      let began = last >= 0;
+      for (; next < session2.order.length; next++) {
+        const id2 = session2.order[next];
+        if (id2 === null) {
+          if (began) break;
+        } else {
+          began = true;
+          trailing.push(...take(id2));
+        }
+      }
+    }
+    session2.order.splice(0, next);
+    this.log("agent text read", { session: session2.id, calls: events.length, withText: events.filter((event) => event.agentText).length, ...trailing.length > 0 ? { trailing: trailing.length } : {} });
+    return { read, trailing };
   }
   /**
    * What this session has produced so far, plus knowledge that entered the project while it ran.
@@ -2046,6 +1927,7 @@ var CaptureService = class {
     const prompts = this.store.sessionPrompts(session2.id).map((p) => p.text);
     if (memories.length === 0 && prompts.length === 0) return;
     if (memories.length === session2.summarized.memories && prompts.length === session2.summarized.prompts) return;
+    if (this.editsOnly && memories.length === session2.summarized.memories) return;
     try {
       const summary = await this.extractor.summarize({
         project: session2.project,
@@ -2452,6 +2334,132 @@ function settleStandIns(prepared, relations, standIns, stored) {
   };
 }
 
+// src/pipeline/format.ts
+var day = (ms) => new Date(ms).toISOString().slice(0, 10);
+var oneLine = (text3, max) => {
+  const flat = text3.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max);
+  const sentence = cut.lastIndexOf(". ");
+  if (sentence >= max * 0.6) return cut.slice(0, sentence + 1);
+  const word = cut.lastIndexOf(" ");
+  return `${cut.slice(0, word >= max * 0.6 ? word : max - 1)}\u2026`;
+};
+function statusTag(memory) {
+  return memory.type === "knowledge" && memory.status !== "active" ? ` (${memory.status.toUpperCase()})` : "";
+}
+function verifiedTag(memory) {
+  if (memory.type !== "event") return "";
+  return memory.verified === "no" ? " (not verified by a run)" : memory.verified === "failed" ? " (still failing when recorded)" : "";
+}
+function memoryLine(memory, max = 260, disputes, gone) {
+  const text3 = memory.type === "knowledge" ? memory.statement : memory.title;
+  const by = disputes?.get(memory.id);
+  const doubt = by && by.length > 0 ? ` (DISPUTED by ${by.map((id2) => `#${id2}`).join(", ")}: check before relying on it)` : "";
+  const files2 = gone?.get(memory.id);
+  const absent = files2 && files2.length > 0 ? ` (NOT IN THE CODE NOW: the lines this rests on are gone from ${files2.join(", ")})` : "";
+  return `[${memory.kind} #${memory.id}]${statusTag(memory)}${doubt}${absent} ${oneLine(text3, max)}${verifiedTag(memory)}`;
+}
+var SAY_WHY = "For relate-memory: when you choose between approaches or find something surprising, say why in one short line before acting.";
+function formatSessionNotes(input) {
+  return input.sayWhy ? SAY_WHY : null;
+}
+var NOT_IN_CODE_TITLE = "## Not in the code now";
+var KIND_ORDER = { convention: 0, decision: 1, gotcha: 2, fact: 3 };
+function formatSessionContext(input) {
+  if (input.knowledge.length === 0 && input.summaries.length === 0 && input.events.length === 0) return null;
+  const header = [
+    `# Memory for project "${input.project}"`,
+    "Recorded by relate-memory from earlier sessions. It can be out of date: check the code before relying on it. Use the memory tools (get, search, why, history) for detail by #id."
+  ];
+  const isGone = (memory) => (input.gone?.get(memory.id)?.length ?? 0) > 0;
+  const where = (memory) => ` \u2014 ${(input.gone?.get(memory.id) ?? []).join(", ")}`;
+  const knowledge = [...input.knowledge].sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9));
+  const sections = [
+    { title: "## What currently holds", lines: knowledge.filter((k) => !isGone(k)).map((k) => `- ${memoryLine(k, 260, input.disputes)}`) },
+    {
+      title: NOT_IN_CODE_TITLE,
+      intro: "The lines these rest on, written or read by earlier sessions, are not in the files named now: reverted, rewritten, or on another branch. They say how the code was, not how it behaves now. If the same problem comes up here they are a starting point, not a verdict (get #id has the detail).",
+      lines: [
+        ...input.events.filter(isGone).map((e) => `- ${day(e.createdAt)} ${memoryLine(e, 160)}${where(e)}`),
+        ...knowledge.filter(isGone).map((k) => `- ${memoryLine(k, 260, input.disputes)}${where(k)}`)
+      ]
+    },
+    {
+      title: "## Recent sessions",
+      // The latest session is the one most likely being continued, so it gets room to finish its sentences.
+      lines: input.summaries.map((s, index) => {
+        const room = index === 0 ? { request: 240, done: 480, next: 320 } : { request: 160, done: 220, next: 220 };
+        const next = s.nextSteps ? ` Next: ${oneLine(s.nextSteps, room.next)}` : "";
+        const absent = input.goneSessions?.has(s.sessionId) ? " (Its edits are not in the code now.)" : "";
+        return `- ${day(s.createdAt)}: ${oneLine(s.request, room.request)} Done: ${oneLine(s.completed, room.done)}${next}${absent}`;
+      })
+    },
+    { title: "## Recent work", lines: input.events.filter((e) => !isGone(e)).map((e) => `- ${day(e.createdAt)} ${memoryLine(e, 160)}`) }
+  ];
+  const render2 = () => [...header, ...sections.filter((s) => s.lines.length > 0).flatMap((s) => ["", s.title, ...s.intro ? [s.intro] : [], ...s.lines])].join("\n");
+  let text3 = render2();
+  for (const section of [sections[3], sections[2], sections[1], sections[0]]) {
+    while (text3.length > input.budget && section.lines.length > 0) {
+      section.lines.pop();
+      text3 = render2();
+    }
+  }
+  return text3.length > input.budget ? text3.slice(0, input.budget) : text3;
+}
+function formatFileContext(path8, items, disputes, gone) {
+  const lines = items.map((item) => {
+    const scope = item.via === path8 ? "" : ` (via ${item.via})`;
+    const why = item.knowledge.rationale ? ` Why: ${oneLine(item.knowledge.rationale, 200)}` : "";
+    return `- ${memoryLine(item.knowledge, 260, disputes, gone)}${scope}${why}`;
+  });
+  return [`Memory about ${path8} (recorded in earlier sessions; verify against the code):`, ...lines].join("\n");
+}
+function formatSearchResults(query2, results) {
+  if (results.length === 0) return `No memories found for "${query2}".`;
+  const lines = results.map((r) => `- ${memoryLine(r.memory)}
+  ${day(r.memory.createdAt)} \xB7 ${r.why.join("; ")}`);
+  return [`${results.length} memories for "${query2}" (use get for full detail, why for evidence):`, ...lines].join("\n");
+}
+function formatMemory(memory, files2 = []) {
+  const lines = [`${memoryLine(memory, 600)}`, `Title: ${memory.title}`, `Recorded: ${day(memory.createdAt)}`];
+  if (files2.length > 0) lines.push(`Files: ${files2.map((f) => `${f.path} (${f.mode})`).join(", ")}`);
+  if (memory.type === "knowledge") {
+    if (memory.rationale) lines.push(`Rationale: ${memory.rationale}`);
+    lines.push(`Seen ${memory.seenCount} time(s), last ${day(memory.lastSeen)}`);
+  }
+  if (memory.narrative) lines.push(`Narrative: ${memory.narrative}`);
+  if (memory.facts.length > 0) lines.push("Facts:", ...memory.facts.map((f) => `- ${f}`));
+  return lines.join("\n");
+}
+function formatProvenance(p) {
+  const lines = [formatMemory(p.memory)];
+  if (p.prompt) lines.push("", `Came from the user request: "${oneLine(p.prompt.text, 400)}"`);
+  if (p.appliesTo.length > 0) lines.push("", `Applies to: ${p.appliesTo.join(", ")}`);
+  if (p.files.length > 0) lines.push(`Files: ${p.files.map((f) => `${f.path} (${f.mode})`).join(", ")}`);
+  if (p.entities.length > 0) lines.push(`Mentions: ${p.entities.map((e) => `${e.name} (${e.kind})`).join(", ")}`);
+  if (p.evidence.length > 0) {
+    const label = { SUPPORTED_BY: "Supported by", CONTRADICTS: "Contradicted by", IMPLEMENTS: "Implemented by", REFINES: "Refines" };
+    lines.push("", "Evidence:", ...p.evidence.map((e) => `- ${label[e.type]} ${memoryLine(e.memory, 200)} (confidence ${e.confidence}, ${e.source})`));
+  } else if (p.memory.type === "knowledge") {
+    lines.push("", "No linked evidence recorded.");
+  }
+  return lines.join("\n");
+}
+function formatHistory(entries) {
+  if (entries.length === 1) return `${memoryLine(entries[0].knowledge, 400)}
+No earlier or later versions recorded.`;
+  const lines = entries.map((entry) => {
+    const because = entry.supersededBecause ? `
+  replaced because: ${entry.supersededBecause}` : "";
+    return `- ${day(entry.knowledge.validFrom)} ${memoryLine(entry.knowledge, 400)}${because}`;
+  });
+  return ["Oldest to newest:", ...lines].join("\n");
+}
+function formatTimeline(memories, anchorId) {
+  return memories.map((m) => `${m.id === anchorId ? ">" : "-"} ${day(m.createdAt)} ${memoryLine(m, 200)}`).join("\n");
+}
+
 // src/pipeline/recall.ts
 var RRF_K = 60;
 var SEED_DEPTH = 30;
@@ -2625,12 +2633,12 @@ var RecallService = class {
    * Active knowledge that applies to a file the agent is about to touch.
    * Each item is given to a session once: null when there is nothing for the file that the session has not been shown.
    */
-  fileContext(sessionId, project, path7, root) {
-    const items = this.freshItems(sessionId, project, path7);
+  fileContext(sessionId, project, path8, root) {
+    const items = this.freshItems(sessionId, project, path8);
     if (!items) return null;
-    this.log("file context served", { session: sessionId, path: path7, ids: items.map((i) => i.knowledge.id) });
+    this.log("file context served", { session: sessionId, path: path8, ids: items.map((i) => i.knowledge.id) });
     const knowledge = items.map((i) => i.knowledge);
-    return formatFileContext(path7, items, this.store.disputes(knowledge.map((k) => k.id)), this.gone(knowledge, root));
+    return formatFileContext(path8, items, this.store.disputes(knowledge.map((k) => k.id)), this.gone(knowledge, root));
   }
   /**
    * The same, for the files a shell command names: agents often read and edit through
@@ -2638,18 +2646,18 @@ var RecallService = class {
    */
   commandContext(sessionId, project, paths, root) {
     const blocks = [];
-    for (const path7 of paths) {
-      const text3 = this.fileContext(sessionId, project, path7, root);
+    for (const path8 of paths) {
+      const text3 = this.fileContext(sessionId, project, path8, root);
       if (text3) blocks.push(text3);
       if (blocks.length >= COMMAND_CONTEXT_FILES) break;
     }
     return blocks.length > 0 ? blocks.join("\n\n") : null;
   }
   /** Knowledge for a file that this session has not yet been shown through file context. */
-  freshItems(sessionId, project, path7) {
+  freshItems(sessionId, project, path8) {
     let shown = this.injected.get(sessionId);
     if (!shown) this.injected.set(sessionId, shown = /* @__PURE__ */ new Set());
-    const items = this.store.knowledgeForFile(project, path7).filter((item) => !shown.has(item.knowledge.id)).slice(0, FILE_CONTEXT_ITEMS);
+    const items = this.store.knowledgeForFile(project, path8).filter((item) => !shown.has(item.knowledge.id)).slice(0, FILE_CONTEXT_ITEMS);
     if (items.length === 0) return null;
     for (const item of items) shown.add(item.knowledge.id);
     return items;
@@ -2882,14 +2890,14 @@ var RelateMemoryStore = class _RelateMemoryStore {
     this.now = now;
   }
   /** Opens (and if needed creates) a store. `path` is a directory or ":memory:". */
-  static open(path7, options = {}) {
+  static open(path8, options = {}) {
     let db;
     try {
-      db = relate.Database.open(path7);
+      db = relate.Database.open(path8);
     } catch (err) {
       throw new MemoryStoreError(
         "locked",
-        `Could not open the memory store at ${path7}. Another process may already have it open for writing. (${err.message})`
+        `Could not open the memory store at ${path8}. Another process may already have it open for writing. (${err.message})`
       );
     }
     const store2 = new _RelateMemoryStore(db, options.now ?? Date.now);
@@ -2946,10 +2954,6 @@ var RelateMemoryStore = class _RelateMemoryStore {
       this.run("MERGE (p:Project {key: $key}) ON CREATE SET p.name = $key", { key });
       this.run("MATCH (p:Project {key: $key}) SET p.memory = $memory", { key, memory });
     });
-  }
-  projectIsNew(key) {
-    if (this.run("MATCH (m:Memory) WHERE m.project = $key RETURN m.id AS id LIMIT 1", { key }).length > 0) return false;
-    return this.run("MATCH (p:Project {key: $key})<-[:IN_PROJECT]-(s)-[:HAS_PROMPT]->(q) RETURN q.key AS key LIMIT 1", { key }).length === 0;
   }
   startSession(session2) {
     this.tx(() => {
@@ -3086,7 +3090,7 @@ var RelateMemoryStore = class _RelateMemoryStore {
            UNWIND $files AS f
            MERGE (x:File {key: f.key}) ON CREATE SET x.project = $project, x.path = f.path
            CREATE (m)-[:APPLIES_TO]->(x)`,
-          { id: id3, project: input.project, files: scopeFiles.map((path7) => ({ path: path7, key: fileKey(input.project, path7) })) }
+          { id: id3, project: input.project, files: scopeFiles.map((path8) => ({ path: path8, key: fileKey(input.project, path8) })) }
         );
       }
       this.linkEntities(id3, input.project, scopeEntities, "APPLIES_TO");
@@ -3177,8 +3181,8 @@ var RelateMemoryStore = class _RelateMemoryStore {
       { project, limit }
     ).map((row) => toMemory(row.k));
   }
-  knowledgeForFile(project, path7) {
-    const key = fileKey(project, path7);
+  knowledgeForFile(project, path8) {
+    const key = fileKey(project, path8);
     const direct = this.run(
       "MATCH (f:File {key: $key})<-[:APPLIES_TO]-(k:Knowledge) WHERE k.status = 'active' RETURN k, f.path AS via",
       { key }
@@ -3205,8 +3209,8 @@ var RelateMemoryStore = class _RelateMemoryStore {
   }
   knowledgeInScope(project, scope) {
     const byId = /* @__PURE__ */ new Map();
-    for (const path7 of scope.files ?? []) {
-      for (const item of this.knowledgeForFile(project, path7)) byId.set(item.knowledge.id, item.knowledge);
+    for (const path8 of scope.files ?? []) {
+      for (const item of this.knowledgeForFile(project, path8)) byId.set(item.knowledge.id, item.knowledge);
     }
     const keys = (scope.entities ?? []).map((ref) => entityKey(project, ref));
     if (keys.length > 0) {
@@ -3369,7 +3373,7 @@ var RelateMemoryStore = class _RelateMemoryStore {
            UNWIND $files AS f
            MERGE (x:File {key: f.key}) ON CREATE SET x.project = $project, x.path = f.path
            MERGE (m)-[:APPLIES_TO]->(x)`,
-          { id: id2, project: knowledge.project, files: files2.map((path7) => ({ path: path7, key: fileKey(knowledge.project, path7) })) }
+          { id: id2, project: knowledge.project, files: files2.map((path8) => ({ path: path8, key: fileKey(knowledge.project, path8) })) }
         );
       }
       this.linkEntities(id2, knowledge.project, scope.entities ?? [], "APPLIES_TO");
@@ -3614,6 +3618,8 @@ function createCodeProbe() {
 
 // src/worker/git.ts
 import { execFileSync } from "node:child_process";
+import fs4 from "node:fs";
+import path6 from "node:path";
 function parseRenames(nameStatus) {
   const out = [];
   for (const line of nameStatus.split("\n")) {
@@ -3642,10 +3648,31 @@ function detectRenames(root, sinceMs) {
     return true;
   });
 }
+var MAX_CHANGED_FILES = 2e3;
+function changedSince(root, sinceMs) {
+  const git2 = (args) => {
+    try {
+      return execFileSync("git", ["-C", root, ...args], { encoding: "utf8", timeout: 5e3, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 16 * 1024 * 1024 });
+    } catch {
+      return "";
+    }
+  };
+  const committed = Number(git2(["log", "-1", "--format=%ct"]).trim());
+  if (Number.isFinite(committed) && committed > 0 && (committed + 1) * 1e3 > sinceMs) return true;
+  const files2 = git2(["ls-files", "--modified", "--others", "--exclude-standard", "-z"]).split("\0").filter(Boolean);
+  if (files2.length > MAX_CHANGED_FILES) return true;
+  for (const file of files2) {
+    try {
+      if (fs4.statSync(path6.join(root, file)).mtimeMs >= sinceMs) return true;
+    } catch {
+    }
+  }
+  return false;
+}
 
 // src/worker/project.ts
 import { execFileSync as execFileSync2 } from "node:child_process";
-import path6 from "node:path";
+import path7 from "node:path";
 function git(cwd, args) {
   return execFileSync2("git", ["-C", cwd, ...args], { encoding: "utf8", timeout: 2e3, stdio: ["ignore", "pipe", "ignore"] }).trim();
 }
@@ -3660,17 +3687,17 @@ function createProjectResolver() {
       root = git(cwd, ["rev-parse", "--show-toplevel"]) || cwd;
       home = root;
       const common = git(cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
-      if (path6.basename(common) === ".git") home = path6.dirname(common);
+      if (path7.basename(common) === ".git") home = path7.dirname(common);
     } catch {
     }
-    const ref = { root, project: path6.basename(home) || "unknown" };
+    const ref = { root, project: path7.basename(home) || "unknown" };
     cache.set(cwd, ref);
     return ref;
   };
 }
 
 // src/worker/server.ts
-import fs4 from "node:fs";
+import fs5 from "node:fs";
 import http from "node:http";
 import nodePath from "node:path";
 var MAX_BODY_BYTES = 4 * 1024 * 1024;
@@ -3757,10 +3784,10 @@ function createServer(deps) {
       const { root, project } = resolveProject2(str(b, "cwd"));
       if (store2.projectMemory(project) === "off") return { text: null };
       const memory = recall2.sessionContext(project, { root });
-      const notes = recording ? formatSessionNotes({ sayWhy: typeof b.host === "string" && deps.readsAgentText?.(b.host) === true, newProject: store2.projectIsNew(project) }) : null;
+      const notes = recording ? formatSessionNotes({ sayWhy: typeof b.host === "string" && deps.readsAgentText?.(b.host) === true }) : null;
       return { text: [memory, notes].filter((part) => part).join("\n\n") || null };
     },
-    // Whether a project is recorded, and the switch for it. The agent can only switch a new project off, in its first reply; this is for the user.
+    // Whether a project is recorded, and the user's switch for it.
     "POST /v1/project/memory": (b) => {
       const { project } = resolveProject2(str(b, "cwd"));
       if (b.memory !== void 0) {
@@ -3871,22 +3898,22 @@ function createServer(deps) {
       const file = str(b, "path");
       if (!nodePath.isAbsolute(file)) throw new HttpError(400, 'Field "path" must be an absolute path.');
       const tmp = `${file}.partial`;
-      const out = fs4.openSync(tmp, "w", 384);
+      const out = fs5.openSync(tmp, "w", 384);
       let counts;
       try {
-        counts = store2.exportGraph((line) => fs4.writeSync(out, `${line}
+        counts = store2.exportGraph((line) => fs5.writeSync(out, `${line}
 `));
       } finally {
-        fs4.closeSync(out);
+        fs5.closeSync(out);
       }
-      fs4.renameSync(tmp, file);
+      fs5.renameSync(tmp, file);
       return { ...counts, path: file };
     },
     "POST /v1/import": async (b) => {
       const file = str(b, "path");
       if (!nodePath.isAbsolute(file)) throw new HttpError(400, 'Field "path" must be an absolute path.');
-      if (!fs4.existsSync(file)) throw new HttpError(404, `No file at ${file}.`);
-      const counts = store2.importGraph(fs4.readFileSync(file, "utf8").split("\n"));
+      if (!fs5.existsSync(file)) throw new HttpError(404, `No file at ${file}.`);
+      const counts = store2.importGraph(fs5.readFileSync(file, "utf8").split("\n"));
       store2.checkpoint();
       await recall2.rebuild();
       return counts;
@@ -3926,7 +3953,7 @@ function createServer(deps) {
 // src/worker/main.ts
 var CHECKPOINT_INTERVAL_MS = 5 * 60 * 1e3;
 var config = loadConfig();
-fs5.mkdirSync(config.dataDir, { recursive: true, mode: 448 });
+fs6.mkdirSync(config.dataDir, { recursive: true, mode: 448 });
 function log(message, detail) {
   const line = `${(/* @__PURE__ */ new Date()).toISOString()} ${message}${detail === void 0 ? "" : " " + JSON.stringify(detail)}
 `;
@@ -3950,8 +3977,9 @@ var recall = new RecallService(store, { lexical: new LexicalIndex(), vector }, {
 var evolution = new EvolutionService(store, extractor, recall, {
   log,
   // For eval/judge-bench: the pairs a real store produces. Off unless a file is named.
-  ...config.comparisonLog !== void 0 ? { onComparison: (comparison) => fs5.appendFileSync(config.comparisonLog, JSON.stringify(comparison) + "\n") } : {}
+  ...config.comparisonLog !== void 0 ? { onComparison: (comparison) => fs6.appendFileSync(config.comparisonLog, JSON.stringify(comparison) + "\n") } : {}
 });
+var readsAgentText = (host) => config.agentText && HOSTS[host]?.agentText !== void 0;
 var capture = new CaptureService(store, extractor, {
   // What extraction says the session's own work replaced is recorded as such, not as a statement by the user.
   place: (memory, options) => evolution.place(memory, options?.replaces ? { replaces: options.replaces, by: REPLACED_BY_SESSION } : {}),
@@ -3960,6 +3988,8 @@ var capture = new CaptureService(store, extractor, {
   detectRenames,
   // The transcript's format is the host's own, so its adapter reads it. A host without one has nothing to read.
   ...config.agentText ? { agentText: async (host, transcriptPath, from) => HOSTS[host]?.agentText?.(transcriptPath, from) } : {},
+  editsOnly: config.extract === "edits",
+  changedSince,
   resolveProject,
   log,
   ignoredToolPrefixes: ["mcp__plugin_relate-memory"],
@@ -3967,7 +3997,7 @@ var capture = new CaptureService(store, extractor, {
   onSessionEnd: (sessionId) => recall.forgetSession(sessionId)
 });
 var token = randomBytes(24).toString("hex");
-var server = createServer({ capture, store, recall, evolution, resolveProject, token, log, captureEnabled: config.capture, readsAgentText: (host) => config.agentText && HOSTS[host]?.agentText !== void 0 });
+var server = createServer({ capture, store, recall, evolution, resolveProject, token, log, captureEnabled: config.capture, readsAgentText });
 async function buildIndexes() {
   const projects = /* @__PURE__ */ new Map();
   for (let after = 0; ; ) {
@@ -3982,7 +4012,7 @@ async function buildIndexes() {
 }
 server.listen(config.port, "127.0.0.1", () => {
   const port = server.address().port;
-  fs5.writeFileSync(config.workerFile, JSON.stringify({ port, pid: process.pid, token, version: VERSION }), { mode: 384 });
+  fs6.writeFileSync(config.workerFile, JSON.stringify({ port, pid: process.pid, token, version: VERSION }), { mode: 384 });
   log("worker listening", { port, pid: process.pid, store: config.storePath, model: config.model, capture: config.capture });
   buildIndexes().catch((err) => log("index build failed", { error: String(err) }));
 });
@@ -4007,8 +4037,8 @@ async function shutdown(signal) {
     log("final checkpoint failed", { error: String(err) });
   }
   try {
-    const current = JSON.parse(fs5.readFileSync(config.workerFile, "utf8"));
-    if (current.pid === process.pid) fs5.rmSync(config.workerFile);
+    const current = JSON.parse(fs6.readFileSync(config.workerFile, "utf8"));
+    if (current.pid === process.pid) fs6.rmSync(config.workerFile);
   } catch {
   }
   process.exit(0);

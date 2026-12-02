@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import type { ExtractedMemory, ExtractionContext, Extractor, ToolEvent } from "../src/core/capture.ts";
+import type { ExtractedMemory, ExtractedSummary, ExtractionContext, Extractor, ToolEvent } from "../src/core/capture.ts";
 import { buildExtractionPrompt } from "../src/extract/prompt.ts";
 import { claudeCode, toWorkerRequest } from "../src/hosts/claude-code/adapter.ts";
 import { readAgentText } from "../src/hosts/claude-code/transcript.ts";
 import { HOSTS } from "../src/hosts/index.ts";
 import { CaptureService } from "../src/pipeline/capture.ts";
 import { RelateMemoryStore } from "../src/store/relate-store.ts";
+import { changedSince } from "../src/worker/git.ts";
 
 // Lines as Claude Code 2.1 writes them: one content block a line, with other kinds of line in between.
 const assistant = (block: Record<string, unknown>, extra: Record<string, unknown> = {}) => JSON.stringify({ type: "assistant", isSidechain: false, message: { role: "assistant", content: [block] }, ...extra });
@@ -100,7 +102,7 @@ class Recorder implements Extractor {
   async relateKnowledge() {
     return [];
   }
-  async summarize() {
+  async summarize(): Promise<ExtractedSummary | null> {
     return null;
   }
 }
@@ -185,31 +187,172 @@ test("without a reader, or with a transcript that cannot be read, extraction goe
   }
 });
 
-test("a new project is declined by what the agent wrote before a call, and a long first turn is still recorded until then", async () => {
+test("what the agent wrote before a call no hook reported is not lost", async () => {
+  // A call the user or a permission rule turns down is in the transcript, but fires no hook.
+  const denied = (id: string) => JSON.stringify({ type: "user", isSidechain: false, message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, is_error: true, content: "This command requires approval" }] } });
+  const file = transcript([
+    user("make totals exact"),
+    said("Summing in integer cents and rounding once, because float euros drift."),
+    call("d1", "Bash"),
+    denied("d1"),
+    call("t1", "Edit"),
+    result("t1"),
+    said("Checking the old behaviour against a stash."),
+    call("d2", "Bash"),
+    denied("d2"),
+    said("Fixed."),
+    user("now the retries"),
+    said("Reading the uploader."),
+    call("u1"),
+    result("u1"),
+    said("Retries back off with jitter so clients do not retry in lockstep."),
+    call("d3", "Bash"),
+    denied("d3"),
+  ]);
   const extractor = new Recorder();
-  const make = (file: string) => {
-    const store = RelateMemoryStore.open(":memory:");
-    const capture = new CaptureService(store, extractor, { batchSize: 2, agentText: (host, transcriptPath, from) => readAgentText(transcriptPath, from) });
-    return { store, capture, base: { sessionId: "s1", cwd: "/work/notes", host: "claude-code", toolInput: {}, toolResponse: "ok", transcript: file } };
-  };
+  const capture = new CaptureService(RelateMemoryStore.open(":memory:"), extractor, { agentText: (_host, transcriptPath, from) => readAgentText(transcriptPath, from) });
+  const base = { sessionId: "s1", cwd: "/work/shop", host: "claude-code", toolInput: {}, toolResponse: "ok", transcript: file };
 
-  // Declined before the first call: the batch is dropped when it is read, and the request with it.
-  const declined = make(transcript([user("plan my trip"), said("This is trip planning, not code.\n\n`relate-memory: off`"), call("t1"), result("t1"), call("t2")]));
-  declined.capture.prompt({ ...declined.base, text: "plan my trip to Lisbon" });
-  declined.capture.toolUse({ ...declined.base, toolName: "Read", callId: "t1" });
-  declined.capture.toolUse({ ...declined.base, toolName: "Read", callId: "t2" });
-  await declined.capture.idle();
-  assert.equal(declined.store.projectMemory("notes"), "off");
-  assert.deepEqual([extractor.batches.length, declined.store.sessionPrompts("s1")], [0, []]);
+  // Before a reported call: the text goes to that call. The whole transcript is there already, as in a replay,
+  // and what belongs to the second request is left alone.
+  capture.prompt({ ...base, text: "make the cart totals exact" });
+  capture.toolUse({ ...base, toolName: "Edit", callId: "t1" });
+  await capture.stop({ ...base, lastAssistantMessage: "Fixed." });
+  assert.deepEqual(extractor.batches[0]?.events.map((e) => e.agentText), ["Summing in integer cents and rounding once, because float euros drift."]);
+  // After the last reported call: it is read with the closing message.
+  assert.equal(extractor.batches[0]?.context.agentMessage, "Checking the old behaviour against a stash.\n\nFixed.");
 
-  // Not declined: a batch cut mid-turn is extracted with its request stored, and the reply still closes the question.
-  const kept = make(transcript([user("fix it"), said("Reading the module."), call("t1"), result("t1"), call("t2")]));
-  kept.capture.prompt({ ...kept.base, text: "fix the flaky upload test" });
-  assert.deepEqual(kept.store.sessionPrompts("s1"), [], "held until the agent has had its say");
-  kept.capture.toolUse({ ...kept.base, toolName: "Read", callId: "t1" });
-  kept.capture.toolUse({ ...kept.base, toolName: "Read", callId: "t2" });
-  await kept.capture.idle();
-  assert.deepEqual([extractor.batches.length, kept.store.sessionPrompts("s1").length], [1, 1]);
-  await kept.capture.stop({ ...kept.base, lastAssistantMessage: "Fixed the race in the upload test." });
-  assert.equal(kept.store.projectMemory("notes"), "on");
+  capture.prompt({ ...base, text: "now make the retries gentler" });
+  capture.toolUse({ ...base, toolName: "Read", callId: "u1" });
+  await capture.stop({ ...base, lastAssistantMessage: "Retries back off now." });
+  assert.deepEqual(extractor.batches[1]?.events.map((e) => e.agentText), ["Reading the uploader."]);
+  assert.equal(extractor.batches[1]?.context.agentMessage, "Retries back off with jitter so clients do not retry in lockstep.\n\nRetries back off now.");
+});
+
+test("in a long turn, text before an unreported call goes to the next batch's first call", async () => {
+  const file = transcript([user("go"), call("a1"), result("a1"), call("a2"), result("a2"), said("The export dedupes with a Set."), call("x1", "TodoWrite"), result("x1"), call("a3"), result("a3"), call("a4")]);
+  const extractor = new Recorder();
+  const capture = new CaptureService(RelateMemoryStore.open(":memory:"), extractor, { batchSize: 2, agentText: (_host, transcriptPath, from) => readAgentText(transcriptPath, from) });
+  const base = { sessionId: "s1", cwd: "/work/shop", host: "claude-code", toolInput: {}, toolResponse: "ok", transcript: file };
+  capture.prompt({ ...base, text: "speed up the export job" });
+  for (const [id, toolName] of [["a1", "Read"], ["a2", "Read"], ["x1", "TodoWrite"], ["a3", "Read"], ["a4", "Read"]] as const) {
+    capture.toolUse({ ...base, toolName, callId: id });
+    await capture.idle();
+  }
+  assert.deepEqual(extractor.batches.map((b) => b.events.map((e) => [e.callId, e.agentText])), [[["a1", undefined], ["a2", undefined]], [["a3", "The export dedupes with a Set."], ["a4", undefined]]]);
+});
+
+class Counting extends Recorder {
+  notes = 0;
+  override async extractMemories(context: ExtractionContext, events: ToolEvent[]): Promise<ExtractedMemory[]> {
+    this.batches.push({ context, events });
+    return [{ type: "event", kind: "bugfix", title: `fix ${this.batches.length}`, narrative: "", facts: [], files: [], entities: [] }];
+  }
+  override async summarize(): Promise<ExtractedSummary | null> {
+    this.notes++;
+    return { request: "r", learned: "", completed: "c", nextSteps: "" };
+  }
+}
+
+test("where only turns that edited are extracted, a turn that only read or talked costs no model call", async () => {
+  const extractor = new Counting();
+  const logs: string[] = [];
+  let shellEdited = false;
+  const capture = new CaptureService(RelateMemoryStore.open(":memory:"), extractor, { editsOnly: true, changedSince: () => shellEdited, log: (m) => logs.push(m) });
+  const base = { sessionId: "s1", cwd: "/work/shop", host: "codex", toolResponse: "ok" };
+  const edit = { file_path: "/work/shop/src/cart.js", old_string: "sum * 1.2", new_string: "Math.round(sum * 120) / 100" };
+
+  capture.prompt({ ...base, text: "fix the cart totals" });
+  capture.toolUse({ ...base, toolName: "Read", toolInput: { file_path: "/work/shop/src/cart.js" } });
+  capture.toolUse({ ...base, toolName: "Edit", toolInput: edit });
+  capture.toolUse({ ...base, toolName: "Bash", toolInput: { command: "npm test" } });
+  await capture.stop({ ...base, lastAssistantMessage: "Fixed." });
+  assert.deepEqual([extractor.batches.length, extractor.batches[0]?.events.length, extractor.notes], [1, 3, 1], "the turn that edited is extracted whole and gets its note");
+
+  // Looking around, running the tests, a failed edit, and talking: none of them changed a file.
+  capture.prompt({ ...base, text: "what else is in src?" });
+  capture.toolUse({ ...base, toolName: "Glob", toolInput: { pattern: "src/*" } });
+  capture.toolUse({ ...base, toolName: "Bash", toolInput: { command: "npm test" } });
+  capture.toolUse({ ...base, toolName: "Edit", toolInput: edit, isError: true });
+  await capture.stop({ ...base, lastAssistantMessage: "Three files, and the tests pass." });
+  capture.prompt({ ...base, text: "from now on always use pnpm in this repo" });
+  await capture.stop({ ...base, lastAssistantMessage: "Understood." });
+  assert.deepEqual([extractor.batches.length, extractor.notes], [1, 1], "no extraction and no note");
+  assert.equal(logs.filter((l) => l === "no file edited; not extracted").length, 2);
+
+  // An edit made through the shell is not a file tool's, but the working tree shows it.
+  shellEdited = true;
+  capture.prompt({ ...base, text: "regenerate the lockfile" });
+  capture.toolUse({ ...base, toolName: "Bash", toolInput: { command: "pnpm install" } });
+  await capture.stop({ ...base, lastAssistantMessage: "Regenerated." });
+  assert.equal(extractor.batches.length, 2);
+
+  // Without the option every turn is extracted, as before.
+  const always = new Counting();
+  const plain = new CaptureService(RelateMemoryStore.open(":memory:"), always);
+  plain.prompt({ ...base, text: "what else is in src?" });
+  plain.toolUse({ ...base, toolName: "Glob", toolInput: { pattern: "src/*" } });
+  await plain.stop({ ...base, lastAssistantMessage: "Three files." });
+  assert.equal(always.batches.length, 1);
+});
+
+test("in a long turn, the calls that led to the first edit are extracted with it, and what follows it is extracted too", async () => {
+  const extractor = new Counting();
+  const capture = new CaptureService(RelateMemoryStore.open(":memory:"), extractor, { batchSize: 2, editsOnly: true });
+  const base = { sessionId: "s1", cwd: "/work/shop", host: "claude-code", toolResponse: "ok" };
+  const read = (n: number) => ({ ...base, toolName: "Read", toolInput: { file_path: `/work/shop/src/f${n}.js` } });
+  capture.prompt({ ...base, text: "speed up the export job" });
+  capture.toolUse(read(1));
+  capture.toolUse(read(2));
+  await capture.idle();
+  capture.toolUse(read(3));
+  capture.toolUse(read(4));
+  await capture.idle();
+  assert.equal(extractor.batches.length, 0, "nothing edited yet");
+  capture.toolUse({ ...base, toolName: "Edit", toolInput: { file_path: "/work/shop/src/orders.js", old_string: "out.some(", new_string: "seen.has(" } });
+  capture.toolUse({ ...base, toolName: "Bash", toolInput: { command: "npm test" } });
+  await capture.idle();
+  // One batch back is kept: the two reads just before the edit, not the first two.
+  assert.deepEqual(extractor.batches.map((b) => b.events.map((e) => e.toolName)), [["Read", "Read", "Edit", "Bash"]]);
+  capture.toolUse({ ...base, toolName: "Bash", toolInput: { command: "npm run lint" } });
+  await capture.stop({ ...base, lastAssistantMessage: "The export is fast now." });
+  assert.deepEqual(extractor.batches[1]?.events.map((e) => e.toolName), ["Bash"], "the rest of a turn that edited is extracted: it holds the check of the work");
+
+  // The next turn starts clean.
+  capture.prompt({ ...base, text: "and what does orders.js export?" });
+  capture.toolUse(read(5));
+  await capture.stop({ ...base, lastAssistantMessage: "One function." });
+  assert.equal(extractor.batches.length, 2);
+});
+
+test("a working tree counts as changed when a file was written or a commit made since a time", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "relate-changed-"));
+  const git = (...args: string[]) => execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { stdio: "ignore" });
+  try {
+    assert.equal(changedSince(dir, 0), false, "not a repository");
+    git("init", "-q");
+    fs.writeFileSync(path.join(dir, "a.js"), "export const a = 1;\n");
+    fs.writeFileSync(path.join(dir, ".gitignore"), "build/\n");
+    git("add", "-A");
+    git("commit", "-q", "-m", "init");
+    const later = Date.now() + 5_000;
+    assert.equal(changedSince(dir, later), false, "nothing since");
+    assert.equal(changedSince(dir, Date.now() - 60_000), true, "the commit");
+
+    const stamp = (file: string, ms: number) => fs.utimesSync(path.join(dir, file), ms / 1000, ms / 1000);
+    fs.writeFileSync(path.join(dir, "a.js"), "export const a = 2;\n");
+    stamp("a.js", later + 1_000);
+    assert.equal(changedSince(dir, later), true, "a tracked file was modified");
+    git("checkout", "--", "a.js");
+    fs.writeFileSync(path.join(dir, "b.js"), "export const b = 1;\n");
+    stamp("b.js", later + 1_000);
+    assert.equal(changedSince(dir, later), true, "a new file was written");
+    fs.rmSync(path.join(dir, "b.js"));
+    fs.mkdirSync(path.join(dir, "build"));
+    fs.writeFileSync(path.join(dir, "build/out.js"), "x");
+    stamp("build/out.js", later + 1_000);
+    assert.equal(changedSince(dir, later), false, "an ignored file does not count");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

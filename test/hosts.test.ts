@@ -94,8 +94,7 @@ test("a Codex session is recorded in the shared tool vocabulary and gets context
   const { call, hook, batches, close } = await start();
   const base = { session_id: "c1", cwd: ROOT, model: "gpt" };
   try {
-    // Nothing remembered yet: the session is only told how to decline being recorded.
-    assert.match(JSON.stringify(await hook(codex, "SessionStart", { ...base, source: "startup" })), /^\{"hookSpecificOutput":\{"hookEventName":"SessionStart","additionalContext":"relate-memory has nothing on this project yet[^"]*`relate-memory: off`[^"]*"\}\}$/);
+    assert.equal(await hook(codex, "SessionStart", { ...base, source: "startup" }), null, "nothing remembered yet, nothing written");
     await hook(codex, "UserPromptSubmit", { ...base, prompt: "round the cart total to cents" });
     await hook(codex, "PostToolUse", { ...base, tool_name: "Bash", tool_input: { command: ["bash", "-lc", "cat src/cart/total.ts"] }, tool_response: "export function total" });
     await hook(codex, "PostToolUse", { ...base, tool_name: "apply_patch", tool_input: { command: PATCH }, tool_response: "Success" });

@@ -15,7 +15,7 @@ import { LexicalIndex } from "../search/lexical.ts";
 import { VectorIndex } from "../search/vectors.ts";
 import { RelateMemoryStore } from "../store/relate-store.ts";
 import { createCodeProbe } from "./code.ts";
-import { detectRenames } from "./git.ts";
+import { changedSince, detectRenames } from "./git.ts";
 import { createProjectResolver } from "./project.ts";
 import { createServer } from "./server.ts";
 
@@ -53,6 +53,8 @@ const evolution = new EvolutionService(store, extractor, recall, {
   // For eval/judge-bench: the pairs a real store produces. Off unless a file is named.
   ...(config.comparisonLog !== undefined ? { onComparison: (comparison) => fs.appendFileSync(config.comparisonLog as string, JSON.stringify(comparison) + "\n") } : {}),
 });
+/** Hosts whose agent's words between tool calls the worker can read. */
+const readsAgentText = (host: string): boolean => config.agentText && HOSTS[host]?.agentText !== undefined;
 const capture = new CaptureService(store, extractor, {
   // What extraction says the session's own work replaced is recorded as such, not as a statement by the user.
   place: (memory, options) =>
@@ -63,6 +65,8 @@ const capture = new CaptureService(store, extractor, {
   detectRenames,
   // The transcript's format is the host's own, so its adapter reads it. A host without one has nothing to read.
   ...(config.agentText ? { agentText: async (host: string, transcriptPath: string, from: number) => HOSTS[host]?.agentText?.(transcriptPath, from) } : {}),
+  editsOnly: config.extract === "edits",
+  changedSince,
   resolveProject,
   log,
   ignoredToolPrefixes: ["mcp__plugin_relate-memory"],
@@ -70,7 +74,7 @@ const capture = new CaptureService(store, extractor, {
   onSessionEnd: (sessionId) => recall.forgetSession(sessionId),
 });
 const token = randomBytes(24).toString("hex");
-const server = createServer({ capture, store, recall, evolution, resolveProject, token, log, captureEnabled: config.capture, readsAgentText: (host) => config.agentText && HOSTS[host]?.agentText !== undefined });
+const server = createServer({ capture, store, recall, evolution, resolveProject, token, log, captureEnabled: config.capture, readsAgentText });
 
 /** Search indexes are rebuilt from the store behind the listening server; context injection does not wait for them. */
 async function buildIndexes(): Promise<void> {

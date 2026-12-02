@@ -150,26 +150,44 @@ Hook-driven, as in claude-mem, with our own extraction schema.
    id and the transcript's path. The worker reads the transcript when the
    batch is extracted, from where it last stopped, through
    `HostAdapter.agentText`: the transcript can lag behind the hook that
-   reports a call, and one read then covers the batch. Text before an ignored
-   call goes to the next recorded one. A quote kept as evidence must still
+   reports a call, and one read then covers the batch. Not every call in a
+   transcript is reported: ignored tools are not, and a call the user or a
+   permission rule turns down fires no hook at all. The reader therefore
+   returns every call in order, and what was written before an unreported
+   call goes to the next reported one, or, after the turn's last reported
+   call, is read with the closing message. (Found live: two agents wrote
+   their line just before a shell command that was denied, and it was lost.) A quote kept as evidence must still
    come from a tool call, never from the agent's words.
-   A session in such a host is asked at its start, in one line, to say why in
-   a sentence when it chooses between approaches or finds something surprising
-   (`format.ts`): current models otherwise write little between calls. The
-   agent is asked for nothing else and calls no tool.
+   A session in such a host gets one standing line at its start
+   (`format.ts`): when you choose between approaches or find something
+   surprising, say why in one short line before acting. Current models
+   otherwise write little between calls. The agent is asked for nothing else,
+   and calls no tool.
 
-   **A switch per project.** `Project.memory` is `on` unless set to `off`, and
-   an off project is not recorded and gets no context. The agent itself decides
-   once, at no cost in tool calls: the first session of a project with no
-   prompt and no memory is told it may write `relate-memory: off` on a line of
-   its own in its first reply. The worker looks for that line in the closing
-   message and in what the agent wrote before its calls. Until the reply, the
-   session's first prompt is held in memory and not written, so a declined
-   project keeps nothing of the session. A turn long enough to be extracted in
-   batches is recorded as it goes; declining at its end stops recording but
-   leaves what those batches stored. After the first turn, or once anything is
-   recorded, the line does nothing. `node src/cli.ts project on|off` is the
-   user's switch, at any time.
+   **Only a turn that edited files is extracted** (`Config.extract`, default
+   `edits`). When a batch is extracted the worker asks whether the turn has
+   changed a file: a successful file-tool edit, or, for edits made through
+   the shell, a commit or a modified or untracked file written since the turn
+   began (`changedSince` in `worker/git.ts`). If not, there is no model call,
+   no memory and no session note. This is a local check: it costs nothing and
+   asks nothing of the agent.
+   - In a long turn, one batch with no edit yet waits for the next: the calls
+     just before the first edit are what led to it. Once the turn has edited,
+     the rest of it is extracted too, because that is where the work is checked.
+   - A turn of conversation alone is not extracted. A rule the user states
+     without any file changing is recorded only through the `remember` tool.
+   - With `RELATE_MEMORY_EXTRACT=always` every turn is extracted. Replays of
+     recorded sessions set it: a replay does not touch the working tree, so a
+     shell edit would not be seen.
+
+   Two signals from the agent were tried first and removed. A tag for what is
+   worth keeping, with only tagged turns extracted, lost half of the coding
+   sessions: the agent tagged four of eight. A question in a new project's
+   first session, whether it is a coding project at all, was answered wrongly
+   by one coding session in eight, and the edit check makes it unnecessary: a
+   session that edits nothing costs nothing (`eval/RESULTS.md`, "Extraction").
+   `Project.memory` remains as the user's own switch
+   (`node src/cli.ts project on|off`).
 3. Each memory is written in one transaction with its session, prompt,
    `TOUCHES` and `MENTIONS` edges, then embedded and added to the search
    indexes.

@@ -39,6 +39,11 @@ export interface Config {
    * transcript is then never opened, and extraction sees the tool calls and the closing message only.
    */
   agentText: boolean;
+  /**
+   * "edits": a turn is extracted only when it edited a file; a turn that only read, ran things or
+   * talked costs no model call and leaves no memory. "always": every turn is extracted.
+   */
+  extract: "edits" | "always";
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -56,5 +61,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     ...(env.RELATE_MEMORY_COMPARISON_LOG ? { comparisonLog: env.RELATE_MEMORY_COMPARISON_LOG } : {}),
     capture: env.RELATE_MEMORY_CAPTURE !== "off",
     agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off",
+    extract: env.RELATE_MEMORY_EXTRACT === "always" ? "always" : "edits",
   };
 }

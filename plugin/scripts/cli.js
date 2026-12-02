@@ -24,7 +24,8 @@ function loadConfig(env = process.env) {
     ...env.OPENAI_API_KEY ? { openaiApiKey: env.OPENAI_API_KEY } : {},
     ...env.RELATE_MEMORY_COMPARISON_LOG ? { comparisonLog: env.RELATE_MEMORY_COMPARISON_LOG } : {},
     capture: env.RELATE_MEMORY_CAPTURE !== "off",
-    agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off"
+    agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off",
+    extract: env.RELATE_MEMORY_EXTRACT === "always" ? "always" : "edits"
   };
 }
 

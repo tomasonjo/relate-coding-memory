@@ -189,8 +189,7 @@ test("hooks get session context and one-time file context from the worker", asyn
   try {
     const session = toContextRequest("SessionStart", { session_id: "s9", cwd: "/work/shop" });
     assert.ok(session);
-    // Nothing is known yet, so the session is only told how to decline being recorded.
-    assert.match((await call("POST", session.path, session.body)).json.text, /^relate-memory has nothing on this project yet/);
+    assert.deepEqual((await call("POST", session.path, session.body)).json, { text: null });
 
     await tool("remember", { statement: "Cache key must include priceVersion", kind: "gotcha", files: ["src/cart/total.ts"] });
     assert.match((await call("POST", session.path, session.body)).json.text, /^# Memory for project "shop"[\s\S]*\[gotcha #1\] Cache key must include priceVersion/);
@@ -222,71 +221,47 @@ test("hooks get session context and one-time file context from the worker", asyn
   }
 });
 
-const NEW_PROJECT = "relate-memory has nothing on this project yet and will record its coding sessions. If this is not a coding project, write `relate-memory: off` on a line of its own in your first reply, and nothing will be recorded here.";
 const SAY_WHY = "For relate-memory: when you choose between approaches or find something surprising, say why in one short line before acting.";
 
-test("a session is asked to say why where that is read, and a new project is told how to decline", async () => {
+test("a session is asked to say why only where what the agent writes between tool calls is read", async () => {
   const { tool, call, close } = await start({ readsAgentText: (host) => host === "claude-code" });
   try {
     const context = async (host: string) => (await call("POST", "/v1/context/session", { cwd: "/work/shop", host })).json.text;
-    assert.equal(await context("claude-code"), `${NEW_PROJECT}\n${SAY_WHY}`);
-    // A host whose agent's words between calls are not read is not asked for them.
-    assert.equal(await context("codex"), NEW_PROJECT);
+    assert.equal(await context("claude-code"), SAY_WHY);
+    assert.equal(await context("codex"), null);
 
     await tool("remember", { statement: "Cache key must include priceVersion", kind: "gotcha", files: ["src/cart/total.ts"] });
     const later = await context("claude-code");
     assert.match(later, /^# Memory for project "shop"/);
     assert.ok(later.endsWith(`\n\n${SAY_WHY}`));
-    assert.doesNotMatch(later, /nothing on this project yet/);
     assert.match(await context("codex"), /priceVersion[^\n]*$/, "memory alone");
   } finally {
     close();
   }
 });
 
-test("the agent can decline a new project in its first reply, and only then", async () => {
-  const { call, store, close } = await start();
+test("a project switched off is not recorded and gets no context, until it is switched on again", async () => {
+  const { call, store, close } = await start({ readsAgentText: () => true });
   try {
-    const shop = { sessionId: "s1", cwd: "/work/notes", host: "claude-code" };
-    await call("POST", "/v1/session/start", shop);
-    await call("POST", "/v1/prompt", { ...shop, text: "draft a birthday message for my sister" });
-    await call("POST", "/v1/tool", { ...shop, toolName: "Read", toolInput: { file_path: "ideas.txt" }, toolResponse: "cake, hiking" });
-    await call("POST", "/v1/session/stop", { ...shop, lastAssistantMessage: "Here is a draft.\n\nrelate-memory: off" });
+    const notes = { sessionId: "s1", cwd: "/work/notes", host: "claude-code" };
+    assert.deepEqual((await call("POST", "/v1/project/memory", { cwd: "/work/notes" })).json, { project: "notes", memory: "on" });
+    assert.deepEqual((await call("POST", "/v1/project/memory", { cwd: "/work/notes", memory: "off" })).json, { project: "notes", memory: "off" });
+    assert.equal((await call("POST", "/v1/project/memory", { cwd: "/work/notes", memory: "maybe" })).status, 400);
+    await call("POST", "/v1/session/start", notes);
+    await call("POST", "/v1/prompt", { ...notes, text: "draft a birthday message for my sister" });
+    await call("POST", "/v1/tool", { ...notes, toolName: "Read", toolInput: {}, toolResponse: "x" });
+    await call("POST", "/v1/session/stop", { ...notes, lastAssistantMessage: "Done." });
     await call("POST", "/v1/flush");
-    assert.equal(store.projectMemory("notes"), "off");
-    // Nothing of the declined session was kept, the request included.
-    assert.deepEqual([store.sessionPrompts("s1"), store.stats().memories], [[], 0]);
-
-    // Later sessions in the project are not recorded and get no context.
-    const next = { ...shop, sessionId: "s2" };
-    await call("POST", "/v1/session/start", next);
-    await call("POST", "/v1/prompt", { ...next, text: "another message please, for my brother" });
-    await call("POST", "/v1/tool", { ...next, toolName: "Read", toolInput: {}, toolResponse: "x" });
-    await call("POST", "/v1/session/stop", { ...next, lastAssistantMessage: "Done." });
-    await call("POST", "/v1/flush");
-    assert.deepEqual([store.getSession("s2"), store.stats().memories], [undefined, 0]);
+    assert.deepEqual([store.getSession("s1"), store.stats().memories], [undefined, 0]);
     assert.deepEqual((await call("POST", "/v1/context/session", { cwd: "/work/notes", host: "claude-code" })).json, { text: null });
 
-    // The user switches it back on, and the running session is recorded from its next event.
-    assert.deepEqual((await call("POST", "/v1/project/memory", { cwd: "/work/notes" })).json, { project: "notes", memory: "off" });
-    assert.deepEqual((await call("POST", "/v1/project/memory", { cwd: "/work/notes", memory: "on" })).json, { project: "notes", memory: "on" });
-    assert.equal((await call("POST", "/v1/project/memory", { cwd: "/work/notes", memory: "maybe" })).status, 400);
-    await call("POST", "/v1/prompt", { ...next, text: "now fix the build script" });
-    await call("POST", "/v1/tool", { ...next, toolName: "Read", toolInput: {}, toolResponse: "x" });
-    // The project is still new, so the reply could decline again; this one does not.
-    await call("POST", "/v1/session/stop", { ...next, lastAssistantMessage: "Fixed. I did not write relate-memory: off because this is code." });
+    // Switched on, the running session is recorded from its next event.
+    await call("POST", "/v1/project/memory", { cwd: "/work/notes", memory: "on" });
+    await call("POST", "/v1/prompt", { ...notes, text: "now fix the build script" });
+    await call("POST", "/v1/tool", { ...notes, toolName: "Read", toolInput: {}, toolResponse: "x" });
+    await call("POST", "/v1/session/stop", { ...notes, lastAssistantMessage: "Fixed." });
     await call("POST", "/v1/flush");
-    assert.deepEqual([store.sessionPrompts("s2").map((p) => p.text), store.stats().memories], [["now fix the build script"], 1]);
-
-    // Once something is recorded, the marker does nothing.
-    await call("POST", "/v1/prompt", { ...next, text: "and one more thing to do" });
-    await call("POST", "/v1/session/stop", { ...next, lastAssistantMessage: "relate-memory: off" });
-    const third = { ...shop, sessionId: "s3" };
-    await call("POST", "/v1/prompt", { ...third, text: "start of a later session here" });
-    await call("POST", "/v1/session/stop", { ...third, lastAssistantMessage: "relate-memory: off" });
-    await call("POST", "/v1/flush");
-    assert.equal(store.projectMemory("notes"), "on");
-    assert.equal(store.sessionPrompts("s3").length, 1);
+    assert.deepEqual([store.sessionPrompts("s1").map((p) => p.text), store.stats().memories], [["now fix the build script"], 1]);
   } finally {
     close();
   }
@@ -306,7 +281,7 @@ test("a recall-only worker serves memory but records nothing", async () => {
       assert.equal((await call("POST", route, { ...session, ...extra })).status, 200, route);
     }
     assert.deepEqual([store.stats().sessions, store.stats().memories], [0, 0]);
-    // Nothing is recorded, so there is nothing to decline and no reason to ask for.
+    // Nothing is recorded, so the session is not asked to say why.
     assert.deepEqual((await call("POST", "/v1/context/session", { cwd: "/work/shop", host: "claude-code" })).json, { text: null });
 
     // Explicit writes and every read still work.

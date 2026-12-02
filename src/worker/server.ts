@@ -123,11 +123,11 @@ export function createServer(deps: ServerDeps): http.Server {
       const { root, project } = resolveProject(str(b, "cwd"));
       if (store.projectMemory(project) === "off") return { text: null };
       const memory = recall.sessionContext(project, { root });
-      // A worker that records nothing has no use for the agent's reasons, and nothing to decline.
-      const notes = recording ? formatSessionNotes({ sayWhy: typeof b.host === "string" && deps.readsAgentText?.(b.host) === true, newProject: store.projectIsNew(project) }) : null;
+      // A worker that records nothing has no use for the agent's reasons.
+      const notes = recording ? formatSessionNotes({ sayWhy: typeof b.host === "string" && deps.readsAgentText?.(b.host) === true }) : null;
       return { text: [memory, notes].filter((part) => part).join("\n\n") || null };
     },
-    // Whether a project is recorded, and the switch for it. The agent can only switch a new project off, in its first reply; this is for the user.
+    // Whether a project is recorded, and the user's switch for it.
     "POST /v1/project/memory": (b) => {
       const { project } = resolveProject(str(b, "cwd"));
       if (b.memory !== undefined) {

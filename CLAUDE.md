@@ -63,9 +63,13 @@ directory to see what it writes without changing yours.
   what the agent wrote before each call from the session's transcript, at
   extraction time (`src/hosts/claude-code/transcript.ts`, called through
   `HostAdapter.agentText`). The hook only passes the call's id and the path.
-  A project can be switched off (`Project.memory`): the agent may decline a
-  project with nothing recorded yet by writing `relate-memory: off` in its
-  first reply, and `node src/cli.ts project on|off` switches it at any time.
+  A call that was turned down fires no hook, so text before a call the worker
+  never hears of is carried to the next reported call or the end of the turn.
+  A turn is extracted only when it edited a file (`Config.extract`): a file
+  tool's edit, or a change `changedSince` in `worker/git.ts` sees in the
+  working tree. Any other turn makes no model call. Evals that replay recorded
+  sessions set `RELATE_MEMORY_EXTRACT=always`. The user can switch a project
+  off (`Project.memory`, `node src/cli.ts project on|off`).
 - **Evolution**: each new piece of knowledge is compared with candidates
   (same scope in the graph, similar text in the indexes). One judge call covers
   all the knowledge of an extraction batch (`placeBatch`). A verdict of
@@ -159,9 +163,10 @@ status and add links.
 - **Text the agent reads is written in `format.ts`** and costs context in every
   session. Keep lines short, and check the tests that assert the exact wording.
 - **Memory asks the main agent for as little as possible.** It reads what the
-  agent writes anyway. The two lines a session is given at its start (say why;
-  how to decline a new project) ask for a line of text, never a tool call.
-  Keep new signals from the agent in that form.
+  agent writes anyway. The one standing line a session is given at its start
+  (say why) asks for a line of text, never a tool call. What decides whether
+  a turn is extracted is a local check, not the agent: signals that depended
+  on the agent's judgement (a tag, a question) were tried and lost sessions.
 - **Tests use fakes, not the model.** A scripted `Extractor` and the
   `:memory:` store cover capture, evolution and recall. Add a test with the
   behaviour, and a scenario to `eval/llm` when the behaviour depends on what
@@ -206,11 +211,13 @@ set and checked on the holdout set, not the other way round.
   section 7).
 - What the agent wrote between tool calls is read for Claude Code only, and
   its effect on what extraction writes has not been measured on real sessions
-  with the worker's single call. Current models write little there, and
-  whether the line asking them to say why changes that over a long session is
-  not measured either.
-- How often an agent declines a coding project by mistake, or fails to decline
-  one that is not, is not measured: two live sessions, one of each kind.
+  with the worker's single call beyond ten short live sessions. Current models
+  write little there; asked to say why, they wrote one line at the decision,
+  and whether they keep doing so over a long session is not measured.
+- Only turns that edited a file are extracted. A rule the user states in
+  conversation, or something learned by reading alone, is not recorded unless
+  `remember` is used. Outside a git repository an edit made through the shell
+  is not seen.
 - A benefit on task success has been measured on one benchmark task, not in
   general (`eval/RESULTS.md`, "Task success with the arms repeated").
 - The code check sees edits made with the file tools, and lines of code that

@@ -160,11 +160,6 @@ export class RelateMemoryStore implements MemoryStore {
     });
   }
 
-  projectIsNew(key: string): boolean {
-    if (this.run("MATCH (m:Memory) WHERE m.project = $key RETURN m.id AS id LIMIT 1", { key }).length > 0) return false;
-    return this.run("MATCH (p:Project {key: $key})<-[:IN_PROJECT]-(s)-[:HAS_PROMPT]->(q) RETURN q.key AS key LIMIT 1", { key }).length === 0;
-  }
-
   startSession(session: Session): void {
     this.tx(() => {
       this.run("MERGE (p:Project {key: $key}) ON CREATE SET p.name = $key", { key: session.project });

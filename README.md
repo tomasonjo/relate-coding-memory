@@ -275,28 +275,29 @@ and none can fail a session: every error is swallowed and the hook exits 0.
 | `Stop` | Extracts memories from the turn that just ended, then writes the session note |
 | `SessionEnd` | Closes the session |
 
-A turn is extracted once, when the agent stops, from the request, the tool
-calls and the agent's closing message. A turn with no tool calls is extracted
-too, because rules and decisions are often settled in conversation. Only a very
-long turn (20 tool calls or about 60,000 characters) is cut into batches.
+**Memory is written only after a turn that edited files.** When the agent
+stops, the worker checks whether the turn changed a file: with a file tool, or
+through the shell, which shows as a modified or new file in the git working
+tree, or a commit. If it did, the turn is extracted from the request, the tool
+calls and the agent's closing message. A turn that only read, searched, ran
+the tests or talked makes no model call and leaves no memory or note. Only a
+very long turn (20 tool calls or about 60,000 characters) is cut into batches;
+the calls just before its first edit are extracted with it.
+`RELATE_MEMORY_EXTRACT=always` extracts every turn, conversation included.
+
+![When memory is written](docs/diagrams/capture-gate.svg)
 
 In Claude Code, extraction also reads what the agent wrote before each tool
 call: its text to you and, where the transcript holds it, its thinking. That is
 where the reason for a choice is usually said. The worker reads it from the
-session's transcript when it extracts, so the agent does nothing extra. Current
-models write little there (in recent sessions a seventh to a quarter of tool
-calls had any), so a Claude Code session is asked in one line at its start to
-say why in a sentence when it chooses between approaches or finds something
-surprising. The other agents have no transcript the worker reads, and are not
-asked.
+session's transcript when it extracts, so the agent calls no tool for it.
+Current models write little there, so a Claude Code session gets one standing
+line at its start: when you choose between approaches or find something
+surprising, say why in one short line before acting. The other agents have no
+transcript the worker reads, and are not asked.
 
-**A project is recorded unless it is switched off.** The first session in a
-project that has nothing recorded yet is told, in one line, that the agent may
-write `relate-memory: off` on a line of its own in its first reply if this is
-not a coding project. The worker reads the reply; the agent calls no tool. The
-project is then not recorded, that first request included, and gets no memory
-context. The agent can only do this before anything has been recorded from the
-project. You can switch a project yourself at any time, from its directory:
+You can switch a project off, from its directory. Its sessions are then not
+recorded and get no memory context:
 
 ```bash
 node src/cli.ts project        # says whether this project is recorded
@@ -433,7 +434,8 @@ verdicts, and claude-mem's own read-gate suite run on relate-memory.
 | `RELATE_MEMORY_PORT` | free port | Worker port; the chosen one is written to `worker.json` |
 | `RELATE_MEMORY_COMPARISON_LOG` | unset | A file every knowledge comparison is appended to as JSON lines. For the judge benchmark; leave unset otherwise |
 | `RELATE_MEMORY_CAPTURE` | on | `off` makes the worker recall-only: memory is still injected and searchable, but sessions are not recorded |
-| `RELATE_MEMORY_AGENT_TEXT` | on | `off` leaves what the agent wrote between its tool calls out of extraction; the session's transcript is then never opened |
+| `RELATE_MEMORY_AGENT_TEXT` | on | `off` leaves what the agent wrote between its tool calls out of extraction; the session's transcript is then never opened, and the session is not asked to say why |
+| `RELATE_MEMORY_EXTRACT` | `edits` | Extract a turn only when it edited a file. `always` extracts every turn, conversation included |
 
 ## Your data
 

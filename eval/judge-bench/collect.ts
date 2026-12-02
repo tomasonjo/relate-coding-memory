@@ -109,7 +109,7 @@ async function collect(work: string, repo: string, recordings: Recording[]): Pro
   if (!fs.existsSync(path.join(checkout, ".git"))) execFileSync("git", ["init", "-q", checkout]);
   const done = path.join(dir, "sessions.jsonl");
   const finished = new Set(fs.existsSync(done) ? fs.readFileSync(done, "utf8").split("\n").filter(Boolean).map((l) => (JSON.parse(l) as { id: string }).id) : []);
-  const env: NodeJS.ProcessEnv = { ...process.env, RELATE_MEMORY_DATA_DIR: data, RELATE_MEMORY_MODEL: MEMORY_MODEL, RELATE_MEMORY_COMPARISON_LOG: path.join(dir, "comparisons.jsonl") };
+  const env: NodeJS.ProcessEnv = { ...process.env, RELATE_MEMORY_DATA_DIR: data, RELATE_MEMORY_MODEL: MEMORY_MODEL, RELATE_MEMORY_EXTRACT: "always", RELATE_MEMORY_COMPARISON_LOG: path.join(dir, "comparisons.jsonl") };
   // The store is built with the default judge, as a store in normal use is.
   delete env.RELATE_MEMORY_JUDGE;
   const maps: [string, string][] = [...RECORDED_ROOTS.map((from): [string, string] => [from, checkout]), ...RECORDED_PARENTS.map((from): [string, string] => [from, dir])];

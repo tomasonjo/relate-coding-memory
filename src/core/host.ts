@@ -16,6 +16,12 @@ export interface HookReply {
 export interface AgentText {
   /** By the id the host gives a tool call: the agent's text, and its thinking where recorded, since the call before. */
   byCall: Map<string, string>;
+  /**
+   * Every tool call of the main agent in the order it made them, with or without text before it,
+   * and null where the user spoke. A call that no hook reports (one the user or a permission rule
+   * turned down) is only known from here, and what was written before it would otherwise be lost.
+   */
+  order: (string | null)[];
   /** Where the next read of the same transcript should start, in bytes. */
   offset: number;
 }

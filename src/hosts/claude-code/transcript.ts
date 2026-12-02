@@ -24,12 +24,14 @@ const NEWLINE = 0x0a;
  *
  * Text belongs to the first tool call that follows it. Calls made side by side share one stretch of
  * text, so the later ones have none. Subagent lines are skipped: their calls are not this session's.
+ * `order` lists every call, so the worker can tell a call no hook reported from one still to come.
  *
  * The returned offset is where the next read should start. It stops before text that no tool call
  * has followed yet, so that text is read again once the call is written.
  */
 export async function readAgentText(transcriptPath: string, from: number): Promise<AgentText> {
   const byCall = new Map<string, string>();
+  const order: (string | null)[] = [];
   const file = await fs.open(transcriptPath, "r");
   let data: Buffer;
   let base: number;
@@ -49,7 +51,7 @@ export async function readAgentText(transcriptPath: string, from: number): Promi
     // Reading from the middle of the file lands inside a line; drop it.
     if (partial) {
       const firstBreak = data.indexOf(NEWLINE);
-      if (firstBreak === -1) return { byCall, offset: start + bytesRead };
+      if (firstBreak === -1) return { byCall, order, offset: start + bytesRead };
       data = data.subarray(firstBreak + 1);
       base = start + firstBreak + 1;
     }
@@ -84,6 +86,9 @@ export async function readAgentText(transcriptPath: string, from: number): Promi
     // The user's turn, or a tool result: what the agent wrote before it has been used.
     if (row.type === "user") {
       drop();
+      // Anything but a tool result is the user speaking, which ends the turn before it.
+      const content = isRecord(row.message) ? row.message.content : undefined;
+      if (!Array.isArray(content) || !content.some((block) => isRecord(block) && block.type === "tool_result")) order.push(null);
       continue;
     }
     if (row.type !== "assistant" || !isRecord(row.message) || !Array.isArray(row.message.content)) continue;
@@ -94,10 +99,13 @@ export async function readAgentText(transcriptPath: string, from: number): Promi
         pendingStart ??= base + lineStart;
         pending.push(said.trim());
       } else if (block.type === "tool_use") {
-        if (typeof block.id === "string" && block.id && pending.length > 0) byCall.set(block.id, clipMiddle(stripPrivate(pending.join("\n\n")), MAX_TEXT_CHARS));
+        if (typeof block.id === "string" && block.id) {
+          if (pending.length > 0) byCall.set(block.id, clipMiddle(stripPrivate(pending.join("\n\n")), MAX_TEXT_CHARS));
+          order.push(block.id);
+        }
         drop();
       }
     }
   }
-  return { byCall, offset: pendingStart ?? base + pos };
+  return { byCall, order, offset: pendingStart ?? base + pos };
 }

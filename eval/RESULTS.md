@@ -222,9 +222,118 @@ agent, a scratch data directory). Asked for a birthday message from a notes
 file, the agent wrote the line before its one tool call, and the project was
 switched off with nothing of the session stored. Asked to change a function,
 it did not, gave its reason for the approach it took, and the session was
-recorded. Not measured: how often either goes wrong, whether the agents keep
-saying why late in a long session, and what the extra text does to what is
-extracted.
+recorded.
+
+A live test followed, with `claude-opus-5-5` as the agent on a small scratch
+project (five source files, two tests). Four tasks that each call for a choice
+(exact cart totals, a price cache that is never stale, a retry that stops
+hammering, a quadratic dedupe) were run once with the agent's text read and the
+line asking to say why, and once with `RELATE_MEMORY_AGENT_TEXT=off`, each in a
+project of its own so that every session was also a new project's first.
+
+| | Tool calls | With text before them | Sessions that gave a reason before a call | Events | Knowledge | Decisions |
+| --- | --- | --- | --- | --- | --- | --- |
+| Asked to say why, text read (4 sessions) | 39 | 6 (15%) | 4 of 4 | 5 | 9 | 3 |
+| Not asked, text not read (4 sessions, 3 recorded) | 27 | 2 (7%) | 0 of 4 | 3 | 7 | 1 |
+
+The line does what it asks for and no more: one sentence at the choice ("only
+`setPrice` writes prices, so write-through invalidation there gives no
+staleness without a TTL"), not a running commentary. The decisions recorded
+with it carry that reason.
+
+The same eight sessions were the first test of declining, and one failed it:
+the caching session in the second row did the work and ended its reply with
+`relate-memory: off`, so a coding project was switched off. Two changes
+followed. The line now says to do nothing for work on code and to write the
+marker only when the project is clearly not about code, and the worker does not
+believe a decline from a session that edited a file other than writing or data.
+A second round with those: the four tasks, the caching task twice more, and two
+sessions that are not coding (a birthday message from a notes file, tightening
+a paragraph of an essay in `draft.md`).
+
+| Round two | Sessions | Declined | Recorded with a decision |
+| --- | --- | --- | --- |
+| Coding tasks | 6 | 0 | 6 |
+| Not coding | 2 | 2 | none recorded |
+
+No coding session wrote the marker in round two, so the check on edits was
+never needed there; the unit tests cover it. Both rounds cost $5.59 of
+`claude-opus-5-5` through the CLI login.
+
+What this does not show: the rate of wrong declines, beyond one in eight with
+the first wording and none in six with the second; a first turn that only reads
+code, which the check on edits does not protect; whether agents keep saying why
+late in a long session; other agent models; and whether the knowledge is better
+and not only more plentiful. The two arms also differ in two things at once
+(asked or not, read or not).
+
+**Extracting only what the agent tags.** The next step made the agent's line
+the switch: a Claude Code session is told to write a line starting with a code
+when it decides or learns something worth keeping, before a tool call, and a
+turn without such a line is not extracted at all (`Config.extract`, default
+`tagged`). Three live rounds with `claude-opus-5-5` on the same scratch
+project, each session a project of its own: first the code `mem:`, then the
+same with the wording tightened to keep the line out of the final answer, then
+the code `relate-mem:`.
+
+| Session | Round | Tag written | Extracted | Memories |
+| --- | --- | --- | --- | --- |
+| Price cache | 1 | before a tool call | yes | 4 |
+| Quadratic dedupe | 1 | first line of the final answer | yes | 3 |
+| Explain a function | 1 | none | no, no model call | 0 |
+| Run the tests | 1 | none | no, no model call | 0 |
+| Exact totals | 2 | before a tool call that was denied | no (the fault below) | 0 |
+| Quadratic dedupe | 2 | none | no | 0 |
+| Retry backoff | 2 | none | no | 0 |
+| Exact totals | 3 | in the final answer | yes | 4 |
+| Quadratic dedupe | 3 | none | no | 0 |
+| Retry backoff | 3 | none | no | 0 |
+| Explain a function | 3 | none | no, no model call | 0 |
+
+- **The saving is real.** The three sessions with nothing to keep made no
+  model call, where each would have cost an extraction call and a note.
+- **The agent tags about half of its coding sessions.** Four of eight wrote
+  the line. The other four changed code, added tests and made the same kind of
+  choice that extraction recorded as a decision in six of six sessions when
+  every turn was extracted, and they left no memory at all. Asked only to say
+  why, the same agent wrote its reason in nine of ten sessions; asked to judge
+  what is worth keeping, it often judges that nothing is.
+- **The line lands in the final answer as often as before a call**: two of
+  four, and tightening the wording did not change that.
+- **A fault found in round two.** A call that a permission rule turns down
+  fires no hook, so the worker never hears of it, and what the agent wrote
+  before it was dropped: in two sessions that was their only text, in one of
+  them the tag. The reader now returns every call in order, and text before a
+  call the worker was not told of goes to the next reported call or, at the
+  end of a turn, is read with the closing message. Replaying the two sessions
+  with the denied calls left out shows the text arriving; round three had no
+  denied call after a tag, so it is not shown live.
+
+What this does not show: sessions longer than a dozen calls, other agent
+models, or whether another wording gets the tag written more often. Eight
+coding sessions is a small number, but half of them leaving nothing is not a
+close call. The three rounds cost $2.79.
+
+**Extracting only turns that edited files.** The tag was then removed, and
+with it the question to a new project's first session, which the edit check
+makes unnecessary. What decides now is local: a turn is extracted when a file
+tool edited something, or when the working tree shows a file written or a
+commit made since the turn began. The session keeps one standing line, to say
+why. One more live round, same project and agent:
+
+| Session | Files changed | Extracted | Memories | With a decision |
+| --- | --- | --- | --- | --- |
+| Quadratic dedupe | 2 | yes | 3 | yes |
+| Exact totals | 2 | yes | 5 | yes |
+| Retry backoff | 2 | yes | 4 | yes |
+| Explain a function | 0 | no, no model call | 0 | |
+
+All three coding sessions were recorded, where the tag had recorded three of
+eight, and the question cost nothing. Not shown: a turn whose only edit was
+made through the shell (the unit test covers the git check, no live session
+did it that way), a project that is not a git repository, and what is lost by
+no longer extracting conversation: a rule the user states without any file
+changing is recorded only through the `remember` tool. This round cost $1.06.
 
 ## Real sessions
 

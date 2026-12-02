@@ -20,7 +20,8 @@ function loadConfig(env = process.env) {
     ...env.OPENAI_API_KEY ? { openaiApiKey: env.OPENAI_API_KEY } : {},
     ...env.RELATE_MEMORY_COMPARISON_LOG ? { comparisonLog: env.RELATE_MEMORY_COMPARISON_LOG } : {},
     capture: env.RELATE_MEMORY_CAPTURE !== "off",
-    agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off"
+    agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off",
+    extract: env.RELATE_MEMORY_EXTRACT === "always" ? "always" : "edits"
   };
 }
 
@@ -279,6 +280,7 @@ var MAX_TEXT_CHARS = 8e3;
 var NEWLINE = 10;
 async function readAgentText(transcriptPath, from) {
   const byCall = /* @__PURE__ */ new Map();
+  const order = [];
   const file = await fs3.open(transcriptPath, "r");
   let data;
   let base;
@@ -296,7 +298,7 @@ async function readAgentText(transcriptPath, from) {
     base = start;
     if (partial) {
       const firstBreak = data.indexOf(NEWLINE);
-      if (firstBreak === -1) return { byCall, offset: start + bytesRead };
+      if (firstBreak === -1) return { byCall, order, offset: start + bytesRead };
       data = data.subarray(firstBreak + 1);
       base = start + firstBreak + 1;
     }
@@ -328,6 +330,8 @@ async function readAgentText(transcriptPath, from) {
     if (!isRecord(row) || row.isSidechain === true) continue;
     if (row.type === "user") {
       drop();
+      const content = isRecord(row.message) ? row.message.content : void 0;
+      if (!Array.isArray(content) || !content.some((block) => isRecord(block) && block.type === "tool_result")) order.push(null);
       continue;
     }
     if (row.type !== "assistant" || !isRecord(row.message) || !Array.isArray(row.message.content)) continue;
@@ -338,12 +342,15 @@ async function readAgentText(transcriptPath, from) {
         pendingStart ??= base + lineStart;
         pending.push(said.trim());
       } else if (block.type === "tool_use") {
-        if (typeof block.id === "string" && block.id && pending.length > 0) byCall.set(block.id, clipMiddle(stripPrivate(pending.join("\n\n")), MAX_TEXT_CHARS));
+        if (typeof block.id === "string" && block.id) {
+          if (pending.length > 0) byCall.set(block.id, clipMiddle(stripPrivate(pending.join("\n\n")), MAX_TEXT_CHARS));
+          order.push(block.id);
+        }
         drop();
       }
     }
   }
-  return { byCall, offset: pendingStart ?? base + pos };
+  return { byCall, order, offset: pendingStart ?? base + pos };
 }
 
 // src/hosts/claude-code/adapter.ts

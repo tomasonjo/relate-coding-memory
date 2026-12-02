@@ -190,6 +190,32 @@ def replacement_routes():
     return s
 
 
+def capture_gate():
+    s = Scene(71)
+    s.text(40, 10, "When memory is written: only after a turn that edited files", 28)
+    s.node(40, 100, 250, 100, "Session start", "one standing line: say why\nwhen you choose", VIOLET)
+    s.node(350, 100, 250, 100, "The agent works", "tool calls, and a line of\nwhy at each choice", WHITE)
+    s.node(660, 100, 250, 100, "The turn ends", "was a file edited?\nby a file tool, or git sees it", YELLOW)
+    s.arrow([(290, 150), (350, 150)])
+    s.arrow([(600, 150), (660, 150)])
+
+    s.arrow([(785, 200), (785, 290)])
+    s.label(797, 236, "no", 18)
+    s.node(660, 290, 250, 86, "Nothing happens", "no model call, no memory", GREY)
+
+    s.arrow([(910, 150), (980, 150)])
+    s.label(945, 118, "yes", 18, align="center")
+    s.node(980, 100, 320, 100, "Extraction", "one Haiku call reads the request,\nthe tool calls and the agent's words", BLUE)
+    s.arrow([(1300, 150), (1360, 150)])
+    s.node(1360, 100, 260, 100, "Judge", "one call: a repeat,\na replacement or a conflict", ORANGE)
+    s.arrow([(1490, 200), (1490, 290)])
+    s.node(1360, 290, 260, 86, "Memory graph", "events and knowledge,\nlinked to their files", GREEN)
+
+    s.text(40, 250, "The main agent is asked for one line of text,\nnever a tool call.", 15, QUIET)
+    s.text(40, 350, "A turn that only read, searched, ran the tests\nor talked costs nothing.", 15, QUIET)
+    return s
+
+
 def recall_paths():
     s = Scene(17)
     s.text(40, 10, "Opening a file: three paths by which knowledge reaches it", 28)
@@ -553,6 +579,7 @@ SCENES = {
     "recall-paths": recall_paths,
     "code-check": code_check,
     "swe-bench-cl": swe_bench_cl,
+    "capture-gate": capture_gate,
 }
 
 if __name__ == "__main__":

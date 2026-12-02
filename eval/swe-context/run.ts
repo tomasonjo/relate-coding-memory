@@ -87,7 +87,8 @@ const relate: Arm = {
   name: "relate",
   plugin: path.join(REPO, "src/hosts/claude-code"),
   tools: ["mcp__plugin_relate-memory_memory__*"],
-  env: (ws) => ({ RELATE_MEMORY_DATA_DIR: ws.data, RELATE_MEMORY_MODEL: MEMORY_MODEL }),
+  // A replay does not touch the working tree, so an edit made through the shell would not be seen: every turn is extracted, as when the sessions were recorded.
+  env: (ws) => ({ RELATE_MEMORY_DATA_DIR: ws.data, RELATE_MEMORY_MODEL: MEMORY_MODEL, RELATE_MEMORY_EXTRACT: "always" }),
   async settle(ws) {
     const worker = relateWorker(ws);
     await post(`${worker.url}/v1/flush`, {}, worker.headers);
