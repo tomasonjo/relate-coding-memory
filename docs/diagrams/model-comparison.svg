@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 810" width="1400" height="810" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#b5b3aa"/>
+    </marker>
+  </defs>
+  <style>
+    .box { fill: #ffffff; stroke: #cfcdc4; stroke-width: 1.5; }
+    .head { fill: #f3f2ee; stroke: #cfcdc4; stroke-width: 1.5; }
+    .dash { stroke-dasharray: 6 4; }
+    .key { fill: #e7eefa; stroke: #2f6fd6; stroke-width: 2; }
+    .line { fill: none; stroke: #b5b3aa; stroke-width: 1.5; }
+    .title { font-size: 26px; font-weight: 600; fill: #1d1d1b; }
+    .sub { font-size: 16px; fill: #6b6a65; }
+    .side { font-size: 19px; font-weight: 600; fill: #1d1d1b; }
+    .name { font-size: 18px; font-weight: 600; fill: #1d1d1b; }
+    .desc { font-size: 15px; fill: #3d3d3a; }
+    .col { font-size: 14px; fill: #3d3d3a; }
+    .colkey { font-size: 14px; fill: #8a897f; }
+    .rel { font-size: 13px; fill: #6b6a65; letter-spacing: 0.3px; }
+    .note { font-size: 15px; fill: #3d3d3a; }
+    .quiet { font-size: 13px; fill: #8a897f; font-style: italic; }
+  </style>
+
+  <text x="40" y="52" class="title">The same memories as rows and as a graph</text>
+  <text x="40" y="82" class="sub">Only the memory part, simplified: sessions, requests, memories and files</text>
+  <line x1="690" y1="118" x2="690" y2="790" stroke="#e4e2db" stroke-width="1.5"/>
+
+  <!-- ================= claude-mem ================= -->
+  <text x="40" y="140" class="side">claude-mem · SQLite tables</text>
+
+  <!-- sessions -->
+  <rect x="40" y="165" width="230" height="122" rx="8" class="box"/>
+  <path d="M48 165 H262 Q270 165 270 173 V199 H40 V173 Q40 165 48 165 z" class="head"/>
+  <text x="56" y="188" class="name">sessions</text>
+  <text x="56" y="224" class="col">id</text>
+  <text x="56" y="250" class="col">project</text>
+  <text x="56" y="276" class="col">started at</text>
+
+  <!-- prompts -->
+  <rect x="400" y="165" width="250" height="122" rx="8" class="box"/>
+  <path d="M408 165 H642 Q650 165 650 173 V199 H400 V173 Q400 165 408 165 z" class="head"/>
+  <text x="416" y="188" class="name">prompts</text>
+  <text x="416" y="224" class="col">session id</text>
+  <text x="416" y="250" class="col">prompt number</text>
+  <text x="416" y="276" class="col">prompt text</text>
+
+  <!-- observations -->
+  <rect x="40" y="345" width="390" height="278" rx="8" class="box"/>
+  <path d="M48 345 H422 Q430 345 430 353 V379 H40 V353 Q40 345 48 345 z" class="head"/>
+  <text x="56" y="368" class="name">observations</text>
+  <text x="56" y="404" class="col">id</text>
+  <text x="56" y="430" class="col">session id</text>
+  <text x="56" y="456" class="col">prompt number</text>
+  <text x="56" y="482" class="col">type</text>
+  <text x="104" y="482" class="colkey">bugfix, feature, refactor, change,</text>
+  <text x="104" y="502" class="colkey">discovery, decision</text>
+  <text x="56" y="528" class="col">title, narrative, facts</text>
+  <text x="56" y="554" class="col">files read</text>
+  <text x="176" y="554" class="colkey">a list of paths</text>
+  <text x="56" y="580" class="col">files modified</text>
+  <text x="176" y="580" class="colkey">a list of paths</text>
+  <text x="56" y="608" class="colkey">one row for every memory, of every type</text>
+
+  <!-- observation files -->
+  <rect x="480" y="490" width="170" height="96" rx="8" class="box dash"/>
+  <path d="M488 490 H642 Q650 490 650 498 V524 H480 V498 Q480 490 488 490 z" class="head dash"/>
+  <text x="496" y="513" class="name">file index</text>
+  <text x="496" y="550" class="col">path</text>
+  <text x="496" y="576" class="col">observation id</text>
+  <text x="480" y="606" class="quiet">recent versions</text>
+
+  <!-- links -->
+  <path d="M155 345 V287" class="line" marker-end="url(#arrow)"/>
+  <text x="166" y="322" class="rel">session id</text>
+  <path d="M400 345 V316 H600 V287" class="line" marker-end="url(#arrow)"/>
+  <text x="410" y="308" class="rel">session id + prompt number</text>
+  <path d="M480 538 H430" class="line" marker-end="url(#arrow)"/>
+  <!-- duplicate of -->
+  <path d="M430 404 H462 V444 H430" class="line dash" marker-end="url(#arrow)"/>
+  <text x="472" y="420" class="rel">duplicate of</text>
+  <text x="472" y="438" class="quiet">recent versions</text>
+
+  <text x="40" y="700" class="note">• Episodes and learnings are rows of one table, told apart by type</text>
+  <text x="40" y="728" class="note">• A row has no status, and rows are not linked to each other,</text>
+  <text x="56" y="750" class="note">except a repeat to the row it duplicates</text>
+  <text x="40" y="778" class="note">• A file is a path string on each observation</text>
+
+  <!-- ================= relate-memory ================= -->
+  <text x="720" y="140" class="side">relate-memory · RelateDB graph</text>
+
+  <rect x="730" y="165" width="230" height="64" rx="10" class="box"/>
+  <text x="845" y="192" class="name" text-anchor="middle">Session</text>
+  <text x="845" y="215" class="desc" text-anchor="middle">one agent session</text>
+
+  <rect x="1110" y="165" width="240" height="64" rx="10" class="box"/>
+  <text x="1230" y="192" class="name" text-anchor="middle">Prompt</text>
+  <text x="1230" y="215" class="desc" text-anchor="middle">one user request</text>
+
+  <rect x="730" y="345" width="220" height="84" rx="10" class="box"/>
+  <text x="840" y="373" class="name" text-anchor="middle">Event</text>
+  <text x="840" y="396" class="desc" text-anchor="middle">something that was done</text>
+  <text x="840" y="417" class="desc" text-anchor="middle">never changes</text>
+
+  <rect x="1080" y="345" width="270" height="84" rx="10" class="key"/>
+  <text x="1215" y="373" class="name" text-anchor="middle">Knowledge</text>
+  <text x="1215" y="396" class="desc" text-anchor="middle">holds until replaced</text>
+  <text x="1215" y="417" class="desc" text-anchor="middle">active, superseded or retracted</text>
+
+  <rect x="730" y="565" width="240" height="64" rx="10" class="box"/>
+  <text x="850" y="592" class="name" text-anchor="middle">File</text>
+  <text x="850" y="615" class="desc" text-anchor="middle">a path in the project</text>
+
+  <rect x="1080" y="565" width="270" height="64" rx="10" class="box"/>
+  <text x="1215" y="592" class="name" text-anchor="middle">Entity</text>
+  <text x="1215" y="615" class="desc" text-anchor="middle">symbol, module, command, error</text>
+
+  <!-- links -->
+  <path d="M960 197 H1110" class="line" marker-end="url(#arrow)"/>
+  <text x="1035" y="187" class="rel" text-anchor="middle">HAS_PROMPT</text>
+  <path d="M845 345 V229" class="line" marker-end="url(#arrow)"/>
+  <text x="857" y="292" class="rel">IN_SESSION</text>
+  <path d="M1170 345 V229" class="line" marker-end="url(#arrow)"/>
+  <text x="1182" y="292" class="rel">FROM_PROMPT</text>
+  <path d="M950 372 H1080" class="line" marker-end="url(#arrow)"/>
+  <text x="1015" y="362" class="rel" text-anchor="middle">IMPLEMENTS</text>
+  <path d="M1080 404 H950" class="line" marker-end="url(#arrow)"/>
+  <text x="1015" y="422" class="rel" text-anchor="middle">SUPPORTED_BY</text>
+  <path d="M1350 366 H1378 V410 H1350" class="line" marker-end="url(#arrow)"/>
+  <text x="1376" y="336" class="rel" text-anchor="end">SUPERSEDES, REFINES</text>
+  <path d="M790 429 V565" class="line" marker-end="url(#arrow)"/>
+  <text x="802" y="500" class="rel">TOUCHES</text>
+  <path d="M1120 429 V487 H910 V565" class="line" marker-end="url(#arrow)"/>
+  <text x="1015" y="479" class="rel" text-anchor="middle">APPLIES_TO</text>
+  <path d="M1290 429 V565" class="line" marker-end="url(#arrow)"/>
+  <text x="1280" y="520" class="rel" text-anchor="end">APPLIES_TO</text>
+  <path d="M1080 597 H970" class="line" marker-end="url(#arrow)"/>
+  <text x="1025" y="587" class="rel" text-anchor="middle">DEFINED_IN</text>
+  <path d="M770 629 V652 H830 V629" class="line" marker-end="url(#arrow)"/>
+  <text x="842" y="650" class="rel">RENAMED_TO</text>
+
+  <text x="720" y="700" class="note">• Episodes are Events, learnings are Knowledge, and Knowledge has a status</text>
+  <text x="720" y="728" class="note">• Memories link to each other: what a fix implemented, what replaced what</text>
+  <text x="720" y="756" class="note">• A file is one node that every memory about it shares, and it follows renames</text>
+</svg>
