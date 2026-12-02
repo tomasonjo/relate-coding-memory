@@ -3,6 +3,7 @@ import type {
   EntityKind,
   EntityRef,
   EvidenceType,
+  FileTouch,
   HistoryEntry,
   KnowledgeMemory,
   LinkMeta,
@@ -40,6 +41,8 @@ export interface MemoryStore {
   /** Writes the memory and all its edges atomically. Files and entities are created on first sight. */
   addMemory(memory: NewMemory): Memory;
   getMemories(ids: number[]): Memory[];
+  /** The files each of these memories touched (TOUCHES), by memory id. Memories that touched none are left out. */
+  touchedFiles(ids: number[]): Map<number, FileTouch[]>;
   /** Memories recorded in a session, oldest first. */
   sessionMemories(sessionId: string): Memory[];
   recentMemories(project: string, limit: number): Memory[];

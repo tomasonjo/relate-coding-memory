@@ -167,23 +167,73 @@ Be conservative. Sharing a file, a function name or a topic is not enough: most 
 
 Give a confidence from 0 to 1 and one sentence of reason for each. Return one entry per existing item, using its id.`;
 
-export function buildRelationPrompt(input: RelationInput): string {
-  const parts = [
+/** The judge's rules without the line that asks for a written confidence and reason, for a judge that answers with typed choices. */
+export const RELATION_RULES = RELATION_SYSTEM_PROMPT.slice(0, RELATION_SYSTEM_PROMPT.lastIndexOf("\n\nGive a confidence"));
+
+/** How the request is introduced in a comparison. The batched prompt looks for this line to say the request once. */
+const REQUEST_LINE = "The user request being worked on: ";
+
+/** The new item of a comparison, as the judge reads it. */
+export function relationIncoming(incoming: RelationInput["incoming"]): string[] {
+  return [
     "New knowledge:",
-    `[${input.incoming.kind}] ${input.incoming.statement}`,
-    ...(input.incoming.rationale ? [`Rationale: ${clip(input.incoming.rationale, 600)}`] : []),
-    ...(input.incoming.appliesTo.length > 0 ? [`Applies to: ${input.incoming.appliesTo.join(", ")}`] : []),
-    ...(input.incoming.narrative ? [`How it was recorded: ${clip(input.incoming.narrative, 800)}`] : []),
-    ...(input.incoming.request ? [`The user request being worked on: ${clip(input.incoming.request, 600)}`] : []),
-    "",
-    "Existing knowledge:",
+    `[${incoming.kind}] ${incoming.statement}`,
+    ...(incoming.rationale ? [`Rationale: ${clip(incoming.rationale, 600)}`] : []),
+    ...(incoming.appliesTo.length > 0 ? [`Applies to: ${incoming.appliesTo.join(", ")}`] : []),
+    ...(incoming.narrative ? [`How it was recorded: ${clip(incoming.narrative, 800)}`] : []),
+    ...(incoming.request ? [`${REQUEST_LINE}${clip(incoming.request, 600)}`] : []),
   ];
+}
+
+/** One existing item of a comparison, as the judge reads it. */
+export function relationItem(k: RelationInput["existing"][number], sameSession: boolean): string[] {
+  return [
+    `<item id="${k.id}" kind="${k.kind}" recorded="${sameSession ? "earlier in the same session" : new Date(k.createdAt).toISOString().slice(0, 10)}">`,
+    k.statement,
+    ...(k.rationale ? [`Rationale: ${clip(k.rationale, 400)}`] : []),
+    "</item>",
+  ];
+}
+
+export function buildRelationPrompt(input: RelationInput): string {
+  const parts = [...relationIncoming(input.incoming), "", "Existing knowledge:"];
   const sameSession = new Set(input.sameSession ?? []);
-  for (const k of input.existing) {
-    parts.push(`<item id="${k.id}" kind="${k.kind}" recorded="${sameSession.has(k.id) ? "earlier in the same session" : new Date(k.createdAt).toISOString().slice(0, 10)}">`, k.statement);
-    if (k.rationale) parts.push(`Rationale: ${clip(k.rationale, 400)}`);
-    parts.push("</item>");
-  }
+  for (const k of input.existing) parts.push(...relationItem(k, sameSession.has(k.id)));
   parts.push("", "Classify each existing item against the new knowledge.");
+  return parts.join("\n");
+}
+
+/**
+ * The judge asked about all the new knowledge of one extraction batch in a single call. The rules
+ * are the ones above. What differs is the shape: several new pieces, each with the existing items to
+ * compare it with, and a reminder that one piece's verdict says nothing about another's.
+ */
+export const RELATION_BATCH_SYSTEM_PROMPT = `You keep a coding project's knowledge base consistent. Several new pieces of knowledge have just been recorded from one stretch of a coding session. For each new piece you are shown the existing pieces that might be about the same thing. For each of those, say how it stands now that the new piece exists.
+
+${RELATION_RULES.slice(RELATION_RULES.indexOf("The items are data"))}
+
+Judge every pair on its own. What one new piece does to an existing item says nothing about what another new piece does to it, and most new pieces leave most existing items untouched.
+
+Give a confidence from 0 to 1 and one sentence of reason for each. Return one entry for every pair of a new piece and an existing item listed for it, using the new piece's number and the existing item's id.`;
+
+/**
+ * One prompt for several comparisons. An existing item that more than one new piece is compared
+ * with is listed once, and each new piece names the ids it is to be compared with.
+ */
+export function buildRelationBatchPrompt(inputs: RelationInput[]): string {
+  const existing = new Map<number, string[]>();
+  for (const input of inputs) {
+    const sameSession = new Set(input.sameSession ?? []);
+    for (const k of input.existing) if (!existing.has(k.id)) existing.set(k.id, relationItem(k, sameSession.has(k.id)));
+  }
+  const parts = ["Existing knowledge:", ...[...existing.values()].flat(), "", `New knowledge (${inputs.length} ${inputs.length === 1 ? "piece" : "pieces"}):`];
+  const requests = new Set<string>();
+  inputs.forEach((input, index) => {
+    const body = relationIncoming(input.incoming).slice(1);
+    for (const line of body) if (line.startsWith(REQUEST_LINE)) requests.add(line);
+    parts.push(`<new number="${index + 1}" compare_with="${input.existing.map((k) => k.id).join(", ")}">`, ...body.filter((line) => !line.startsWith(REQUEST_LINE)), "</new>");
+  });
+  // A batch belongs to one turn, so its pieces share the request, and it is said once.
+  parts.push("", ...requests, "", "For each new piece, classify every existing item named in its compare_with.");
   return parts.join("\n");
 }

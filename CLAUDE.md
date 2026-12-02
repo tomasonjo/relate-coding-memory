@@ -38,14 +38,14 @@ directory to see what it writes without changing yours.
 | --- | --- |
 | `src/core` | Types and interfaces, no I/O: memory types, `MemoryStore`, `Extractor`, path keys, code anchors |
 | `src/pipeline` | The logic: `capture.ts` (hooks to memories), `evolution.ts` (repeat, replace, link), `recall.ts` (search and context), `format.ts` (every line the agent reads) |
-| `src/extract` | The model calls: `prompt.ts` (the three prompts), `schema.ts` (output schemas and validation), `agent-sdk.ts` |
+| `src/extract` | The model calls: `prompt.ts` (the three prompts), `schema.ts` (output schemas and validation), `agent-sdk.ts`, `decisions.ts` (optional relation verdicts from OpenAI's Decisions API, alone or as a first pass) |
 | `src/store/relate-store.ts` | The only code that talks to RelateDB. All Cypher is here |
 | `src/search` | In-worker text (BM25) and vector indexes |
 | `src/worker` | The long-running process: HTTP routes (`server.ts`), wiring (`main.ts`), project resolution, git, file probe |
 | `src/hosts` | `hook.ts` (the hook program for every host), `shared.ts` (what adapters share), `install.ts` (writes hooks and MCP config for Codex, Cursor, Gemini CLI) |
 | `src/hosts/claude-code` | Everything specific to Claude Code: `adapter.ts`, `hooks/hooks.json`, `.mcp.json`, plugin manifest |
 | `src/hosts/codex`, `cursor`, `gemini` | One `adapter.ts` each: that host's hook payloads in, worker requests and the host's reply JSON out |
-| `src/mcp` | The MCP server and the eight tool definitions |
+| `src/mcp` | The MCP server (SDK v2, 2026-07-28), the eight tool definitions, and the skill it serves over MCP (`src/mcp/skills`) |
 | `plugin/` | Build output, committed so the marketplace can serve it |
 | `test/` | One file per area; fakes for the extractor, `:memory:` for the store |
 | `eval/` | Evaluations; see below |
@@ -61,9 +61,12 @@ directory to see what it writes without changing yours.
   session note. A turn past 20 calls or about 60,000 characters is extracted in
   batches while it is still running.
 - **Evolution**: each new piece of knowledge is compared with candidates
-  (same scope in the graph, similar text in the indexes). A model verdict of
-  same, supersedes, refines or contradicts changes the graph only above the
-  confidence thresholds in `evolution.ts`.
+  (same scope in the graph, similar text in the indexes). One judge call covers
+  all the knowledge of an extraction batch (`placeBatch`). A verdict of
+  supersedes or contradicts from that call changes the graph at any confidence;
+  same and refines only above the thresholds in `evolution.ts`. An item placed
+  by itself, and every item under the Decisions judge, is judged alone with a
+  threshold on all four.
 - **Recall**: session-start context, file context on `PreToolUse`, and the
   tools. Search seeds from both indexes, then follows the graph.
 
@@ -111,6 +114,10 @@ status and add links.
   Keep both when changing `install.ts`.
 - **All Cypher stays in `relate-store.ts`.** Anchor every traversal on a node
   that is already bound: the same hop measured 0.4 ms anchored and 463 ms not.
+  Leave the label off the node at the far end of a traversal from a bound
+  node: `MATCH (k)<-[:CONTRADICTS]-(m:Memory)` scans every Memory (331 ms at
+  50k), `MATCH (k)<-[:CONTRADICTS]-(m)` does not (0.1 ms). The relationship
+  type already says what is at the other end.
   Write relationship types as literals. RelateDB accepts `$(param)` types, but
   then the planner expands every relationship and filters afterwards; avoid it
   unless the type is truly dynamic. Where a type is chosen at run time, check it
@@ -130,7 +137,15 @@ status and add links.
   node eval/llm/relations.ts     # 43 pairs; nothing wrongly dropped or retired
   ```
 
+  After changing the batched relation prompt or its schema, run
+  `node eval/judge-bench/batch.ts sdk:claude-haiku-5-5` into a fresh answers
+  file (374 calls and the 43 hand-written pairs, under $1) and compare
+  `node eval/judge-bench/report.ts` with `eval/judge-bench/results/report.md`.
+
   They make real Haiku calls, about 60 in total, costing a few cents.
+  After changing `decisions.ts`, run `node --env-file=.env
+  eval/llm/relations-decisions.ts` (needs `OPENAI_API_KEY`, under a cent) and
+  compare with `eval/llm/results/relations-decisions.json`.
 - **Text the agent reads is written in `format.ts`** and costs context in every
   session. Keep lines short, and check the tests that assert the exact wording.
 - **Tests use fakes, not the model.** A scripted `Extractor` and the
@@ -148,13 +163,17 @@ status and add links.
 | `node eval/perf/bench.ts build <dir> <N>` | Speed and memory at N memories | Local only |
 | `node eval/retrieval/eval.ts` | Search quality with the real embedder | Local only; downloads a 25 MB model once |
 | `node eval/llm/extraction.ts`, `node eval/llm/relations.ts` | What extraction records and how pairs are judged | A few cents |
+| `node eval/judge-bench/report.ts` (and `judge.ts`, `tune.ts`, `filters.ts`, `collect.ts`, `construct.ts`, `batches.ts`, `batch.ts`, `inline.ts`) | Judges and filters for the relation verdict on 2,678 pairs from replayed real sessions, and judges ranked by F1 on a balanced set with constructed pairs: mistakes, seconds and cost | The report is local. A judge run is 684 requests: cents for small models, about $8 for Sonnet through the Agent SDK. `construct.ts` writes 194 comparisons for about $1.60. `batch.ts` (one judge call an extraction batch) is 374 requests, under $1; a `noconf:` judge (asked without a confidence) costs the same as the judge it wraps; `inline.ts` (the judge inside the extraction call) is about $3.30 with its control and reference labels. `collect.ts` replays 78 sessions, about $2 and an hour |
 | `npm run eval:read-gate` | claude-mem's read-gate suite on relate-memory | About $1.50, real sessions |
 | `npm run eval:swe-context` | SWE-ContextBench with no plugin, claude-mem and relate-memory | About $0.08 per solve; grading needs Docker, about 2.6 GB per task image |
+| `node eval/memory-qa/run.ts run --arm plain\|tools\|skill --mode headless\|interactive` | Whether the MCP server's tools, instructions and skill change how the agent uses memory; questions only memory can answer | About $0.13 per headless session; interactive sessions use the CLI login |
+| `npm run eval:swe-cl` | SWE-Bench-CL: memory built over a repository's task sequence, claude-mem as baseline | About $0.08 per solve plus replays; grading needs Docker, about 2.8 GB per task image |
 
-Do not start the last two without being asked: they run real Claude Code
-sessions, and the benchmark pulls tens of gigabytes of images. Read
-`eval/swe-context/README.md` first; its work folder must sit outside this
-repository.
+Do not start the last four without being asked: they run real Claude Code
+sessions, and the benchmark pulls tens of gigabytes of images. The same goes
+for `eval/judge-bench/collect.ts`, which replays 78 recorded sessions. Read
+`eval/swe-context/README.md` (or `eval/swe-cl/README.md`) first; their work
+folders must sit outside this repository.
 
 `node eval/swe-context/run.ts memory` stops after the replay and saves what a
 new session would be shown, so `verify.ts` can check a change to memory

@@ -146,7 +146,8 @@ export function createServer(deps: ServerDeps): http.Server {
       if (ids.length === 0) throw new HttpError(400, 'Field "ids" must be a non-empty list of integers.');
       const memories = store.getMemories(ids);
       if (memories.length === 0) throw new HttpError(404, `No memories with ids ${ids.join(", ")}.`);
-      return { text: memories.map(formatMemory).join("\n\n") };
+      const files = store.touchedFiles(memories.map((m) => m.id));
+      return { text: memories.map((m) => formatMemory(m, files.get(m.id))).join("\n\n") };
     },
     "POST /v1/timeline": (b) => {
       const id = int(b, "id");

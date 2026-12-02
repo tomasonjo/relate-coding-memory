@@ -22,6 +22,9 @@ function loadConfig(env = process.env) {
     vectorFile: path.join(dataDir, "vectors.bin"),
     port: env.RELATE_MEMORY_PORT ? Number(env.RELATE_MEMORY_PORT) : 0,
     model: env.RELATE_MEMORY_MODEL || "claude-haiku-5-5",
+    judge: env.RELATE_MEMORY_JUDGE === "decisions" || env.RELATE_MEMORY_JUDGE === "decisions-first" ? env.RELATE_MEMORY_JUDGE : "extractor",
+    ...env.OPENAI_API_KEY ? { openaiApiKey: env.OPENAI_API_KEY } : {},
+    ...env.RELATE_MEMORY_COMPARISON_LOG ? { comparisonLog: env.RELATE_MEMORY_COMPARISON_LOG } : {},
     capture: env.RELATE_MEMORY_CAPTURE !== "off"
   };
 }

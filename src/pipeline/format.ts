@@ -1,5 +1,5 @@
 // Text the agent reads. Kept compact: every line here costs context in someone's session.
-import type { HistoryEntry, KnowledgeMemory, Memory, Provenance, ScopedKnowledge, Summary } from "../core/types.ts";
+import type { FileTouch, HistoryEntry, KnowledgeMemory, Memory, Provenance, ScopedKnowledge, Summary } from "../core/types.ts";
 
 export interface SearchResult {
   memory: Memory;
@@ -129,8 +129,9 @@ export function formatSearchResults(query: string, results: SearchResult[]): str
   return [`${results.length} memories for "${query}" (use get for full detail, why for evidence):`, ...lines].join("\n");
 }
 
-export function formatMemory(memory: Memory): string {
+export function formatMemory(memory: Memory, files: readonly FileTouch[] = []): string {
   const lines = [`${memoryLine(memory, 600)}`, `Title: ${memory.title}`, `Recorded: ${day(memory.createdAt)}`];
+  if (files.length > 0) lines.push(`Files: ${files.map((f) => `${f.path} (${f.mode})`).join(", ")}`);
   if (memory.type === "knowledge") {
     if (memory.rationale) lines.push(`Rationale: ${memory.rationale}`);
     lines.push(`Seen ${memory.seenCount} time(s), last ${day(memory.lastSeen)}`);

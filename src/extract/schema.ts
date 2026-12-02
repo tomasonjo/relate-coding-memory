@@ -233,6 +233,53 @@ export const RELATIONS_SCHEMA = {
   },
 } as const;
 
+/** The answer to a batched comparison: one verdict for each pair of a new piece (by its number in the prompt) and an existing item. */
+export const RELATIONS_BATCH_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["verdicts"],
+  properties: {
+    verdicts: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["new", "id", "relation", "confidence", "reason"],
+        properties: {
+          new: { type: "integer", description: "Number of the new piece." },
+          id: { type: "integer", description: "Id of the existing item." },
+          relation: { type: "string", enum: RELATION_KINDS },
+          confidence: { type: "number", description: "0 to 1." },
+          reason: { type: "string", description: "One sentence." },
+        },
+      },
+    },
+  },
+} as const;
+
+/**
+ * The verdicts of a batched comparison, one list for each new piece in the order they were asked.
+ * `offered[i]` holds the ids piece i + 1 was compared with. A verdict is kept only for a pair that
+ * was asked about, and the first one for a pair wins, as in parseRelations.
+ */
+export function parseRelationsBatch(raw: unknown, offered: readonly (readonly number[])[]): KnowledgeRelation[][] {
+  const out: KnowledgeRelation[][] = offered.map(() => []);
+  const list = raw !== null && typeof raw === "object" ? (raw as Record<string, unknown>).verdicts : undefined;
+  if (!Array.isArray(list)) return out;
+  for (const item of list) {
+    if (item === null || typeof item !== "object") continue;
+    const r = item as Record<string, unknown>;
+    if (typeof r.new !== "number" || typeof r.id !== "number") continue;
+    const ids = offered[r.new - 1];
+    const verdicts = out[r.new - 1];
+    if (!ids || !verdicts || !ids.includes(r.id) || verdicts.some((v) => v.id === r.id)) continue;
+    if (!RELATION_KINDS.includes(r.relation as RelationKind)) continue;
+    const confidence = typeof r.confidence === "number" && Number.isFinite(r.confidence) ? Math.min(1, Math.max(0, r.confidence)) : 0;
+    verdicts.push({ id: r.id, relation: r.relation as RelationKind, confidence, reason: text(r.reason, 500) });
+  }
+  return out;
+}
+
 /** Keeps only well-formed verdicts about ids that were actually offered; the model must not be able to touch other memories. */
 export function parseRelations(raw: unknown, offeredIds: readonly number[]): KnowledgeRelation[] {
   const list = raw !== null && typeof raw === "object" ? (raw as Record<string, unknown>).relations : undefined;

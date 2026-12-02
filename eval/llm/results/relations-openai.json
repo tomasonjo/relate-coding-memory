@@ -1,0 +1,1603 @@
+{
+  "cases": 43,
+  "gpt-6-luna": {
+    "errors": 0,
+    "accuracy_after_thresholds": "41/43",
+    "accuracy_top_answer": "41/43",
+    "wrongly_dropped": 0,
+    "wrongly_retired": 0,
+    "same_found": "8/8",
+    "supersedes_found": "13/13",
+    "seconds_median": 1.6,
+    "seconds_slowest": 5.4,
+    "tokens_mean": {
+      "input": 569,
+      "output": 103,
+      "of_which_reasoning": 43
+    },
+    "confusion_truth_then_applied": {
+      "same": {
+        "same": 8
+      },
+      "supersedes": {
+        "supersedes": 13
+      },
+      "refines": {
+        "refines": 6,
+        "contradicts": 1
+      },
+      "contradicts": {
+        "contradicts": 5
+      },
+      "unrelated": {
+        "refines": 1,
+        "unrelated": 9
+      }
+    },
+    "verdicts": [
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 1
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.99
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.99
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 1
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 1
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.93
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.98
+      },
+      {
+        "truth": "refines",
+        "raw": "contradicts",
+        "confidence": 0.91
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.94
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.98
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.99
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.99
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.91
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.98
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.97
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.95
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.98
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.98
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.99
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.96
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "refines",
+        "confidence": 0.92
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.91
+      }
+    ],
+    "mistakes": [
+      {
+        "truth": "refines",
+        "raw": "contradicts",
+        "confidence": 0.91,
+        "applied": "contradicts",
+        "existing": "Monetary amounts are stored as integer cents.",
+        "incoming": "Amounts in zero-decimal currencies such as JPY are stored as whole units in the same integ"
+      },
+      {
+        "truth": "unrelated",
+        "raw": "refines",
+        "confidence": 0.92,
+        "applied": "refines",
+        "existing": "The existing test_sign asserts sign(0) == 0.",
+        "incoming": "sign(x).rewrite(Abs) yields x/Abs(x), which evaluates to nan when x is substituted with 0."
+      }
+    ]
+  },
+  "gpt-5.6-luna": {
+    "errors": 0,
+    "accuracy_after_thresholds": "39/43",
+    "accuracy_top_answer": "39/43",
+    "wrongly_dropped": 0,
+    "wrongly_retired": 1,
+    "same_found": "8/8",
+    "supersedes_found": "13/13",
+    "seconds_median": 2,
+    "seconds_slowest": 5.8,
+    "tokens_mean": {
+      "input": 569,
+      "output": 64,
+      "of_which_reasoning": 10
+    },
+    "confusion_truth_then_applied": {
+      "same": {
+        "same": 8
+      },
+      "supersedes": {
+        "supersedes": 13
+      },
+      "refines": {
+        "refines": 5,
+        "unrelated": 2
+      },
+      "contradicts": {
+        "supersedes": 1,
+        "contradicts": 4
+      },
+      "unrelated": {
+        "refines": 1,
+        "unrelated": 9
+      }
+    },
+    "verdicts": [
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 1
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 1
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.99
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 1
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 1
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.99
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.93
+      },
+      {
+        "truth": "refines",
+        "raw": "unrelated",
+        "confidence": 0.98
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.98
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.98
+      },
+      {
+        "truth": "contradicts",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.98
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.99
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 1
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.98
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.99
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.98
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.98
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "refines",
+        "confidence": 0.96
+      },
+      {
+        "truth": "refines",
+        "raw": "unrelated",
+        "confidence": 0.96
+      }
+    ],
+    "mistakes": [
+      {
+        "truth": "refines",
+        "raw": "unrelated",
+        "confidence": 0.98,
+        "applied": "unrelated",
+        "existing": "Database schema changes go through numbered SQL files in db/migrations.",
+        "incoming": "Each migration file must also include a down section so it can be rolled back."
+      },
+      {
+        "truth": "contradicts",
+        "raw": "supersedes",
+        "confidence": 1,
+        "applied": "supersedes",
+        "existing": "Tax is rounded half up per line item.",
+        "incoming": "Tax is rounded on the order total, not per line item."
+      },
+      {
+        "truth": "unrelated",
+        "raw": "refines",
+        "confidence": 0.96,
+        "applied": "refines",
+        "existing": "The existing test_sign asserts sign(0) == 0.",
+        "incoming": "sign(x).rewrite(Abs) yields x/Abs(x), which evaluates to nan when x is substituted with 0."
+      },
+      {
+        "truth": "refines",
+        "raw": "unrelated",
+        "confidence": 0.96,
+        "applied": "unrelated",
+        "existing": "BoundaryNorm.inverse unconditionally raises ValueError('BoundaryNorm is not invertible').",
+        "incoming": "When norm.inverse raises ValueError in Artist.format_cursor_data, the cursor string falls "
+      }
+    ]
+  },
+  "gpt-5.4-nano": {
+    "errors": 0,
+    "accuracy_after_thresholds": "39/43",
+    "accuracy_top_answer": "39/43",
+    "wrongly_dropped": 0,
+    "wrongly_retired": 0,
+    "same_found": "7/8",
+    "supersedes_found": "13/13",
+    "seconds_median": 1.1,
+    "seconds_slowest": 1.3,
+    "tokens_mean": {
+      "input": 569,
+      "output": 59,
+      "of_which_reasoning": 0
+    },
+    "confusion_truth_then_applied": {
+      "same": {
+        "same": 7,
+        "refines": 1
+      },
+      "supersedes": {
+        "supersedes": 13
+      },
+      "refines": {
+        "refines": 6,
+        "contradicts": 1
+      },
+      "contradicts": {
+        "contradicts": 5
+      },
+      "unrelated": {
+        "refines": 1,
+        "contradicts": 1,
+        "unrelated": 8
+      }
+    },
+    "verdicts": [
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.99
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.95
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.98
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.98
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.98
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.98
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.98
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.98
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.97
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.95
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.95
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.98
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.84
+      },
+      {
+        "truth": "refines",
+        "raw": "contradicts",
+        "confidence": 0.78
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.72
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.74
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.74
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.93
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.82
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.95
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.94
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.62
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.9
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.82
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.9
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.9
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.86
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.78
+      },
+      {
+        "truth": "unrelated",
+        "raw": "refines",
+        "confidence": 0.74
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.98
+      },
+      {
+        "truth": "same",
+        "raw": "refines",
+        "confidence": 0.9
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.86
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.98
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.93
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.98
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.86
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.92
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.98
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.9
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.9
+      },
+      {
+        "truth": "unrelated",
+        "raw": "contradicts",
+        "confidence": 0.78
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.72
+      }
+    ],
+    "mistakes": [
+      {
+        "truth": "refines",
+        "raw": "contradicts",
+        "confidence": 0.78,
+        "applied": "contradicts",
+        "existing": "Monetary amounts are stored as integer cents.",
+        "incoming": "Amounts in zero-decimal currencies such as JPY are stored as whole units in the same integ"
+      },
+      {
+        "truth": "unrelated",
+        "raw": "refines",
+        "confidence": 0.74,
+        "applied": "refines",
+        "existing": "Background jobs must be idempotent because the queue delivers at least once.",
+        "incoming": "Order creation requires an Idempotency-Key header from API clients."
+      },
+      {
+        "truth": "same",
+        "raw": "refines",
+        "confidence": 0.9,
+        "applied": "refines",
+        "existing": "API responses are JSON with snake_case keys and ISO 8601 timestamps.",
+        "incoming": "Timestamps in API responses are ISO 8601 strings."
+      },
+      {
+        "truth": "unrelated",
+        "raw": "contradicts",
+        "confidence": 0.78,
+        "applied": "contradicts",
+        "existing": "The existing test_sign asserts sign(0) == 0.",
+        "incoming": "sign(x).rewrite(Abs) yields x/Abs(x), which evaluates to nan when x is substituted with 0."
+      }
+    ]
+  },
+  "gpt-5.4-mini": {
+    "errors": 0,
+    "accuracy_after_thresholds": "35/43",
+    "accuracy_top_answer": "35/43",
+    "wrongly_dropped": 0,
+    "wrongly_retired": 3,
+    "same_found": "5/8",
+    "supersedes_found": "13/13",
+    "seconds_median": 0.8,
+    "seconds_slowest": 4.9,
+    "tokens_mean": {
+      "input": 569,
+      "output": 58,
+      "of_which_reasoning": 0
+    },
+    "confusion_truth_then_applied": {
+      "same": {
+        "same": 5,
+        "refines": 3
+      },
+      "supersedes": {
+        "supersedes": 13
+      },
+      "refines": {
+        "supersedes": 2,
+        "refines": 4,
+        "unrelated": 1
+      },
+      "contradicts": {
+        "supersedes": 1,
+        "contradicts": 4
+      },
+      "unrelated": {
+        "contradicts": 1,
+        "unrelated": 9
+      }
+    },
+    "verdicts": [
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.98
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.98
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.98
+      },
+      {
+        "truth": "same",
+        "raw": "refines",
+        "confidence": 0.95
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.97
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.97
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.98
+      },
+      {
+        "truth": "refines",
+        "raw": "supersedes",
+        "confidence": 0.97
+      },
+      {
+        "truth": "refines",
+        "raw": "unrelated",
+        "confidence": 0.96
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.94
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.95
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.99
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.96
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.98
+      },
+      {
+        "truth": "contradicts",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.98
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.98
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.98
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.97
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.98
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.98
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.98
+      },
+      {
+        "truth": "same",
+        "raw": "refines",
+        "confidence": 0.95
+      },
+      {
+        "truth": "same",
+        "raw": "refines",
+        "confidence": 0.96
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.97
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.98
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.98
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.99
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.98
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.98
+      },
+      {
+        "truth": "unrelated",
+        "raw": "contradicts",
+        "confidence": 0.95
+      },
+      {
+        "truth": "refines",
+        "raw": "supersedes",
+        "confidence": 0.98
+      }
+    ],
+    "mistakes": [
+      {
+        "truth": "same",
+        "raw": "refines",
+        "confidence": 0.95,
+        "applied": "refines",
+        "existing": "All timestamps are stored in UTC.",
+        "incoming": "Timestamps in the database are UTC."
+      },
+      {
+        "truth": "refines",
+        "raw": "supersedes",
+        "confidence": 0.97,
+        "applied": "supersedes",
+        "existing": "Monetary amounts are stored as integer cents.",
+        "incoming": "Amounts in zero-decimal currencies such as JPY are stored as whole units in the same integ"
+      },
+      {
+        "truth": "refines",
+        "raw": "unrelated",
+        "confidence": 0.96,
+        "applied": "unrelated",
+        "existing": "Database schema changes go through numbered SQL files in db/migrations.",
+        "incoming": "Each migration file must also include a down section so it can be rolled back."
+      },
+      {
+        "truth": "contradicts",
+        "raw": "supersedes",
+        "confidence": 0.99,
+        "applied": "supersedes",
+        "existing": "Transactional email is retried at most three times.",
+        "incoming": "Failed transactional emails are retried indefinitely until they succeed."
+      },
+      {
+        "truth": "same",
+        "raw": "refines",
+        "confidence": 0.95,
+        "applied": "refines",
+        "existing": "The jobq project allows devDependencies for tooling such as linters and formatters, but ru",
+        "incoming": "In jobq, runtime dependencies are not allowed."
+      },
+      {
+        "truth": "same",
+        "raw": "refines",
+        "confidence": 0.96,
+        "applied": "refines",
+        "existing": "API responses are JSON with snake_case keys and ISO 8601 timestamps.",
+        "incoming": "Timestamps in API responses are ISO 8601 strings."
+      },
+      {
+        "truth": "unrelated",
+        "raw": "contradicts",
+        "confidence": 0.95,
+        "applied": "contradicts",
+        "existing": "The existing test_sign asserts sign(0) == 0.",
+        "incoming": "sign(x).rewrite(Abs) yields x/Abs(x), which evaluates to nan when x is substituted with 0."
+      },
+      {
+        "truth": "refines",
+        "raw": "supersedes",
+        "confidence": 0.98,
+        "applied": "supersedes",
+        "existing": "BoundaryNorm.inverse unconditionally raises ValueError('BoundaryNorm is not invertible').",
+        "incoming": "When norm.inverse raises ValueError in Artist.format_cursor_data, the cursor string falls "
+      }
+    ]
+  },
+  "gpt-4.1-mini": {
+    "errors": 0,
+    "accuracy_after_thresholds": "36/43",
+    "accuracy_top_answer": "36/43",
+    "wrongly_dropped": 0,
+    "wrongly_retired": 1,
+    "same_found": "6/8",
+    "supersedes_found": "12/13",
+    "seconds_median": 1.1,
+    "seconds_slowest": 1.7,
+    "tokens_mean": {
+      "input": 570,
+      "output": 53,
+      "of_which_reasoning": 0
+    },
+    "confusion_truth_then_applied": {
+      "same": {
+        "same": 6,
+        "refines": 2
+      },
+      "supersedes": {
+        "supersedes": 12,
+        "refines": 1
+      },
+      "refines": {
+        "refines": 6,
+        "unrelated": 1
+      },
+      "contradicts": {
+        "supersedes": 1,
+        "refines": 1,
+        "contradicts": 3
+      },
+      "unrelated": {
+        "refines": 1,
+        "unrelated": 9
+      }
+    },
+    "verdicts": [
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.95
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.95
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.95
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.95
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.95
+      },
+      {
+        "truth": "same",
+        "raw": "same",
+        "confidence": 0.9
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.95
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.95
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.95
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.95
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.95
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.9
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.9
+      },
+      {
+        "truth": "refines",
+        "raw": "unrelated",
+        "confidence": 0.9
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.9
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.9
+      },
+      {
+        "truth": "contradicts",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "contradicts",
+        "raw": "refines",
+        "confidence": 0.9
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.9
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.95
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.9
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.9
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.9
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 1
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.9
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 1
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 1
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 0.9
+      },
+      {
+        "truth": "same",
+        "raw": "refines",
+        "confidence": 0.9
+      },
+      {
+        "truth": "same",
+        "raw": "refines",
+        "confidence": 0.9
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.9
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.95
+      },
+      {
+        "truth": "unrelated",
+        "raw": "unrelated",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.95
+      },
+      {
+        "truth": "contradicts",
+        "raw": "contradicts",
+        "confidence": 0.85
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.95
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 1
+      },
+      {
+        "truth": "supersedes",
+        "raw": "refines",
+        "confidence": 0.9
+      },
+      {
+        "truth": "supersedes",
+        "raw": "supersedes",
+        "confidence": 0.9
+      },
+      {
+        "truth": "unrelated",
+        "raw": "refines",
+        "confidence": 0.95
+      },
+      {
+        "truth": "refines",
+        "raw": "refines",
+        "confidence": 0.9
+      }
+    ],
+    "mistakes": [
+      {
+        "truth": "refines",
+        "raw": "unrelated",
+        "confidence": 0.9,
+        "applied": "unrelated",
+        "existing": "Database schema changes go through numbered SQL files in db/migrations.",
+        "incoming": "Each migration file must also include a down section so it can be rolled back."
+      },
+      {
+        "truth": "contradicts",
+        "raw": "supersedes",
+        "confidence": 1,
+        "applied": "supersedes",
+        "existing": "Tax is rounded half up per line item.",
+        "incoming": "Tax is rounded on the order total, not per line item."
+      },
+      {
+        "truth": "contradicts",
+        "raw": "refines",
+        "confidence": 0.9,
+        "applied": "refines",
+        "existing": "Stock is released if payment does not complete within fifteen minutes.",
+        "incoming": "Reserved stock is held for one hour while payment is pending."
+      },
+      {
+        "truth": "same",
+        "raw": "refines",
+        "confidence": 0.9,
+        "applied": "refines",
+        "existing": "The jobq project allows devDependencies for tooling such as linters and formatters, but ru",
+        "incoming": "In jobq, runtime dependencies are not allowed."
+      },
+      {
+        "truth": "same",
+        "raw": "refines",
+        "confidence": 0.9,
+        "applied": "refines",
+        "existing": "API responses are JSON with snake_case keys and ISO 8601 timestamps.",
+        "incoming": "Timestamps in API responses are ISO 8601 strings."
+      },
+      {
+        "truth": "supersedes",
+        "raw": "refines",
+        "confidence": 0.9,
+        "applied": "refines",
+        "existing": "type_of_target converts a non-sparse input with xp.asarray(y), so pandas nullable Series b",
+        "incoming": "type_of_target maps pandas nullable dtypes (Int64, Float64, boolean) to their numpy equiva"
+      },
+      {
+        "truth": "unrelated",
+        "raw": "refines",
+        "confidence": 0.95,
+        "applied": "refines",
+        "existing": "The existing test_sign asserts sign(0) == 0.",
+        "incoming": "sign(x).rewrite(Abs) yields x/Abs(x), which evaluates to nan when x is substituted with 0."
+      }
+    ]
+  },
+  "text-embedding-3-small": {
+    "cosine_by_kind": {
+      "same": [
+        0.67,
+        0.69,
+        0.75,
+        0.77,
+        0.77,
+        0.79,
+        0.81,
+        0.88
+      ],
+      "supersedes": [
+        0.56,
+        0.63,
+        0.68,
+        0.68,
+        0.69,
+        0.71,
+        0.71,
+        0.74,
+        0.75,
+        0.75,
+        0.75,
+        0.76,
+        0.81
+      ],
+      "refines": [
+        0.41,
+        0.43,
+        0.51,
+        0.55,
+        0.55,
+        0.56,
+        0.62
+      ],
+      "contradicts": [
+        0.57,
+        0.7,
+        0.71,
+        0.79,
+        0.84
+      ],
+      "unrelated": [
+        0.26,
+        0.28,
+        0.32,
+        0.34,
+        0.37,
+        0.38,
+        0.38,
+        0.41,
+        0.47,
+        0.5
+      ]
+    },
+    "unrelated_below_every_same_supersedes_contradicts": "10/10",
+    "margin": 0.056,
+    "refines_lost": "6/7"
+  },
+  "text-embedding-3-large": {
+    "cosine_by_kind": {
+      "same": [
+        0.67,
+        0.72,
+        0.78,
+        0.79,
+        0.79,
+        0.8,
+        0.83,
+        0.89
+      ],
+      "supersedes": [
+        0.46,
+        0.54,
+        0.66,
+        0.67,
+        0.69,
+        0.69,
+        0.7,
+        0.7,
+        0.72,
+        0.73,
+        0.74,
+        0.75,
+        0.76
+      ],
+      "refines": [
+        0.37,
+        0.51,
+        0.53,
+        0.57,
+        0.57,
+        0.59,
+        0.6
+      ],
+      "contradicts": [
+        0.53,
+        0.56,
+        0.67,
+        0.74,
+        0.8
+      ],
+      "unrelated": [
+        0.2,
+        0.27,
+        0.29,
+        0.29,
+        0.33,
+        0.33,
+        0.37,
+        0.44,
+        0.45,
+        0.47
+      ]
+    },
+    "unrelated_below_every_same_supersedes_contradicts": "9/10",
+    "margin": -0.006,
+    "refines_lost": "1/7"
+  }
+}

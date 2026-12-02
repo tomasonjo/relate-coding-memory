@@ -2,8 +2,8 @@ import os from "node:os";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { EXTRACTOR_ENV } from "../config.ts";
 import type { ExtractedMemory, ExtractedSummary, ExtractionContext, Extractor, KnowledgeRelation, RelationInput, SummaryInput, ToolEvent } from "../core/capture.ts";
-import { buildExtractionPrompt, buildRelationPrompt, buildSummaryPrompt, EXTRACTION_SYSTEM_PROMPT, RELATION_SYSTEM_PROMPT, SUMMARY_SYSTEM_PROMPT } from "./prompt.ts";
-import { MEMORIES_SCHEMA, parseMemories, parseRelations, parseSummary, RELATIONS_SCHEMA, SUMMARY_SCHEMA } from "./schema.ts";
+import { buildExtractionPrompt, buildRelationBatchPrompt, buildRelationPrompt, buildSummaryPrompt, EXTRACTION_SYSTEM_PROMPT, RELATION_BATCH_SYSTEM_PROMPT, RELATION_SYSTEM_PROMPT, SUMMARY_SYSTEM_PROMPT } from "./prompt.ts";
+import { MEMORIES_SCHEMA, parseMemories, parseRelations, parseRelationsBatch, parseSummary, RELATIONS_BATCH_SCHEMA, RELATIONS_SCHEMA, SUMMARY_SCHEMA } from "./schema.ts";
 
 export interface AgentSdkExtractorOptions {
   model: string;
@@ -44,6 +44,12 @@ export class AgentSdkExtractor implements Extractor {
     return parseRelations(output, input.existing.map((k) => k.id));
   }
 
+  async relateKnowledgeBatch(inputs: RelationInput[]): Promise<KnowledgeRelation[][]> {
+    if (inputs.length === 0) return [];
+    const output = await this.complete(RELATION_BATCH_SYSTEM_PROMPT, buildRelationBatchPrompt(inputs), RELATIONS_BATCH_SCHEMA);
+    return parseRelationsBatch(output, inputs.map((input) => input.existing.map((k) => k.id)));
+  }
+
   private async complete(systemPrompt: string, prompt: string, schema: object): Promise<unknown> {
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), this.timeoutMs);
@@ -58,6 +64,9 @@ export class AgentSdkExtractor implements Extractor {
           tools: [],
           // Isolation: no user or project settings, so no plugins and none of this plugin's hooks.
           settingSources: [],
+          // No MCP servers either. Without this the account's connectors are loaded into every call:
+          // on one machine that was 38,000 tokens of tool definitions, and tools a completion must not have.
+          strictMcpConfig: true,
           // Extraction calls must not appear as resumable sessions or be picked up by other tooling.
           persistSession: false,
           // Structured output is delivered through one internal tool call, so one turn is not enough.

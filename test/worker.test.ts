@@ -143,7 +143,7 @@ test("tool results are reduced to what the input does not already say", () => {
 });
 
 test("memory tools work end to end against the worker", async () => {
-  const { tool, call, close } = await start();
+  const { tool, call, store, close } = await start();
   try {
     assert.deepEqual(await tool("decisions", {}), { text: 'No knowledge is recorded for "shop" yet.', isError: false });
 
@@ -157,6 +157,10 @@ test("memory tools work end to end against the worker", async () => {
     assert.equal((await tool("search", { query: "kubernetes" })).text, 'No memories found for "kubernetes".');
 
     assert.match((await tool("get", { ids: [1] })).text, /Rationale: Prices change\./);
+    // get names the files a memory touched, so past work says where it happened.
+    const fix = store.addMemory({ type: "event", kind: "bugfix", project: "shop", title: "Retries no longer resend email", narrative: "Skip handled ids.", files: [{ path: "src/webhooks/retry.ts", mode: "modified" }, { path: "src/webhooks/log.ts", mode: "read" }] });
+    assert.match((await tool("get", { ids: [fix.id] })).text, /\nFiles: src\/webhooks\/log\.ts \(read\), src\/webhooks\/retry\.ts \(modified\)\n/);
+    assert.doesNotMatch((await tool("get", { ids: [1] })).text, /Files:/);
     assert.match((await tool("decisions", { file: "src/cart/total.ts" })).text, /^Memory about src\/cart\/total\.ts .*\n- \[gotcha #1\]/);
     assert.equal((await tool("decisions", { file: "src/other.ts" })).text, "No current knowledge is recorded for src/other.ts.");
     assert.match((await tool("decisions", {})).text, /\[gotcha #1\][\s\S]*\[convention #2\]|\[convention #2\][\s\S]*\[gotcha #1\]/);

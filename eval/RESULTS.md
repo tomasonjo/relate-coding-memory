@@ -46,6 +46,59 @@ Hook latency (one call, worker already running): 100 ms, of which about 70 ms
 is Node starting. It was 150 to 180 ms before bundling and before dropping the
 health check that preceded every call.
 
+### One million operations
+
+`node eval/perf/bench.ts ops <dir> 1000000` opens a store built with `build`
+the way the worker does, then runs a million operations in a mix meant to
+look like a long-lived worker: 75% file context, 10% current version of a
+piece of knowledge, 10% new memories (each with its edges, some superseding
+older knowledge), 2.5% reads by id, 2% end-to-end searches and 0.5%
+session-start contexts. The mix is a guess, not a measurement. Run on an
+Apple M3 Max, from 50k memories; the writes took the store to 150k.
+
+p50 per 100k operations, after the fix below:
+
+| Operations | Memories | Ops/s | File context | Write | Search | Session start | Worker memory | Checkpoint |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 100k | 60k | 622 | 1.05 ms | 1.79 ms | 12.7 ms | 54 ms | 1.1 GB | 0.6 s |
+| 300k | 80k | 474 | 1.49 ms | 1.99 ms | 16.5 ms | 67 ms | 1.1 GB | 0.8 s |
+| 500k | 100k | 453 | 1.65 ms | 1.57 ms | 18.8 ms | 72 ms | 1.4 GB | 1.0 s |
+| 700k | 120k | 293 | 2.72 ms | 1.82 ms | 23.9 ms | 97 ms | 1.8 GB | 1.4 s |
+| 1M | 150k | 280 | 2.78 ms | 1.99 ms | 26.9 ms | 107 ms | 2.1 GB | 1.5 s |
+
+The million took 44 minutes (378 operations a second over the whole run),
+with no errors. Current version (0.13 ms) and reads by id (0.27 ms) stayed
+flat; file context, search and session start grew roughly in step with the
+store, file context's p99 from 2.4 to 5.8 ms. At the end the graph took 113 MB
+on disk and the vectors 224 MB.
+
+**What it found.** The first run had session-start context at 432 ms p50 by
+100k operations and 855 ms by 700k, against 32 ms recorded at 50k when the
+table above was made. Timing its store calls on a 50k store put 351 ms of it
+in one query, `disputes`:
+
+```cypher
+MATCH (k:Knowledge) WHERE k.id IN $ids
+MATCH (m:Memory)-[:CONTRADICTS]->(k)
+```
+
+The second `MATCH` starts from a bound node, but the label on the far node
+makes RelateDB scan every `Memory`. Without the label it takes 0.11 ms (331
+ms with it); `relatedKnowledge`, the expansion step of search, had the same
+shape and went from 10.2 to 3.0 ms. Writing the pattern from the bound side
+(`(k)<-[:CONTRADICTS]-(m:Memory)`) did not help; dropping the label did. Both
+relationship types only ever join the nodes the label named, so nothing else
+changed. Session start went from 409 to about 45 ms at 50k, and the first run
+was stopped at 700k and rerun.
+
+What is left in session start is two scans that sort the whole project before
+their `LIMIT` (`activeKnowledge`, `recentMemories`: 19 and 25 ms at 50k),
+which is why it still grows with the store.
+
+What this does not show: real embeddings (the vectors here are hashed, so
+search pays the index cost but no model), the worker's HTTP and hook overhead
+(about 100 ms a hook call, mostly Node starting), or stores beyond 150k.
+
 ## Retrieval quality
 
 `node eval/retrieval/eval.ts`: 42 knowledge statements for an imaginary web
@@ -211,6 +264,722 @@ of 43, with 13 of 13 "supersedes" and 7 of 7 "same" correct. The three
 same-session replacements scored 0.9 to 0.92, where the replays had produced
 0.6 to 0.8 for the same kind of pair without the hint. The one miss is the
 reworded repeat judged as a refinement again.
+
+### A local model before, or in place of, the judge
+
+Every new knowledge item with candidates costs one Haiku call. `node
+eval/llm/gate.ts` asks whether a local model could take some of that work, on
+the same 43 pairs (8 same, 13 supersedes, 7 refines, 5 contradicts, 10
+unrelated). It makes no LLM API calls; results are in
+`eval/llm/results/gate.json`.
+
+**As a gate.** A gate skips the Haiku call for a pair it finds unrelated, so
+what counts is how many of the 10 unrelated pairs score below every pair that
+must not be skipped. "Strict" protects repeats, replacements and conflicts and
+gives up refinements; the margin is the lowest protected score minus the
+highest unrelated one, so only a positive margin is a clean split.
+
+| Model | Kind | Skipped, all kinds protected | Skipped, strict | Margin, strict | Refines lost, strict |
+|---|---|---|---|---|---|
+| `all-MiniLM-L6-v2` (the plugin's) | embedding cosine | 4/10 | 10/10 | +0.104 | 4/7 |
+| `gte-small` | embedding cosine | 8/10 | 9/10 | -0.002 | 2/7 |
+| `all-mpnet-base-v2` | embedding cosine | 9/10 | 9/10 | -0.030 | 4/7 |
+| `snowflake-arctic-embed-s` | embedding cosine | 4/10 | 7/10 | -0.026 | 3/7 |
+| `bge-small-en-v1.5` | embedding cosine | 3/10 | 4/10 | -0.055 | 1/7 |
+| `bge-base-en-v1.5` | embedding cosine | 2/10 | 2/10 | -0.132 | 0/7 |
+| `ms-marco-MiniLM-L-6-v2` | reranker | 8/10 | 9/10 | -0.107 | 3/7 |
+| `mxbai-rerank-xsmall-v1` | reranker | 1/10 | 9/10 | -0.063 | 3/7 |
+| `jina-reranker-v1-turbo-en` | reranker | 7/10 | 7/10 | -0.154 | 1/7 |
+| `bge-reranker-base` | reranker | 4/10 | 4/10 | -0.606 | 0/7 |
+| `nli-deberta-v3-xsmall` | NLI, not neutral | 1/10 | 3/10 | -0.446 | 4/7 |
+| `nli-deberta-v3-small` | NLI, not neutral | 1/10 | 1/10 | -0.978 | 1/7 |
+| `Qwen2.5-0.5B-Instruct` | LLM, yes or no | 2/10 | 2/10 | -0.114 | 0/7 |
+| `Qwen2.5-1.5B-Instruct` | LLM, yes or no | 2/10 | 2/10 | -0.061 | 1/7 |
+| `SmolLM2-1.7B-Instruct` | LLM, yes or no | 0/10 | 1/10 | -0.292 | 1/7 |
+
+All are 8-bit except the LLMs (4-bit). Embedders and rerankers take 2 to 13 ms
+a pair on an M3 Max, the LLMs 150 to 550 ms.
+
+The plugin's own embedder is the only clean split: every unrelated pair scores
+0.25 to 0.47, every repeat, replacement and conflict 0.57 to 0.91, so a bar at
+0.5 skips all 10 and misses none. It skips 4 of the 7 refinements too
+(0.33, 0.45, 0.46, 0.47), whose `REFINES` link would not be written; `why`
+shows that link and recall does not use it.
+
+The NLI models fail for a reason of their own: they call 7 and 8 of the 10
+unrelated pairs a contradiction, as they do for a textbook unrelated pair ("A
+man is eating pizza." against "The stock market fell on Tuesday." scores 0.99
+contradiction). They find every replacement a contradiction (13 and 12 of 13),
+but cannot tell one from two statements about different things.
+
+**As the judge.** The three small LLMs were also given the judge's own prompt
+and asked for the verdict in one word, read from the probabilities of the
+first token:
+
+| Model | Right, top answer | Replacements found | Unrelated called unrelated |
+|---|---|---|---|
+| Haiku (above) | 42/43 | 13/13 | 10/10 |
+| `Qwen2.5-0.5B-Instruct` | 10/43 | 2/13 | 0/10 |
+| `Qwen2.5-1.5B-Instruct` | 15/43 | 11/13 | 0/10 |
+| `SmolLM2-1.7B-Instruct` | 12/43 | 7/13 | 0/10 |
+
+None is usable. None ever answers "unrelated", and the 1.5B model calls 5 of
+the 8 repeats and all 5 conflicts a replacement.
+
+What this does not show: the 0.5 bar is read off the same 43 pairs, and the
+gap it sits in is 0.47 to 0.57 with one replacement at 0.57. That only one of
+fifteen models splits the pairs cleanly makes luck a live explanation. The
+unrelated pairs were written to be hard, sharing a file or a term, and are not
+a sample of the candidates a real store produces, so the share of calls saved
+in real sessions is not measured. The LLMs ran 4-bit with a prompt written for
+Haiku and a one-word answer; a prompt written for them, or a fine-tuned
+classifier, was not tried. Nothing in the worker uses a gate yet.
+
+### OpenAI models as the judge
+
+`node --env-file=.env eval/llm/relations-openai.ts <models>`: the same 43
+pairs, prompt, output schema and thresholds as the Haiku judge, through
+OpenAI's chat completions API with default settings. One call per pair.
+The first run of each is saved in `eval/llm/results/relations-openai.json`.
+
+| Model | Right of 43 | Wrongly retired | Wrongly dropped | Replacements found | Repeats found | Median seconds per call |
+|---|---|---|---|---|---|---|
+| Haiku through the Agent SDK (above) | 42 | 0 | 0 | 13/13 | 7/8 | 6 to 13 measured in real sessions |
+| `gpt-6-luna` | 41, 42, 43 | 0, 0, 0 | 0, 0, 0 | 13/13 each run | 8/8 each run | 1.6 |
+| `gpt-5.4-nano` | 39, 39, 36 | 0, 0, 0 | 0, 0, 0 | 13/13 each run | 7/8, 7/8, 6/8 | 1.1 |
+| `gpt-5.6-luna` | 39 | 1 | 0 | 13/13 | 8/8 | 2.0 |
+| `gpt-4.1-mini` | 36 | 1 | 0 | 12/13 | 6/8 | 1.1 |
+| `gpt-5.4-mini` | 35 | 3 | 0 | 13/13 | 5/8 | 0.8 |
+
+Three runs for the first two, one for the others. A call is about 570 input
+and 60 to 100 output tokens.
+
+`gpt-6-luna` matches Haiku on these pairs: no wrong retirement or drop in
+three runs, and its misses were a refinement called a conflict and an
+unrelated pair called a refinement, neither of which hides or retires
+anything. `gpt-5.4-nano` also never retired or dropped wrongly; its misses
+add `REFINES` or `CONTRADICTS` links that should not be there, so it would
+show disputes that are not real. The other three each retired knowledge that
+still holds, most often by calling a plain conflict a deliberate replacement
+with confidence 0.97 to 1, above the 0.9 bar.
+
+The same script scores OpenAI's embeddings as a gate. `text-embedding-3-small`
+splits the pairs like the plugin's MiniLM does (unrelated 0.26 to 0.50,
+repeats, replacements and conflicts 0.56 to 0.88, margin 0.056, 6 of 7
+refinements below the bar). `text-embedding-3-large` does not (one
+replacement at 0.46, below two unrelated pairs).
+
+What this does not show: the seconds are not a comparison of models. Haiku's 6
+to 13 seconds were measured through the Agent SDK, which starts a process per
+call; Haiku through Anthropic's API directly was not timed. The prompt and
+the 0.9 bar were tuned for Haiku on these pairs, and 43 pairs with run-to-run
+swings of one to three cannot rank `gpt-6-luna` against Haiku. Prices were not
+confirmed from OpenAI's own page. Using an OpenAI judge would send memory text
+to a second provider and need a key of its own; nothing in the plugin does
+that.
+
+### OpenAI's Decisions API as the judge
+
+`node --env-file=.env eval/llm/relations-decisions.ts 2`: the same 43 pairs
+through `POST /v1/decisions` with `gpt-6-luna`, the only model the endpoint
+takes. The verdict is a "choice" question over the five relations. The endpoint
+returns a probability for each choice and writes no text, so a verdict has no
+reason sentence, and the probability of the chosen relation is taken as its
+confidence. Every run gave identical answers.
+
+The worker can use it for verdicts (`RELATE_MEMORY_JUDGE=decisions`,
+`src/extract/decisions.ts`): one request per new item, one question per
+candidate, each question carrying the new item and one existing item. Measured
+through that code, alone and with three other existing items in the request,
+and as one request holding all 43 pairs:
+
+| | Worker's judge, one pair a request | Worker's judge, four candidates a request | All 43 pairs in one request |
+|---|---|---|---|
+| Right, top answer | 40/43 | 40/43 | 40/43 |
+| Right with the worker's thresholds | 38/43 | 38/43 | 38/43 |
+| Wrongly retired | 0 | 0 | 0 |
+| Wrongly dropped | 0 | 0 | 0 |
+| Replacements retired (0.9 bar) | 11/13 | 11/13 | 10/13 |
+| Repeats merged (0.8 bar) | 8/8 | 8/8 | 8/8 |
+| Time | 0.30 s median, 0.65 s slowest | 0.36 s median, 0.75 s slowest | 0.5 s for all 43 |
+| Input tokens | 657 a request | 1,538 a request | 12,990, about 300 a pair |
+| Cost at $0.10 per million input tokens | $0.00007 a request | $0.00015 a request | $0.0013 |
+
+Haiku scored 42 of 43 on these pairs, at 6 to 13 seconds a call through the
+Agent SDK.
+
+On comparisons from real sessions this judge does worse at the one thing these
+pairs flatter: it retires 1 of 9 real replacements. See "Judges on comparisons
+from real sessions" below.
+
+It never called anything a replacement or a repeat that was not one, at any
+probability. The labelled pair got the same answer whether or not other items
+were in the request, so adding candidates does not change a verdict. The two
+replacements the worker's judge did not retire: one it called a conflict
+(0.96, recorded as a dispute), and one it called "supersedes" at 0.59, which is
+below the 0.6 bar for a dispute and so leaves the old item current with no
+warning. The other misses were a refinement at 0.57 and another called
+unrelated, neither linked, and an unrelated pair called a refinement (0.99),
+which adds a `REFINES` link that should not be there.
+
+The thresholds are the ones tuned for the confidence Haiku writes about itself
+and were not changed. These are probabilities over the choices and behave
+differently: true replacements scored 0.59 and then 0.91 to 1, and no other
+pair was called a replacement at all, so these pairs give no wrong case to set
+a lower bar against.
+
+Two layouts were tried before this one. With the new item in the shared input
+and only the existing item in each question, 38 of 43 were right and 9 of 13
+replacements retired. With the existing item in the shared input (one pair a
+request), 40 of 43 and 10 of 13. Each of those requests also asked a yes-or-no
+"predicate" question, whether the two are about the same question at all; as a
+gate it is the clearest split measured: every repeat, replacement and conflict
+scored 0.99 or 1, nine unrelated pairs 0.01 or less and one 0.64, with two
+refinements below that.
+
+What this does not show: 43 pairs with answers that do not vary between runs,
+so one unlucky pair counts for a lot, and the layout was chosen on these same
+pairs. Haiku through Anthropic's API directly was not timed, so the seconds
+compare this endpoint with the Agent SDK route, not model with model. The
+judge has not been run in a real agent session. The worker wiring is covered
+by tests with a fake endpoint and the real endpoint by this eval, and the built
+worker was tried by hand through the `remember` route on a scratch store: a
+reworded repeat was merged, an unrelated fact stored, and a change of package
+manager superseded the old rule, each answered in 0.3 to 0.6 seconds where
+`remember` otherwise waits 7 to 13. The worker
+still sends one request per new item; a turn's items are not yet sent
+together. With this judge on, the statements being compared and the user's
+request go to OpenAI, and links carry no reason.
+
+## Judges on comparisons from real sessions
+
+`eval/judge-bench` (its [README](judge-bench/README.md) has the method;
+`judge-bench/results/report.md` every table). 78 of SWE-ContextBench's recorded
+sessions were replayed into one store per repository (django 16, sympy 16,
+matplotlib 12, pytest 10, sphinx 10, scikit-learn 8, requests 6; 4,126 tool
+calls), with the worker logging every comparison it made: 455 new knowledge
+items, 447 with candidates, 2,678 pairs. The sessions are split by task into a
+tuning half (40 sessions, 1,428 pairs) and a holdout half (38, 1,250).
+
+**Labels.** `claude-sonnet-5-5` and `gpt-6.2-sol` judged every comparison; a
+pair's label is the relation both gave. They agree on 2,447 of 2,678 (91%), and
+match the 43 hand labels on 42 and 43. Of the labelled pairs 2,250 are
+unrelated (92%), 170 refinements, 17 repeats, 9 replacements and 1 conflict:
+about 1% are a verdict that changes what the agent is shown.
+
+**Judges**, on the 2,447 labelled pairs, with the worker's thresholds:
+
+| Judge | Right | Wrongly retired | Wrongly dropped | Replacements retired, of 9 | Repeats merged, of 17 | False disputes | Seconds, median | $ per 1,000 requests |
+|---|---|---|---|---|---|---|---|---|
+| `claude-haiku-5-5`, Agent SDK | 2,350 (96.0%) | 0 | 8 | 6 | 14 | 1 | 8.37 | 0.91 |
+| `gpt-6-luna`, chat completions | 2,348 (96.0%) | 4 | 10 | 8 | 14 | 1 | 3.71 | 0.40 |
+| `gpt-6-luna`, Decisions API | 2,362 (96.5%) | 1 | 0 | 1 | 10 | 0 | 0.34 | 0.41 |
+| `gpt-5.6-luna`, chat completions | 2,333 (95.3%) | 3 | 12 | 7 | 10 | 4 | 7.12 | 0.79 |
+| `gpt-4.1-mini`, chat completions | 2,299 (94.0%) | 1 | 21 | 2 | 10 | 5 | 2.97 | 0.92 |
+| `gpt-5.4-mini`, chat completions | 2,249 (91.9%) | 29 | 69 | 6 | 12 | 25 | 1.63 | 2.16 |
+| `gpt-5.4-nano`, chat completions | 2,233 (91.3%) | 13 | 36 | 2 | 9 | 24 | 2.52 | 0.61 |
+
+Haiku is the only judge that retired nothing wrongly; its 8 wrong drops are
+all refinements taken for repeats. `gpt-6-luna` through chat finds the most
+replacements and retires 4 items that still hold, 3 of them unrelated. The
+Decisions API makes the fewest costly mistakes and finds 1 of the 9
+replacements: it calls 6 of them refinements. Seven of the nine are a before
+and an after within one session, which the hand-written pairs have 3 of, and
+on those 43 pairs the same judge retires 11 of 13. The hand-written pairs
+alone did not show either weakness.
+
+A session made 5.7 judge requests on average: 49 seconds of judge time with
+Haiku, 25 with `gpt-6-luna` through chat, 2 with the Decisions API, and about a
+cent or less with any of them.
+
+**Filters**, bar set on the tuning half at the lowest score of any repeat,
+replacement or conflict, tested on the holdout half:
+
+| Filter | Pairs ruled out | Items needing no request | Repeats lost, of 5 | Replacements lost, of 6 | Refinements lost, of 70 |
+|---|---|---|---|---|---|
+| `text-embedding-3-small` cosine | 85% | 100/205 (49%) | 0 | 1 | 21 |
+| `all-MiniLM-L6-v2` cosine (the plugin's) | 84% | 94/205 (46%) | 1 | 4 | 29 |
+| Decisions API yes or no | 47% | 12/205 (6%) | 0 | 1 | 1 |
+
+An embedding bar would halve the requests. The plugin's own embedder, which
+split the 43 hand-written pairs cleanly at 0.5, loses 4 of 6 replacements on
+pairs it was not tuned on.
+
+**The Agent SDK's hidden context.** Every call the worker made through the
+Agent SDK carried the tool definitions of the account's MCP connectors: 38,000
+tokens on this machine, cached, and tools a completion should not be given.
+`strictMcpConfig: true` (now set in `src/extract/agent-sdk.ts`) leaves about
+3,000. Six Haiku verdicts each way, twice: $0.0012 a call before and $0.0006
+to $0.0009 after, 6.5 to 7.1 seconds before and 6.4 to 6.6 after. The
+extraction eval after the change: 20 of 21. The numbers in the tables above
+are with it.
+
+One revision of the Decisions judge's prompt was tried on the tuning half and
+the hand-written pairs (the same-session rule repeated in the question, a
+wider description of "supersedes"): 2 of 3 replacements instead of 1, 4 of 12
+repeats merged instead of 7, one wrong retirement and one wrong drop instead of
+none. It was not kept, and the holdout half was not used for it
+(`results/judges/decisions-revised-prompt.jsonl`).
+
+What this does not show: the labels are two models agreeing, not a person. On
+the 18 pairs where only one reference saw a replacement, Haiku retired 4,
+`gpt-6-luna` through chat 10 and the Decisions API 2, so which of those two is
+right changes the picture for chat. There are 9 labelled replacements and 1
+conflict, so the columns that count them cannot rank judges; the wrong
+retirements and drops rest on 2,447 pairs. The sessions are SWE-bench tasks
+solved once each by an agent, where nobody changes a convention or returns to
+earlier work. The prompt and thresholds were tuned for Haiku and used unchanged
+for every judge. Each judge ran once. Haiku's seconds include starting a
+process per call; Haiku through Anthropic's API directly was not measured. The
+runs cost about $15: $2.13 for the replays, $8.91 for the references, about $3
+for judges and filters, and about $1 of trial calls.
+
+### Decision models run locally
+
+Open models built to answer a fixed question with a probability for each
+answer, as the Decisions API does, run on the same 490 comparisons on one
+laptop (Apple M3 Max, 64 GB). `judge.ts s1:<model>` calls a server that speaks
+`/v1/systemone`: Ollama 0.35 for `tev1:0.8b` (0.75B parameters), `tev1` (4.2B)
+and `nimble` (9B), and `laya-serve` for Laya 0.5.10's `english` checkpoint.
+`py_judges.py` runs `fastino/GLiNER2.5-Decide` (a DeBERTa-v3-large encoder)
+and Laya's vega engine (`nandakishorm/vega-U`, 0.8B reader). Each got the
+rules written for Haiku as its guidance, the new item, and one question per
+existing item with the five relations as answers; the probability of the chosen
+answer was used as the confidence, under the worker's thresholds.
+
+On the 2,447 labelled pairs, where answering "unrelated" every time is right on
+2,250 (91.9%):
+
+| Judge | Right | Wrongly retired | Wrongly dropped | Replacements retired, of 9 | Repeats merged, of 17 | False disputes | Right of the 43 hand-written | Seconds a request |
+|---|---|---|---|---|---|---|---|---|
+| `tev1` (4.2B), Ollama | 2,290 (93.6%) | 17 | 0 | 4 | 1 | 6 | 31 | 2.0 |
+| `nimble` (9B), Ollama | 2,208 (90.2%) | 31 | 87 | 5 | 14 | 22 | 38 | 4.9 |
+| `tev1:0.8b`, Ollama | 2,249 (91.9%) | 0 | 11 | 0 | 2 | 0 | 11 | 0.40 |
+| Laya `english`, `laya-serve` | 2,250 (91.9%) | 0 | 0 | 0 | 0 | 0 | 10 | 0.35 |
+| Laya vega engine | 2,181 (89.1%) | 29 | 0 | 1 | 0 | 53 | 11 | 1.6 |
+| `GLiNER2.5-Decide` | 2,214 (90.5%) | 9 | 0 | 0 | 0 | 9 | 10 | 2.9 |
+
+For comparison, from the table above: Haiku 2,350, 0, 8, 6, 14, 1 and 41 at
+8.4 seconds; the Decisions API 2,362, 1, 0, 1, 10, 0 and 38 at 0.34.
+
+None of them is a judge the worker could use. The four smallest are no better
+than never linking anything: they find at most 1 of the 9 replacements and 2
+of the 17 repeats. `tev1` at 4.2B is the first that judges: it names 6 of the
+9 replacements and retires 4, and on the hand-written pairs it retires 12 of
+13. It also retires 17 items that still hold, where Haiku retired none and
+`gpt-6-luna` through chat 4, and merges 1 of 17 repeats. Its confidence does
+not separate the two: the 58 pairs it called a replacement spread from 0.3 to
+0.9 whether they were one or not, so no bar keeps the 4 and drops the 17.
+`nimble` at 9B finds the most (5 replacements, 14 repeats, 38 of 43 on the
+hand-written pairs, as many as the Decisions API) and makes the most costly
+mistakes of any judge measured: 31 wrong retirements and 87 wrong drops.
+
+Two things about the input were checked. Putting the whole pair in each
+question (`s1p:`) instead of the new item in the shared state changed
+`tev1:0.8b`'s score by one pair. Laya's `english` checkpoint reads 512 tokens, of which
+192 are for the question and its answers, and its server reported the state cut
+on 980 of 981 requests; GLiNER's encoder was trained to 512 as well. So those
+two, and both Tev1 models, were also run with one request per pair holding only
+the two statements and one-line answers (`s1s:`, `gliner-short`). Laya and
+GLiNER still retired and merged nothing. `tev1` without the rules, rationale
+and narrative lost what it had: 0 of 9 replacements, 19 of 43 on the
+hand-written pairs.
+
+Seconds are the median of 40 holdout requests of 6.5 pairs each, timed with
+nothing else running; the seconds in `report.md` were recorded while two models
+ran at once and are higher. At 5.7 requests a session `tev1` adds about 11
+seconds and `nimble` about 28, on this machine's GPU, and no cost.
+
+What this does not show: the guidance and the thresholds were written for
+Haiku and nothing was tuned for these models, on the tuning half or otherwise.
+Each ran once, in the quantisation Ollama ships (`mxfp8` for `tev1` and
+`nimble`). The hosted decision models (TypeSafe's Jev, and those OpenRouter
+lists) were not run: they need an account.
+
+### The judges by task, type I and type II
+
+"Right" in the tables above is mostly the unrelated pairs, which a judge gets
+right by doing nothing: never linking anything scores 91.9%, and `nimble` at
+90.2% makes 140 costly mistakes. The same answers, counted per thing the judge
+is there to do. Type I: it acted on a pair where it should not have. Type II:
+it did not act on a pair where it should have.
+
+| Judge | F1, all | Retire: F1 | Retire: type I, of 2,438 | Retire: type II, of 9 | Merge a repeat: F1 | Merge: type I, of 2,430 | Merge: type II, of 17 | Warn of a conflict: type I, of 2,437 |
+|---|---|---|---|---|---|---|---|---|
+| `claude-haiku-5-5`, Agent SDK | 0.71 | 0.80 | 0 | 3 | 0.72 | 8 | 3 | 1 |
+| `gpt-6-luna`, chat completions | 0.69 | 0.76 | 4 | 1 | 0.68 | 10 | 3 | 1 |
+| `gpt-6-luna`, Decisions API | 0.56 | 0.18 | 1 | 8 | 0.74 | 0 | 7 | 0 |
+| `gpt-5.6-luna`, chat completions | 0.56 | 0.74 | 3 | 2 | 0.51 | 12 | 7 | 4 |
+| `gpt-4.1-mini`, chat completions | 0.36 | 0.33 | 1 | 7 | 0.42 | 21 | 7 | 5 |
+| `gpt-5.4-mini`, chat completions | 0.21 | 0.27 | 29 | 3 | 0.24 | 69 | 5 | 25 |
+| `nimble` (9B), Ollama | 0.20 | 0.22 | 31 | 4 | 0.24 | 87 | 3 | 22 |
+| `gpt-5.4-nano`, chat completions | 0.20 | 0.17 | 13 | 7 | 0.29 | 36 | 8 | 24 |
+| `tev1` (4.2B), Ollama | 0.18 | 0.27 | 17 | 5 | 0.11 | 0 | 16 | 6 |
+| `tev1:0.8b`, Ollama | 0.10 | 0.00 | 0 | 9 | 0.13 | 11 | 15 | 0 |
+| Laya vega engine | 0.02 | 0.05 | 29 | 8 | 0.00 | 0 | 17 | 53 |
+| Laya `english`, `laya-serve` | 0.00 | 0.00 | 0 | 9 | 0.00 | 0 | 17 | 0 |
+| `GLiNER2.5-Decide` | 0.00 | 0.00 | 9 | 9 | 0.00 | 0 | 17 | 9 |
+
+Ordered by F1 over the three tasks pooled (pairs acted on rightly against
+type I and type II together). The F1 rests on 27 pairs that call for an action,
+so the second decimal is not a ranking.
+
+A type II on "retire" counts a replacement the judge only marked as disputed
+(one each for `gpt-6-luna` through the Decisions API, `gpt-5.4-nano`,
+`gpt-5.4-mini`, `nimble`, `tev1` and the vega engine). A warning counts as
+type I when the pair is unrelated, a refinement or a repeat. The collected
+pairs hold one conflict, which only `gpt-5.6-luna` flagged, so type II for
+warnings is not in the table; `report.md` has it for the hand-written pairs,
+which hold five.
+
+### A balanced set, ranked by F1
+
+The replayed sessions hold 27 pairs that call for an action, too few to rank
+judges by F1. `construct.ts` wrote more: it takes a real comparison, keeps one
+of its existing items as the target and up to three others as they are, and has
+a model write a new item that repeats, replaces or conflicts with the target,
+in the style of the real new item (50, 64 and 80 written, half by
+`claude-sonnet-5-5` and half by `gpt-6.2-sol`). The two references then judged
+those 194 comparisons like any other, and a target counts only when both gave
+the intended relation: 48 of 50 repeats, 59 of 64 replacements, 66 of 80
+conflicts. Other pairs of those comparisons are labelled where both agree.
+
+The set judges are ranked on: every labelled repeat, replacement and conflict,
+real or constructed, 50 refinements and 150 unrelated pairs (75 real, 75 the
+untouched items of constructed comparisons), drawn by a hash of the pair's key.
+The 43 hand-written pairs are not in it.
+
+| Pairs | same | supersedes | contradicts | refines | unrelated |
+|---|---|---|---|---|---|
+| From replayed sessions | 17 | 9 | 1 | 48 | 75 |
+| Constructed | 48 | 66 | 75 | 2 | 75 |
+
+Standard F1 for each relation on what the worker would do with the answers,
+under its thresholds. Type I: the judge acted this way on a pair that is
+something else. Type II: the pair called for it and the judge did something
+else, or nothing. "F1, actions" is the mean of the three. The tables in this
+section are as scored with the 0.9 bar for "supersedes" that was in use then;
+`report.md` is written with the bars in use now (next section).
+
+| Judge | F1, actions | Retire: F1 | type I, of 341 | type II, of 75 | Merge a repeat: F1 | type I, of 351 | type II, of 65 | Warn of a conflict: F1 | type I, of 340 | type II, of 76 | Refinement: F1 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `gpt-6-luna`, chat completions | 0.97 | 0.97 | 1 | 3 | 0.95 | 3 | 3 | 0.99 | 0 | 1 | 0.89 |
+| `gpt-6-luna`, Decisions API | 0.91 | 0.91 | 0 | 13 | 0.90 | 0 | 12 | 0.93 | 4 | 6 | 0.88 |
+| `gpt-5.6-luna`, chat completions | 0.90 | 0.88 | 16 | 3 | 0.92 | 3 | 7 | 0.90 | 0 | 14 | 0.85 |
+| `claude-haiku-5-5`, Agent SDK | 0.87 | 0.78 | 0 | 27 | 0.95 | 2 | 4 | 0.88 | 19 | 2 | 0.55 |
+| `gpt-4.1-mini`, chat completions | 0.85 | 0.79 | 7 | 21 | 0.87 | 6 | 10 | 0.88 | 6 | 12 | 0.70 |
+| `nimble` (9B), Ollama | 0.81 | 0.80 | 23 | 9 | 0.90 | 9 | 5 | 0.72 | 11 | 27 | 0.38 |
+| `gpt-5.4-mini`, chat completions | 0.75 | 0.76 | 42 | 4 | 0.86 | 12 | 7 | 0.64 | 5 | 38 | 0.62 |
+| `gpt-5.4-nano`, chat completions | 0.74 | 0.71 | 16 | 25 | 0.75 | 12 | 19 | 0.78 | 20 | 15 | 0.63 |
+| `tev1` (4.2B), Ollama | 0.68 | 0.80 | 16 | 14 | 0.65 | 0 | 34 | 0.60 | 11 | 39 | 0.42 |
+| `tev1:0.8b`, Ollama | 0.18 | 0.00 | 0 | 75 | 0.55 | 12 | 36 | 0.00 | 1 | 76 | 0.00 |
+| Laya vega engine | 0.05 | 0.10 | 5 | 71 | 0.00 | 0 | 65 | 0.06 | 17 | 73 | 0.00 |
+| `GLiNER2.5-Decide` | 0.02 | 0.05 | 1 | 73 | 0.00 | 0 | 65 | 0.00 | 11 | 76 | 0.00 |
+| Laya `english`, `laya-serve` | 0.00 | 0.00 | 0 | 75 | 0.00 | 0 | 65 | 0.00 | 0 | 76 | 0.00 |
+
+**Haiku's 0.78 on retiring is the worker's threshold.** Its first answer was
+"supersedes" on 67 of the 75 replacements and on no other pair of the set. The
+worker retires at a confidence of 0.9, or 0.6 when the old item is from the
+same session, and shows a replacement it is less sure of as a conflict: 19 of
+Haiku's answers on replacements from an earlier session came in under 0.9 (15
+of them between 0.8 and 0.9), which is most of its 27 type II on retiring and
+of its 19 type I on warning. With the bar at 0.8 Haiku retires 63 of 75 (F1 0.91) and at
+0.7 65 (0.93), still with no wrong retirement on this set, on the 2,447 real
+pairs or on the 43 hand-written ones, where the count of right ones does not
+move (6 of 9, 13 of 13). The bar was not changed: it would be set on the set it
+is scored on.
+
+**The constructed pairs are easier than the real ones.** Repeats, replacements
+and conflicts acted on rightly:
+
+| Judge | Real, of 27 | Constructed, of 189 | Written by `gpt-6.2-sol`, of 89 | Written by `claude-sonnet-5-5`, of 84 | Replacements from the same session, of 24 | from an earlier session, of 51 |
+|---|---|---|---|---|---|---|
+| `gpt-6-luna`, chat completions | 22 | 187 | 89 | 84 | 24 | 48 |
+| `gpt-6-luna`, Decisions API | 11 | 174 | 81 | 81 | 18 | 44 |
+| `gpt-5.6-luna`, chat completions | 18 | 174 | 82 | 79 | 23 | 49 |
+| `claude-haiku-5-5`, Agent SDK | 20 | 163 | 80 | 73 | 22 | 26 |
+| `gpt-4.1-mini`, chat completions | 12 | 161 | 73 | 76 | 17 | 37 |
+| `nimble` (9B), Ollama | 19 | 156 | 67 | 75 | 22 | 44 |
+| `gpt-5.4-mini`, chat completions | 18 | 149 | 65 | 70 | 22 | 49 |
+| `gpt-5.4-nano`, chat completions | 11 | 146 | 66 | 71 | 18 | 32 |
+| `tev1` (4.2B), Ollama | 5 | 124 | 61 | 57 | 21 | 40 |
+
+A pair written to be clear, and kept only when two strong models agree on it,
+is a clear pair. The four judges at the top act on 86% to 99% of the
+constructed ones and on 41% to 81% of the real ones, and the order differs:
+on the 27 real pairs Haiku and `nimble` are second and third, and the
+Decisions API is seventh of the nine, level with `gpt-5.4-nano`. Neither Claude nor
+OpenAI judges find the pairs their own provider's model wrote more easily.
+
+What this set shows and does not: it has enough pairs of each kind to separate
+judges that the 27 real ones could not (the three small local models from the
+rest, `gpt-5.4-mini` and `gpt-5.4-nano` from the top five, and the cost of the
+0.9 bar). It does not say how a judge does on real replacements, which the 9
+found so far suggest are harder, and where the Decisions API still found 1. F1
+here is at the set's mix, about half of the pairs calling for an action; in a
+real store 1% do, so every type I weighs far more there than in these numbers.
+The conflicts are almost all constructed (75 of 76). Each judge ran once.
+Writing the pairs cost $1.63, labelling them $3.12 and the seven hosted judges
+$0.96.
+
+### Optimizing for F1: the retire bar and a two-step judge
+
+`node eval/judge-bench/tune.ts`, no model calls: it rereads the saved answers.
+The balanced set is split by task into a tuning half (230 pairs) and a holdout
+half (186); a constructed pair goes with the task of the real comparison it
+started from.
+
+**Confidence bars.** For each judge, the three bars a verdict has to clear were
+searched on the tuning half (0.5 to 0.95 for "same" and "supersedes", 0.3 to
+0.8 for "contradicts"): the best F1 among the settings that retire and drop no
+more real items wrongly than the bars in use, on the tuning half of all 2,447
+real pairs. Scored on the holdout half:
+
+| Judge | Bars | F1, actions | Retire: F1 | Merge: F1 | Warn: F1 | Real items wrongly retired | wrongly dropped |
+|---|---|---|---|---|---|---|---|
+| `claude-haiku-5-5` | in use until now: same 0.8, supersedes 0.9, contradicts 0.6 | 0.85 | 0.74 | 0.97 | 0.86 | 0 | 1 |
+| `claude-haiku-5-5` | supersedes 0.8 | 0.91 | 0.84 | 0.97 | 0.93 | 0 | 1 |
+| `claude-haiku-5-5` | found by the search: supersedes 0.8, contradicts 0.5 | 0.91 | 0.84 | 0.97 | 0.91 | 0 | 1 |
+| `gpt-6-luna`, Decisions API | in use | 0.91 | 0.86 | 0.93 | 0.94 | 1 | 0 |
+| `gpt-6-luna`, Decisions API | found: supersedes 0.75, contradicts 0.4 | 0.91 | 0.86 | 0.93 | 0.96 | 1 | 0 |
+| `nimble` (9B) | in use | 0.81 | 0.81 | 0.95 | 0.68 | 13 | 26 |
+| `nimble` (9B) | found: same 0.95, supersedes 0.95 | 0.77 | 0.75 | 0.90 | 0.67 | 13 | 6 |
+
+Only Haiku gains, and all of it from the "supersedes" bar: 0.9 to 0.8 moves
+its F1 on the holdout half from 0.85 to 0.91 and on the whole set from 0.87 to
+0.94, with no real item wrongly retired before or after. The lower
+"contradicts" bar the search also picked adds a false warning on real pairs
+and no F1, so it was not taken. For the other judges the search found nothing
+that holds on the other half (`gpt-6-luna` through chat and `gpt-5.6-luna`
+unchanged, `nimble` worse). `MIN_CONFIDENCE.supersedes` in
+`src/pipeline/evolution.ts` is now 0.8. Across all 3,555 pairs of the benchmark,
+labelled or not, Haiku called a pair from another session a replacement at any
+confidence only where at least one reference did too.
+
+After the change Haiku's remaining mistakes on the tuning half are few: a
+replacement and a repeat it called refinements, a repeat and a conflict under
+their bars, and seven refinements it dropped as repeats, all notes about the
+machine ("python resolves to Python 2.7") that say nearly the same thing. A
+change to the prompt was not tried: there was no pattern left to aim one at.
+
+**A two-step judge.** The Decisions API is fast and seldom acts wrongly, and
+what it gets wrong is telling a replacement from a refinement. As a first pass
+it is asked only whether anything is related: when it calls every candidate
+unrelated, that is the verdict; otherwise the comparison goes to Haiku and
+Haiku's verdicts are applied (`RELATE_MEMORY_JUDGE=decisions-first`,
+`withFirstPass` in `src/extract/decisions.ts`; `first:decisions+sdk:claude-haiku-5-5`
+in the benchmark, scored from the two judges' saved answers).
+
+| Judge, bars with supersedes 0.8 | F1, actions, whole set | holdout half | Real items wrongly retired | wrongly dropped | Real action pairs acted on rightly, of 27 | Judge seconds a session | $ a session |
+|---|---|---|---|---|---|---|---|
+| `claude-haiku-5-5` | 0.94 | 0.91 | 0 | 8 | 20 | 49.2 | 0.0052 |
+| Decisions API first, then `claude-haiku-5-5` | 0.94 | 0.91 | 0 | 8 | 20 | 30.7 | 0.0054 |
+| `gpt-6-luna`, Decisions API | 0.91 | 0.91 | 1 | 0 | 11 | 2.2 | 0.0024 |
+
+The first pass cleared 206 of the 445 answered comparisons from replayed
+sessions (46%), and no comparison it cleared held a repeat, a replacement or a
+conflict: 0 of the 27 real ones, 0 of 216 in the balanced set, 0 of the 26
+hand-written. So the two-step judge gives Haiku's verdicts on every pair
+measured, with Haiku called on 54% of the comparisons.
+
+What this does not show: the 0.8 bar was chosen on one half of the balanced set
+and checked on the other, and both halves are mostly constructed pairs, which
+are easier than real ones; on the 9 real replacements the bar changes nothing
+(6 retired at either value). The two-step numbers are put together from each
+judge's answers to the same requests, not from a run of the worker in that
+mode, which was only smoke-tested (a repeat merged, a replacement retired, an
+unrelated item cleared in 0.5 s without a Haiku call). A first pass that clears
+a comparison wrongly loses whatever the second judge would have found there;
+none was seen in 242 action pairs, which bounds the rate and does not make it
+zero. Haiku answers differently from run to run, and each judge ran once.
+
+### Fewer judge calls: one call a batch, and the judge inside extraction
+
+The worker makes one judge call for each new knowledge item. In the replays
+that was 447 calls for 78 sessions, 5.7 a session, and in the workers' logs the
+judge calls cost $0.73 next to $1.24 for the 220 extraction calls. Two ways of
+making fewer were measured. Both need to know which items were new together.
+`batches.ts` reads that back from the workers' logs: 220 extraction batches,
+180 of them with a comparison, 2.5 comparisons each.
+
+**One judge call a batch (`batch.ts`).** The pairs are the benchmark's own, so
+the labels and the balanced set apply as they are. One prompt lists a batch's
+existing items once and each new item with the ids to compare it with; a
+constructed comparison is judged in the batch of the real one it was written
+from. Mistakes are hits / type I / type II.
+
+| Judge | Bars | F1, actions | Retire | Merge a repeat | Warn of a conflict | Real items wrongly retired | Real replacements retired, of 9 | Real repeats merged, of 17 | False warnings on real pairs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-haiku-5-5`, a call an item | in use | 0.94 | 0.91 (63 / 0 / 12) | 0.95 (61 / 2 / 4) | 0.96 (74 / 4 / 2) | 0 | 6 | 14 | 1 |
+| `claude-haiku-5-5`, a call a batch | in use | 0.90 | 0.85 (56 / 1 / 19) | 0.98 (64 / 1 / 1) | 0.88 (69 / 12 / 7) | 0 | 4 | 16 | 1 |
+| `claude-haiku-5-5`, a call a batch | supersedes 0.55, contradicts 0.35 | 0.97 | 0.95 (69 / 1 / 6) | 0.98 (64 / 1 / 1) | 0.98 (75 / 2 / 1) | 0 | 5 | 16 | 4 |
+| `gpt-6-luna` through chat, a call an item | in use | 0.97 | 0.97 (72 / 1 / 3) | 0.95 (62 / 3 / 3) | 0.99 (75 / 0 / 1) | 4 | 8 | 14 | 1 |
+| `gpt-6-luna` through chat, a call a batch | in use | 0.96 | 0.96 (69 / 0 / 6) | 0.95 (62 / 4 / 3) | 0.98 (74 / 1 / 2) | 1 | 5 | 14 | 3 |
+
+| Judge | Judge calls a session | Judge seconds a session | $ a session |
+| --- | --- | --- | --- |
+| `claude-haiku-5-5`, a call an item | 5.7 | 49.2 | 0.0052 |
+| `claude-haiku-5-5`, a call a batch | 2.3 | 32.2 | 0.0040 |
+| `gpt-6-luna` through chat, a call an item | 5.7 | 24.7 | 0.0023 |
+| `gpt-6-luna` through chat, a call a batch | 2.3 | 29.2 | 0.0022 |
+
+Asked about a whole batch, Haiku names the relation as well as before and is
+less sure of it. It called 69 of the 75 replacements a replacement, against 67
+with a call an item, but gave 15 of them a confidence under 0.8, against 5. With
+the bars in use those become warnings, which is the 12 false warnings and most
+of the 19 missed retirements. `tune.ts` on the tuning half picks lower bars for
+the batched judge (supersedes 0.55, contradicts 0.35), and on the holdout half
+those give F1 0.95, against 0.85 for the batched judge with the bars in use and
+0.91 for a call an item. No real item is wrongly retired at either setting.
+The cost of the lower bars is three more false warnings on the 2,447 real pairs.
+
+`gpt-6-luna` loses little when batched (0.97 to 0.96) and its bars stay as they
+are, but it gains nothing either: the calls are fewer and longer, so a session
+takes 29 seconds of judging in place of 25 at the same price. On real pairs it
+wrongly retires 1 item in place of 4 and retires 5 of the 9 replacements in
+place of 8.
+
+With the bars in use, the batched judge is level with a call an item when the
+call holds one or two new items (F1 0.92 and 0.90, against 0.90 and 0.92) and
+behind when it holds three or more (0.90 against 0.95).
+
+Nothing in the plugin was changed for this measurement (it was afterwards,
+see "Built into the worker" below). What this does not show: the bars for the
+batched judge were tuned and checked on a set that is mostly constructed pairs,
+and on the real pairs the two ways differ by two replacements and two repeats.
+A constructed item sits among real items of another topic, which may make it
+easier to tell apart than items a real batch writes together.
+
+**The judge inside extraction (`inline.ts`).** Here the extraction call is
+shown the existing items and returns a relation with each new item it writes,
+so there is no judge call at all. Each of the 173 batches that had an existing
+item to compare with was extracted again from the tool calls it had read, with
+the existing items listed that the separate judge had been shown for that batch
+(9.8 a call). A control ran the same calls with the worker's extraction prompt
+as it is, the items given as "already recorded" and "current knowledge", where
+the only relation it can state is `replaces`.
+
+The call writes its own items, so the labels do not carry over pair by pair.
+The count is per existing item: what the labels say should happen to it in
+that batch, and what happened. Every retirement and merge the calls made was
+then judged by the two references on the item that was actually written, as
+were all new items of the batches where something was due (62 items, $1.70).
+Of the 27 real pairs that call for an action, 25 are in these batches as 8
+items to retire, 16 repeats and 1 conflict; the other two are between items of
+the same batch.
+
+| | Extraction in the replays, then a judge call an item | Extraction as it is, shown the same items | The single call |
+| --- | --- | --- | --- |
+| Model calls for the 173 batches | 173 + 430 | 173 | 173 |
+| Knowledge items written | 430 | 282 | 263 |
+| $ a batch | extraction, plus 0.0023 for the judge | 0.0046 | 0.0047 |
+| Of the 8 items to retire: retired | 5 | 4 | 5 |
+| Retirements made, as the references judge the item written: right / wrong / references disagree | 5 / 0 / 0 on the labelled items | 8 / 1 / 0 | 10 / 0 / 2 |
+| Of the 16 repeats | 14 merged, 2 stored twice | not checked | 14 not written again, 1 merged, 1 not settled |
+| Items dropped as repeats that were not: | 8 | none (it cannot merge) | 2 of 10 merges; 4 more where the references disagree |
+| The 1 conflict | not flagged | not flagged | not flagged: the call wrote nothing that conflicts |
+
+On these pairs the single call judges as well as the separate judge. It retired
+the same number of the items that were due, none of its 12 retirements was
+judged wrong, and the repeats mostly never got written. Of the three due items
+it did not retire, it wrote nothing that replaces one, and wrote the
+replacement of the other two without saying so. It costs what extraction costs
+alone: the relations add $0.0001 a call, and the judge's $0.0023 and 22 seconds
+a batch go away.
+
+What this does not show, and why the plugin was not changed:
+
+- **The list was chosen knowing the answer.** The existing items came from the
+  separate judge's candidates, and 62% of those pairs were found by searching
+  with the new item's own text (1,659 of 2,678), including 13 of the 17 real
+  repeats. A real single call has to choose the list before the items exist,
+  from the files the batch touched and a search with the request. How many of
+  the right items that finds was not measured.
+- **Less is written.** Shown these items, extraction wrote 282 knowledge items
+  with the prompt as it is and 263 with relations, where the replays wrote 430.
+  The drop comes from showing the items, not from asking for relations. Whether
+  what was left out repeated the listed items or was knowledge worth keeping
+  was not measured.
+- **Small numbers, one run.** 8 replacements, 16 repeats and 1 conflict, each
+  call made once, and extraction varies from run to run: in the replays it had
+  named none of these 8 items as replaced, and run again as it is it named 4.
+- The references judged only the items that did something or were in a batch
+  where something was due. A relation the single call missed elsewhere is not
+  counted.
+- Constructed pairs cannot be used: a constructed item has no tool calls to
+  extract it from. So there is no balanced set and no F1 worth ranking by here.
+
+**Does the judge need to give a confidence (`noconf:`).** The worker acts on a
+verdict only above a bar on the confidence the judge writes with it. Two things
+were measured for `claude-haiku-5-5`: the saved answers scored with the number
+ignored or used for repeats only, and the judge asked again with the confidence
+taken out of the prompt and the schema, a call an item (684 requests, $0.57) and
+a call a batch (374 requests, $0.68). Mistakes are hits / type I / type II.
+
+| Judge | Confidence | F1, actions | F1, holdout half | Retire | Merge a repeat | Warn of a conflict | Real items wrongly retired | Real new items wrongly dropped as repeats | Real replacements retired, of 9 | Real repeats merged, of 17 | False warnings on real pairs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A call an item | asked, bars in use | 0.94 | 0.91 | 63 / 0 / 12 | 61 / 2 / 4 | 74 / 4 / 2 | 0 | 8 | 6 | 14 | 1 |
+| A call an item | asked, used for repeats only | 0.96 | 0.95 | 67 / 0 / 8 | 61 / 2 / 4 | 75 / 2 / 1 | 0 | 8 | 6 | 14 | 5 |
+| A call an item | asked, ignored | 0.96 | 0.95 | 67 / 0 / 8 | 64 / 6 / 1 | 75 / 2 / 1 | 0 | 24 | 6 | 16 | 5 |
+| A call an item | not asked | 0.96 | 0.94 | 68 / 3 / 7 | 64 / 5 / 1 | 74 / 1 / 2 | 1 | 23 | 6 | 16 | 4 |
+| A call a batch | asked, bars in use | 0.90 | 0.85 | 56 / 1 / 19 | 64 / 1 / 1 | 69 / 12 / 7 | 0 | 8 | 4 | 16 | 1 |
+| A call a batch | asked, used for repeats only | 0.97 | 0.96 | 69 / 1 / 6 | 64 / 1 / 1 | 75 / 2 / 1 | 0 | 8 | 5 | 16 | 4 |
+| A call a batch | asked, ignored | 0.97 | 0.96 | 69 / 1 / 6 | 65 / 5 / 0 | 75 / 2 / 1 | 0 | 21 | 5 | 17 | 4 |
+| A call a batch | not asked | 0.95 | 0.94 | 68 / 2 / 7 | 61 / 5 / 4 | 75 / 2 / 1 | 1 | 20 | 5 | 14 | 4 |
+
+"Used for repeats only" is the bar of 0.8 on `same` kept and no bar on
+`supersedes` or `contradicts`.
+
+Asking without a confidence changes little in what Haiku answers: it names a
+different relation on 121 of 3,493 pairs a call an item and 112 of 3,450 a call
+a batch, and most of those moves are between refines and unrelated, where the
+worker does nothing either way. It costs and takes the same. So a judge that is
+not asked behaves like one whose number is ignored, and both have the same
+fault: with nothing to hold a repeat back, 20 to 24 real new items are thrown
+away as repeats where the bar lets 8 through, mostly refinements called the
+same. The judge not asked also retired one real item that still holds.
+
+On replacements and conflicts the bar does not earn its place for Haiku. Without
+it no real item is wrongly retired, four to thirteen more replacements are
+retired on the balanced set, and the cost is three or four more false warnings
+on the 2,447 real pairs. On the 43 hand-written pairs, where the retire bar was
+first set, Haiku now retires 13 of 13 and wrongly retires none with the bar or
+without it. For the batched judge this does what the tuned bars did (0.55 and
+0.35), with no number to tune.
+
+Nothing in the plugin was changed for this measurement. What this does not
+show: one run of each;
+the real pairs hold 9 replacements and 1 conflict; and only Haiku was asked
+without a confidence. `gpt-6-luna` gives 0.9 or more to nearly every action it
+names, so the bars already change nothing for it.
+
+**Built into the worker.** One judge call a batch is now what the worker does
+with its default judge, with the confidence used for repeats only
+(`EvolutionService.placeBatch`, `BATCH_MIN_CONFIDENCE`; `PLAN.md`, section 5).
+`report.ts` scores the `batch:` judges with those bars, so
+`batch:sdk:claude-haiku-5-5` in the report is the worker's judge: F1 0.97 on
+the balanced set, and on the real pairs no item wrongly retired, 8 new items
+wrongly dropped, 5 of 9 replacements retired, 16 of 17 repeats merged and 4
+false warnings.
+
+The 43 hand-written pairs were then put to the batched judge, each as a call of
+its own ($0.02). It got 42 right, against 41 for a call an item, with nothing
+wrongly retired or dropped, 13 of 13 replacements retired and 5 of 5 conflicts
+flagged, with these bars and with the bars for a single item alike.
+
+What the worker does that the measurement did not: an earlier item of a batch
+is offered to a later one only when they name the same file or entity, where
+the replays also offered those that only read alike (114 of the 261 pairs
+between items of a batch, none of which called for an action); and an existing
+item that an earlier item of the batch is known to replace is not offered to a
+later one. Neither was run on the replays again. The unit tests cover the
+mechanics with a scripted judge, and one real batch of four items went through
+the worker's own path in a single call of 9.6 seconds.
+
+Cost of this section: about $5.67 ($1.25 for the two runs without a confidence,
+$0.02 for the hand-written pairs; before those, $0.70 batched Haiku, $0.37 batched
+`gpt-6-luna`, $1.60 for the single call and its control, $1.70 for the
+references).
 
 ## claude-mem's own eval
 
@@ -459,6 +1228,34 @@ $0.60 in 213 calls in the last run, against $0.53 in 218 calls before. The 20 re
 Session-start context was 2,100 to 2,180 characters per task (2,012 and 2,240
 before). claude-mem reported 9 expired inputs in its second run as in its
 first, and wrote no session summary in 4 of 20 replays (3 in the first).
+
+## MCP server features: memory Q&A
+
+`node eval/memory-qa/run.ts`, full write-up in
+[memory-qa/README.md](memory-qa/README.md). Nine questions whose answers are
+only in memory (a replaced rule, a file-scoped gotcha, a convention, a
+rationale, a three-version history, a disputed pair, past work, a
+function-scoped rule, a retracted claim), asked in fresh sessions with the
+hooks off, so memory arrives only if the agent asks through the MCP tools.
+Two sessions per question and arm, `claude-sonnet-5-5`, judged by
+`claude-haiku-5-5` against the reference.
+
+| Arm | Mode | Correct | Used memory | Tool searches | Tokens per session |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Tools as before | headless | 10 / 18 | 8 / 18 | 8 | 74,800 |
+| Load hints, instructions, titles, hints | headless | 17 / 18 | 17 / 18 | 0 | 54,900 |
+| Same | interactive | 18 / 18 | 18 / 18 | 0 | 92,200 |
+| Same, plus the skill over MCP | interactive | 17 / 18 | 18 / 18 | 1 | 92,700 |
+
+The server-side changes decide whether the agent consults memory at all; the
+skill was offered in all 18 sessions and loaded in none, with answers already
+at the ceiling. The four changes were switched together, so which one does
+the work is not separated, and these are questions, not coding tasks.
+
+A first run of the same arms found two faults that were then fixed: `get` did
+not name the files a memory touched (the graph had them), and a store without
+its vector file searches by words alone until the worker has embedded
+everything, which a cold start or an import still does.
 
 ## Not evaluated
 

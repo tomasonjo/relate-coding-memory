@@ -28,14 +28,14 @@ interface HookGroup {
 }
 type HookFile = { hooks: Record<string, HookGroup[]> };
 
-interface ToolCall {
+export interface ToolCall {
   id: string;
   name: string;
   input: unknown;
   response: unknown;
   failed: boolean;
 }
-interface Turn {
+export interface Turn {
   prompt: string;
   calls: ToolCall[];
   closing: string;
@@ -83,7 +83,8 @@ function rewriter(maps: [string, string][]): (text: string) => string {
   return (text) => text.replace(pattern, (match) => lookup.get(match) ?? match);
 }
 
-function parse(file: string, rewrite: (text: string) => string): { lines: Record<string, unknown>[]; turns: Turn[] } {
+/** The turns of a recorded session: each request, its tool calls with their results, and the closing message. */
+export function parse(file: string, rewrite: (text: string) => string = (text) => text): { lines: Record<string, unknown>[]; turns: Turn[] } {
   const lines: Record<string, unknown>[] = [];
   for (const raw of fs.readFileSync(file, "utf8").split("\n")) {
     if (!raw.trim()) continue;

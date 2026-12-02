@@ -29,13 +29,13 @@ import { replay, type ReplayReport } from "./replay.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "../..");
-const SOLVER_MODEL = "claude-sonnet-5-5";
-const MEMORY_MODEL = "claude-haiku-5-5";
-const MAX_COST_USD = 2.5;
+export const SOLVER_MODEL = "claude-sonnet-5-5";
+export const MEMORY_MODEL = "claude-haiku-5-5";
+export const MAX_COST_USD = 2.5;
 const SOLVE_TIMEOUT_MS = 40 * 60_000;
 const DONE_IDLE_MS = 5 * 60_000;
 /** MCP servers the account loads on its own, hidden from the solver in every arm. */
-const HIDE_TOOLS = (process.env.EVAL_HIDE_TOOLS ?? "mcp__claude_ai_Claude_Docs,mcp__claude_ai_Gmail,mcp__claude_ai_Google_Calendar,mcp__claude_ai_Google_Drive,mcp__claude_ai_monday_com,mcp__plugin_semgrep_guardian").split(",").filter(Boolean);
+export const HIDE_TOOLS = (process.env.EVAL_HIDE_TOOLS ?? "mcp__claude_ai_Claude_Docs,mcp__claude_ai_Gmail,mcp__claude_ai_Google_Calendar,mcp__claude_ai_Google_Drive,mcp__claude_ai_monday_com,mcp__plugin_semgrep_guardian").split(",").filter(Boolean);
 /** Where the recorded sessions kept the repository, mapped onto this run's checkout. */
 const RECORDED_ROOTS = ["~/desktop/swebench_9_15/testbed", "./swebench_9_15/testbed", "swebench_9_15/testbed", "testbed"];
 const RECORDED_PARENTS = ["~/desktop/swebench_9_15", "./swebench_9_15"];
@@ -46,18 +46,18 @@ interface Task {
   role?: string;
   exp: { id: string; transcript: string[]; shared: string[] | null }[];
 }
-interface Case {
+export interface Case {
   instance_id: string;
   repo: string;
   base_commit: string;
   problem_statement: string;
 }
-interface Workspace {
+export interface Workspace {
   dir: string;
   checkout: string;
   data: string;
 }
-interface Arm {
+export interface Arm {
   name: string;
   plugin?: string;
   tools: string[];
@@ -71,7 +71,7 @@ interface Arm {
   stop(ws: Workspace): Promise<void>;
 }
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function post(url: string, body: unknown, headers: Record<string, string> = {}, timeoutMs = 600_000): Promise<unknown> {
   const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
@@ -235,9 +235,9 @@ const claudeMem: Arm = {
 };
 
 const none: Arm = { name: "none", tools: [], env: () => ({}), settle: async () => {}, snapshot: async () => ({}), stop: async () => {} };
-const ARMS: Record<string, Arm> = { none, relate, "claude-mem": claudeMem };
+export const ARMS: Record<string, Arm> = { none, relate, "claude-mem": claudeMem };
 
-function prompt(task: Case): string {
+export function prompt(task: Case): string {
   return [
     `You are in a checkout of ${task.repo} at commit ${task.base_commit}.`,
     "Resolve the issue below by editing the source code in this repository.",
@@ -250,12 +250,12 @@ function prompt(task: Case): string {
   ].join("\n");
 }
 
-function sh(command: string, args: string[], cwd: string): string {
+export function sh(command: string, args: string[], cwd: string): string {
   return execFileSync(command, args, { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
 }
 
 /** The repository at the task's commit with no history and no remote, so the fix cannot be looked up. */
-function seed(work: string, task: Case): string {
+export function seed(work: string, task: Case): string {
   const name = task.repo.split("/")[1]!;
   const dir = path.join(work, "seeds", task.instance_id, name);
   const seeded = (): boolean => fs.existsSync(path.join(dir, ".git", "eval-seeded"));
@@ -282,7 +282,7 @@ function seed(work: string, task: Case): string {
   return dir;
 }
 
-function runClaude(args: string[], cwd: string, env: NodeJS.ProcessEnv, out: string): Promise<number | null> {
+export function runClaude(args: string[], cwd: string, env: NodeJS.ProcessEnv, out: string): Promise<number | null> {
   return new Promise((resolve) => {
     const child = spawn("claude", args, { cwd, env, stdio: ["ignore", fs.openSync(out, "w"), fs.openSync(`${out}.err`, "w")] });
     const timer = setTimeout(() => child.kill("SIGTERM"), SOLVE_TIMEOUT_MS);
@@ -305,7 +305,7 @@ function runClaude(args: string[], cwd: string, env: NodeJS.ProcessEnv, out: str
   });
 }
 
-interface Trace {
+export interface Trace {
   costUsd?: number;
   turns?: number;
   durationMs?: number;
@@ -323,7 +323,7 @@ function lineCount(text: string, title: string): number {
   return section ? section.split("\n").filter((line) => line.startsWith("- ")).length : 0;
 }
 
-function readTrace(file: string): Trace {
+export function readTrace(file: string): Trace {
   const trace: Trace = { tools: {}, plugins: [], strayMcpTools: [] };
   if (!fs.existsSync(file)) return trace;
   for (const raw of fs.readFileSync(file, "utf8").split("\n")) {
@@ -511,13 +511,17 @@ function report(work: string): void {
   }
 }
 
-const argv = process.argv.slice(2);
+// Run as a script; eval/swe-cl imports the arms and helpers above.
+const main = process.argv[1] === fileURLToPath(import.meta.url);
+const argv = main ? process.argv.slice(2) : [];
 const flag = (name: string): string | undefined => {
   const at = argv.indexOf(name);
   return at >= 0 ? argv[at + 1] : undefined;
 };
 const work = path.resolve(flag("--work") ?? "");
-if (argv[0] === "solve" || argv[0] === "memory") {
+if (!main) {
+  // Imported: nothing to run.
+} else if (argv[0] === "solve" || argv[0] === "memory") {
   await solve(work, { memoryOnly: argv[0] === "memory", arm: flag("--arm") ?? "none", label: flag("--label"), plugin: flag("--plugin"), set: flag("--set"), only: flag("--tasks")?.split(","), jobs: Number(flag("-j") ?? 3) });
 } else if (argv[0] === "report") {
   report(work);

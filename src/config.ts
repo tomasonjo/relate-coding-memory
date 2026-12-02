@@ -20,6 +20,15 @@ export interface Config {
   port: number;
   model: string;
   /**
+   * Who gives relation verdicts. "decisions" asks OpenAI's Decisions API, which answers in
+   * well under a second, and needs OPENAI_API_KEY; without a key it stays with the extraction model.
+   */
+  judge: "extractor" | "decisions" | "decisions-first";
+  /** Only read when judge is "decisions" or "decisions-first". */
+  openaiApiKey?: string;
+  /** A JSON-lines file every knowledge comparison is appended to, for the judge benchmark. Unset in normal use. */
+  comparisonLog?: string;
+  /**
    * False makes the worker recall-only: hooks and tools still read memory, but sessions
    * are not recorded and nothing is extracted. For evaluations and for looking around a
    * store without adding to it.
@@ -37,6 +46,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     vectorFile: path.join(dataDir, "vectors.bin"),
     port: env.RELATE_MEMORY_PORT ? Number(env.RELATE_MEMORY_PORT) : 0,
     model: env.RELATE_MEMORY_MODEL || "claude-haiku-5-5",
+    judge: env.RELATE_MEMORY_JUDGE === "decisions" || env.RELATE_MEMORY_JUDGE === "decisions-first" ? env.RELATE_MEMORY_JUDGE : "extractor",
+    ...(env.OPENAI_API_KEY ? { openaiApiKey: env.OPENAI_API_KEY } : {}),
+    ...(env.RELATE_MEMORY_COMPARISON_LOG ? { comparisonLog: env.RELATE_MEMORY_COMPARISON_LOG } : {}),
     capture: env.RELATE_MEMORY_CAPTURE !== "off",
   };
 }

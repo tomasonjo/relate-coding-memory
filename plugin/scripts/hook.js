@@ -16,6 +16,9 @@ function loadConfig(env = process.env) {
     vectorFile: path.join(dataDir, "vectors.bin"),
     port: env.RELATE_MEMORY_PORT ? Number(env.RELATE_MEMORY_PORT) : 0,
     model: env.RELATE_MEMORY_MODEL || "claude-haiku-5-5",
+    judge: env.RELATE_MEMORY_JUDGE === "decisions" || env.RELATE_MEMORY_JUDGE === "decisions-first" ? env.RELATE_MEMORY_JUDGE : "extractor",
+    ...env.OPENAI_API_KEY ? { openaiApiKey: env.OPENAI_API_KEY } : {},
+    ...env.RELATE_MEMORY_COMPARISON_LOG ? { comparisonLog: env.RELATE_MEMORY_COMPARISON_LOG } : {},
     capture: env.RELATE_MEMORY_CAPTURE !== "off"
   };
 }
@@ -476,6 +479,9 @@ var id = { type: "integer", description: "Memory id, the number after # in other
 var TOOLS = [
   {
     name: "search",
+    title: "Search project memory",
+    readOnly: true,
+    alwaysLoad: true,
     description: "Search this project's memory from earlier sessions: decisions, conventions, gotchas, facts about the system, and past work. Returns a short list with ids and the reason each result matched. Superseded knowledge is labelled and its current version is listed above it. Use before re-investigating something that may already be known.",
     inputSchema: {
       type: "object",
@@ -491,6 +497,8 @@ var TOOLS = [
   },
   {
     name: "get",
+    title: "Read memories by id",
+    readOnly: true,
     description: "Full detail (narrative, facts, rationale) for memories by id. Use after search to read the ones that matter.",
     inputSchema: { type: "object", properties: { ids: { type: "array", items: { type: "integer" }, description: "Up to 20 memory ids." } }, required: ["ids"], additionalProperties: false },
     route: "/v1/get",
@@ -498,6 +506,9 @@ var TOOLS = [
   },
   {
     name: "decisions",
+    title: "What currently holds",
+    readOnly: true,
+    alwaysLoad: true,
     description: "What currently holds: active decisions, conventions, gotchas and facts. With `file`, only those that apply to that file. Without it, everything current for the project. Superseded and retracted knowledge is left out.",
     inputSchema: { type: "object", properties: { file: { type: "string", description: "Optional file path, absolute or relative to the project root." } }, additionalProperties: false },
     route: "/v1/decisions",
@@ -505,6 +516,8 @@ var TOOLS = [
   },
   {
     name: "why",
+    title: "Why a memory holds",
+    readOnly: true,
     description: "The reasoning behind a memory: its rationale, the user request it came from, the code it applies to, and the memories that support, contradict or implement it.",
     inputSchema: { type: "object", properties: { id }, required: ["id"], additionalProperties: false },
     route: "/v1/why",
@@ -512,6 +525,8 @@ var TOOLS = [
   },
   {
     name: "history",
+    title: "Versions of a piece of knowledge",
+    readOnly: true,
     description: "How a piece of knowledge changed over time: the chain of versions that replaced one another, oldest to newest, with the reason for each replacement.",
     inputSchema: { type: "object", properties: { id }, required: ["id"], additionalProperties: false },
     route: "/v1/history",
@@ -519,6 +534,8 @@ var TOOLS = [
   },
   {
     name: "timeline",
+    title: "Memories around another",
+    readOnly: true,
     description: "What was recorded just before and after a memory in this project, in order. Use to reconstruct the context around a past change.",
     inputSchema: {
       type: "object",
@@ -531,6 +548,8 @@ var TOOLS = [
   },
   {
     name: "remember",
+    title: "Remember something",
+    readOnly: false,
     description: "Record something that should hold in future sessions, when the user asks to remember it or states a lasting rule. Memories from normal work are captured automatically; use this only for an explicit request. A repeat of something already known strengthens the existing memory instead of adding a copy.",
     inputSchema: {
       type: "object",
@@ -549,6 +568,8 @@ var TOOLS = [
   },
   {
     name: "retract",
+    title: "Retract a memory",
+    readOnly: false,
     description: "Mark a piece of knowledge as wrong so it is no longer presented as current. Use when the code or the user shows a recorded memory is false. It stays in history with the reason.",
     inputSchema: { type: "object", properties: { id, reason: { type: "string", description: "Why it is wrong." } }, required: ["id", "reason"], additionalProperties: false },
     route: "/v1/retract",

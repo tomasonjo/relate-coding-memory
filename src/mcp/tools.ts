@@ -3,7 +3,17 @@
 
 export interface ToolDefinition {
   name: string;
+  /** Human-readable name the client may show instead of `name`. */
+  title: string;
   description: string;
+  /** Reads memory only. Sent as the readOnlyHint annotation, which lets a client run such calls side by side. */
+  readOnly: boolean;
+  /**
+   * Loaded with the session instead of waiting behind the client's tool search
+   * (Claude Code's `anthropic/alwaysLoad`). Only the tools an agent should reach
+   * for unprompted: everything else is found by search when it is needed.
+   */
+  alwaysLoad?: boolean;
   inputSchema: { type: "object"; properties: Record<string, object>; required?: string[]; additionalProperties: false };
   /** Worker route that serves the tool. */
   route: string;
@@ -16,6 +26,9 @@ const id = { type: "integer", description: "Memory id, the number after # in oth
 export const TOOLS: ToolDefinition[] = [
   {
     name: "search",
+    title: "Search project memory",
+    readOnly: true,
+    alwaysLoad: true,
     description:
       "Search this project's memory from earlier sessions: decisions, conventions, gotchas, facts about the system, and past work. Returns a short list with ids and the reason each result matched. Superseded knowledge is labelled and its current version is listed above it. Use before re-investigating something that may already be known.",
     inputSchema: {
@@ -32,6 +45,8 @@ export const TOOLS: ToolDefinition[] = [
   },
   {
     name: "get",
+    title: "Read memories by id",
+    readOnly: true,
     description: "Full detail (narrative, facts, rationale) for memories by id. Use after search to read the ones that matter.",
     inputSchema: { type: "object", properties: { ids: { type: "array", items: { type: "integer" }, description: "Up to 20 memory ids." } }, required: ["ids"], additionalProperties: false },
     route: "/v1/get",
@@ -39,6 +54,9 @@ export const TOOLS: ToolDefinition[] = [
   },
   {
     name: "decisions",
+    title: "What currently holds",
+    readOnly: true,
+    alwaysLoad: true,
     description:
       "What currently holds: active decisions, conventions, gotchas and facts. With `file`, only those that apply to that file. Without it, everything current for the project. Superseded and retracted knowledge is left out.",
     inputSchema: { type: "object", properties: { file: { type: "string", description: "Optional file path, absolute or relative to the project root." } }, additionalProperties: false },
@@ -47,6 +65,8 @@ export const TOOLS: ToolDefinition[] = [
   },
   {
     name: "why",
+    title: "Why a memory holds",
+    readOnly: true,
     description: "The reasoning behind a memory: its rationale, the user request it came from, the code it applies to, and the memories that support, contradict or implement it.",
     inputSchema: { type: "object", properties: { id }, required: ["id"], additionalProperties: false },
     route: "/v1/why",
@@ -54,6 +74,8 @@ export const TOOLS: ToolDefinition[] = [
   },
   {
     name: "history",
+    title: "Versions of a piece of knowledge",
+    readOnly: true,
     description: "How a piece of knowledge changed over time: the chain of versions that replaced one another, oldest to newest, with the reason for each replacement.",
     inputSchema: { type: "object", properties: { id }, required: ["id"], additionalProperties: false },
     route: "/v1/history",
@@ -61,6 +83,8 @@ export const TOOLS: ToolDefinition[] = [
   },
   {
     name: "timeline",
+    title: "Memories around another",
+    readOnly: true,
     description: "What was recorded just before and after a memory in this project, in order. Use to reconstruct the context around a past change.",
     inputSchema: {
       type: "object",
@@ -73,6 +97,8 @@ export const TOOLS: ToolDefinition[] = [
   },
   {
     name: "remember",
+    title: "Remember something",
+    readOnly: false,
     description:
       "Record something that should hold in future sessions, when the user asks to remember it or states a lasting rule. Memories from normal work are captured automatically; use this only for an explicit request. A repeat of something already known strengthens the existing memory instead of adding a copy.",
     inputSchema: {
@@ -92,12 +118,24 @@ export const TOOLS: ToolDefinition[] = [
   },
   {
     name: "retract",
+    title: "Retract a memory",
+    readOnly: false,
     description: "Mark a piece of knowledge as wrong so it is no longer presented as current. Use when the code or the user shows a recorded memory is false. It stays in history with the reason.",
     inputSchema: { type: "object", properties: { id, reason: { type: "string", description: "Why it is wrong." } }, required: ["id", "reason"], additionalProperties: false },
     route: "/v1/retract",
     needsCwd: false,
   },
 ];
+
+/**
+ * Sent once with the server, before any tool is loaded: Claude Code uses it to
+ * decide when to look for the memory tools. The point comes first, since a
+ * client may cut it short.
+ */
+export const SERVER_INSTRUCTIONS =
+  "Memory of this project from earlier sessions: decisions, conventions, gotchas, facts and past work, each with an id like #12. " +
+  "Before re-investigating how something works or why it was done, search memory. Before changing a file, `decisions` with `file` lists what applies to it. " +
+  "Memory can be out of date: items marked DISPUTED or NOT IN THE CODE NOW must be checked against the code. `why` and `history` give the reasoning and the earlier versions of a decision.";
 
 export type WorkerCall = (route: string, body: Record<string, unknown>) => Promise<Record<string, unknown>>;
 

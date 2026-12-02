@@ -10,3 +10,4 @@ plugin/.install-error
 eval/read-gate/runs/
 plugin/evals-read-gate/
 eval/swe-context/.claude-mem-plugin/
+.env

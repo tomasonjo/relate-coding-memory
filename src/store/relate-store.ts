@@ -344,6 +344,17 @@ export class RelateMemoryStore implements MemoryStore {
     return ids.map((id) => byId.get(id)).filter((m): m is Memory => m !== undefined);
   }
 
+  touchedFiles(ids: number[]): Map<number, FileTouch[]> {
+    const out = new Map<number, FileTouch[]>();
+    if (ids.length === 0) return out;
+    const rows = this.run("MATCH (m:Memory) WHERE m.id IN $ids MATCH (m)-[r:TOUCHES]->(f:File) RETURN m.id AS id, f.path AS path, r.mode AS mode ORDER BY id, path", { ids });
+    for (const row of rows) {
+      const id = Number(row.id);
+      out.set(id, [...(out.get(id) ?? []), { path: row.path as string, mode: row.mode as FileTouch["mode"] }]);
+    }
+    return out;
+  }
+
   sessionMemories(sessionId: string): Memory[] {
     return this.run("MATCH (s:Session {id: $sessionId})<-[:IN_SESSION]-(m:Memory) RETURN m ORDER BY m.id", { sessionId }).map((row) =>
       toMemory(row.m as NodeValue),
@@ -437,9 +448,10 @@ export class RelateMemoryStore implements MemoryStore {
   relatedKnowledge(seedIds: number[], limit: number): RelatedKnowledge[] {
     if (seedIds.length === 0) return [];
     // Anchored on the seeds (an id-index lookup), then out to what they touch and back in along APPLIES_TO.
+    // No label on k: only knowledge has APPLIES_TO, and a label on the far node costs a label scan (10 ms against 3).
     return this.run(
       `MATCH (m:Memory) WHERE m.id IN $ids
-       MATCH (m)-[:TOUCHES|APPLIES_TO|MENTIONS]->(x)<-[:APPLIES_TO]-(k:Knowledge)
+       MATCH (m)-[:TOUCHES|APPLIES_TO|MENTIONS]->(x)<-[:APPLIES_TO]-(k)
        WHERE k.id <> m.id AND k.status = 'active'
        RETURN DISTINCT m.id AS seed, k, coalesce(x.path, x.name) AS via
        LIMIT $limit`,
@@ -450,10 +462,12 @@ export class RelateMemoryStore implements MemoryStore {
   disputes(ids: number[]): Map<number, number[]> {
     const out = new Map<number, number[]>();
     if (ids.length === 0) return out;
-    // Anchored on the knowledge (an id-index lookup), then in along CONTRADICTS.
+    // Anchored on the knowledge (an id-index lookup), then in along CONTRADICTS. No label on m: in a second
+    // MATCH a label on the far node makes the planner scan that label (331 ms against 0.11 ms at 50k memories),
+    // and CONTRADICTS only ever comes from a memory.
     const rows = this.run(
       `MATCH (k:Knowledge) WHERE k.id IN $ids
-       MATCH (m:Memory)-[:CONTRADICTS]->(k)
+       MATCH (k)<-[:CONTRADICTS]-(m)
        RETURN k.id AS id, m.id AS by, m.status AS status`,
       { ids },
     );

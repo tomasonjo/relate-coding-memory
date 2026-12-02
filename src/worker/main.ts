@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { loadConfig, VERSION } from "../config.ts";
 import { MemoryStoreError } from "../core/store.ts";
 import { AgentSdkExtractor } from "../extract/agent-sdk.ts";
+import { DecisionsJudge, withFirstPass, withJudge } from "../extract/decisions.ts";
 import { LocalEmbedder } from "../embed/local.ts";
 import { CaptureService, REPLACED_BY_SESSION } from "../pipeline/capture.ts";
 import { EvolutionService } from "../pipeline/evolution.ts";
@@ -36,15 +37,28 @@ try {
   process.exit(err instanceof MemoryStoreError && err.code === "locked" ? 0 : 1);
 }
 
-const extractor = new AgentSdkExtractor({ model: config.model, log });
+const sdkExtractor = new AgentSdkExtractor({ model: config.model, log });
+// Opt-in: relation verdicts from OpenAI's Decisions API. Extraction and session notes stay with the extraction model.
+const useDecisions = config.judge !== "extractor" && config.openaiApiKey !== undefined;
+if (config.judge !== "extractor" && !useDecisions) log(`RELATE_MEMORY_JUDGE=${config.judge} needs OPENAI_API_KEY; using the extraction model for verdicts`);
+const decisions = useDecisions ? new DecisionsJudge({ apiKey: config.openaiApiKey as string, log }) : undefined;
+// "decisions-first": the fast judge clears what is unrelated, and the extraction model judges the rest.
+const extractor = !decisions ? sdkExtractor : config.judge === "decisions-first" ? withFirstPass(sdkExtractor, decisions, log) : withJudge(sdkExtractor, decisions, log);
 const resolveProject = createProjectResolver();
 const vector = new VectorIndex(new LocalEmbedder(), config.vectorFile);
 const recall = new RecallService(store, { lexical: new LexicalIndex(), vector }, { log, probe: createCodeProbe() });
-const evolution = new EvolutionService(store, extractor, recall, { log });
+const evolution = new EvolutionService(store, extractor, recall, {
+  log,
+  // For eval/judge-bench: the pairs a real store produces. Off unless a file is named.
+  ...(config.comparisonLog !== undefined ? { onComparison: (comparison) => fs.appendFileSync(config.comparisonLog as string, JSON.stringify(comparison) + "\n") } : {}),
+});
 const capture = new CaptureService(store, extractor, {
   // What extraction says the session's own work replaced is recorded as such, not as a statement by the user.
   place: (memory, options) =>
     evolution.place(memory, options?.replaces ? { replaces: options.replaces, by: REPLACED_BY_SESSION } : {}),
+  // An extraction batch is judged in one call when the judge can take one; see EvolutionService.placeBatch.
+  placeBatch: (items) =>
+    evolution.placeBatch(items.map((item) => ({ memory: item.memory, ...(item.replaces ? { replaces: item.replaces, by: REPLACED_BY_SESSION } : {}) }))),
   detectRenames,
   resolveProject,
   log,

@@ -166,9 +166,9 @@ worker after a memory is stored, so capture never waits on it.
   renames come from git.
 - **Reinforce or supersede.** For each new Knowledge item, gather candidates:
   active knowledge sharing a file or entity, plus nearest active neighbours by
-  embedding in the same project. One LLM call classifies each pair as same
-  (reinforce the old one, drop the new), supersedes, refines, contradicts or
-  unrelated.
+  embedding in the same project. One LLM call for all the new Knowledge of an
+  extraction batch classifies each pair as same (reinforce the old one, drop
+  the new), supersedes, refines, contradicts or unrelated.
 - **Replaced by work.** A feature or fix can make existing knowledge untrue
   without anyone stating a new rule. Extraction sees the current knowledge
   about the touched files and names the ids its new knowledge replaces; those
@@ -210,6 +210,84 @@ worker after a memory is stored, so capture never waits on it.
   tool; it stays in the graph as `retracted` with the reason.
 
 Cost stays bounded because only Knowledge items trigger the LLM comparison.
+
+**The bar for retiring.** A verdict changes the graph only above a confidence
+bar: 0.8 for "same" and "supersedes", 0.6 for "refines" and "contradicts", and
+0.6 for a "supersedes" on an item from the same session. A "supersedes" under
+its bar is kept as a conflict. The bar for "supersedes" was 0.9, set on 13
+hand-written replacements. On a set with 75 replacements it cost a quarter of
+them, shown as disputes instead of retired, and it bought nothing: Haiku named
+no pair a replacement wrongly at any confidence, on that set or on 2,447 pairs
+from replayed sessions. It was lowered to 0.8, the value found on one half of
+the set and checked on the other (`eval/RESULTS.md`, "Optimizing for F1").
+These bars are for a judge asked about one item at a time.
+
+**One judge call a batch.** The judge used to be called once for each new
+Knowledge item: 5.7 calls a session in the replays, more than extraction made.
+Now the knowledge of one extraction batch goes to it in one call
+(`EvolutionService.placeBatch`, `RELATION_BATCH_SYSTEM_PROMPT`): 2.3 calls a
+session, 32 seconds of judging in place of 49. The prompt lists each existing
+item once and each new piece with the ids to compare it with, and the rules are
+the same.
+
+- Candidates are gathered for every item before the call, from the store as it
+  was before the batch. An earlier item of the batch is added as a candidate for
+  a later one that names the same file or entity. It has no id yet, so the judge
+  sees it under an id that stands in for it, and the verdict is moved to the
+  stored memory afterwards. In the replays one pair in ten was between items of
+  a batch, and both that called for an action were found through scope.
+- The items are then written in the order extraction gave them. A verdict about
+  an existing item that an earlier piece of the batch retired is dropped.
+- The bars differ. Asked about a batch, Haiku names replacements and conflicts
+  as well as before and is less sure of them, so with the bars above a quarter
+  of the replacements were only shown as disputes. For this judge "supersedes"
+  and "contradicts" are acted on at any confidence. The bar of 0.8 for "same"
+  stays: without it 21 real new items were thrown away as repeats where it lets
+  8 through. The confidence is still asked for; a judge asked for none answers
+  the same but has nothing to hold a repeat back.
+- If the call fails, every item of the batch is stored without links.
+- A single item placed outside a batch (the `remember` tool) is judged by
+  itself, with the bars above. So is every item when the Decisions judge is
+  configured, which takes one item a request.
+
+On the balanced set this scored F1 0.97 against 0.94 for a call an item, with
+no real item wrongly retired, and on the 43 hand-written pairs it got 42 right
+with none wrongly retired or dropped (`eval/RESULTS.md`, "Fewer judge calls").
+Not done: the relations inside the extraction call itself, which would leave
+one call a batch. It judged as well on the few real pairs, but only when handed
+the right existing items, and those have to be chosen before the new items
+exist.
+
+**An optional second judge.** With `RELATE_MEMORY_JUDGE=decisions` and an
+`OPENAI_API_KEY`, the verdict comes from OpenAI's Decisions API instead
+(`src/extract/decisions.ts`): one request per new item with one "choice"
+question per candidate, answered in about 0.3 seconds. Extraction and session
+notes stay with the extraction model, and a failed request falls back to it.
+The endpoint returns a probability for each relation and no text, so the
+probability of the chosen relation is the confidence the thresholds are applied
+to, and links from this judge carry no reason. It is opt-in because it sends
+knowledge statements, and the request of the turn, to a second provider. On the
+43 relation pairs it got 40 right with nothing wrongly retired or dropped,
+against Haiku's 42; local models did not come close (`eval/RESULTS.md`,
+"Relation verdicts"). On 2,447 pairs from replayed real sessions it made the
+fewest costly mistakes of seven judges (one wrong retirement, no wrong drop)
+and retired only 1 of 9 real replacements, where Haiku retired 6: it reads a
+before and an after within one session as a refinement (`eval/RESULTS.md`,
+"Judges on comparisons from real sessions"). So it is the fast choice for a
+store where stale knowledge is caught by the code check anyway, not a
+replacement for the default. `RELATE_MEMORY_JUDGE=decisions-first` uses it for
+what it is good at instead: it is asked first, and when it calls every candidate
+unrelated that is the verdict; any other answer sends the comparison to the
+default judge, whose verdicts are the ones applied. On the judge benchmark it
+cleared 46% of the comparisons from replayed sessions and none that held a
+repeat, a replacement or a conflict, so the verdicts are the default's on every
+measured pair and the judge time of a session drops from 49 to 31 seconds.
+Those 49 seconds are a Haiku call an item, which was the default when this was
+measured; one call a batch takes 32 by itself. With either setting the judge is
+asked about one item at a time, not once a batch.
+Not done: sending a whole turn's comparisons in one request, which the endpoint
+allows (up to 400 questions). Bars set for its probabilities on one half of the
+balanced set did not help on the other half, so it uses the same bars.
 
 ## 6. Recall
 
@@ -275,6 +353,31 @@ What keeps it open to other hosts: the pipelines know only a `host` string and
 normalized events. A host adapter translates that host's hook payloads into
 those events and formats the output. A new host is a folder under `hosts/` and
 an entry in the installer, with no change to storage or pipelines.
+
+The MCP server (`mcp/`) is on the MCP TypeScript SDK v2 and speaks the
+2026-07-28 revision where the client asks for it (`serveStdio` decides per
+connection), so it can use what Claude Code made generally available on
+2026-11-24:
+
+- **Discovery.** `search` and `decisions` carry `anthropic/alwaysLoad`; the
+  other six wait behind Claude Code's tool search. Server instructions say
+  when to reach for memory. In the memory Q&A eval these took sessions that
+  used memory from 8 of 18 to 17 of 18.
+- **A skill over MCP** (`mcp/skills/using-project-memory`), served from the
+  MCP server rather than the plugin's own `skills/` folder, so hosts other
+  than Claude Code that support the extension get it too. It is offered in
+  interactive Claude Code sessions; in the eval it was never loaded.
+- **Elicitation on `retract`.** The call returns `input_required` with a
+  yes/no form; a declined or unanswered confirmation leaves the memory as it
+  was.
+- **No roots request on 2026 connections**, where roots are deprecated: the
+  project comes from `CLAUDE_PROJECT_DIR` or `RELATE_MEMORY_PROJECT_DIR`, and
+  roots are still asked for on a 2025 connection.
+- **Tasks are not used.** Only `remember` is slow (a model verdict, 7 to 13
+  seconds), which is within a tool call's patience.
+
+`RELATE_MEMORY_MCP_FEATURES` (`plain`, `tools`, `all`) switches these off for
+evaluation.
 
 Decisions made when the second, third and fourth host were added:
 

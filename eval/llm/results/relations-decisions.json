@@ -1,0 +1,2456 @@
+{
+  "model": "gpt-6-luna",
+  "cases": 43,
+  "runs": [
+    {
+      "worker": {
+        "requests": 43,
+        "questions_per_request": 1,
+        "seconds_median": 0.3,
+        "seconds_slowest": 0.65,
+        "input_tokens_per_request": 657,
+        "usd_per_request": 0.000066,
+        "refused": 0,
+        "right_top_answer": "40/43",
+        "with_thresholds_on_probability": {
+          "right": "38/43",
+          "wrongly_dropped": 0,
+          "wrongly_retired": 0,
+          "same_found": "8/8",
+          "supersedes_found": "11/13",
+          "mistakes": [
+            "supersedes -> contradicts 0.96",
+            "supersedes -> supersedes 0.59, applied unrelated",
+            "refines -> refines 0.57, applied unrelated",
+            "unrelated -> refines 0.99",
+            "refines -> unrelated 0.55"
+          ]
+        },
+        "verdicts": [
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.95,
+            "confidence": 0.95
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.95,
+            "confidence": 0.95
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.96,
+            "confidence": 0.96
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.91,
+            "confidence": 0.91
+          },
+          {
+            "truth": "supersedes",
+            "raw": "contradicts",
+            "probability": 0.96,
+            "confidence": 0.96
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.59,
+            "confidence": 0.59
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.96,
+            "confidence": 0.96
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.57,
+            "confidence": 0.57
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.66,
+            "confidence": 0.66
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.97,
+            "confidence": 0.97
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.64,
+            "confidence": 0.64
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "refines",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "refines",
+            "raw": "unrelated",
+            "probability": 0.55,
+            "confidence": 0.55
+          }
+        ]
+      },
+      "worker_among_four": {
+        "requests": 43,
+        "questions_per_request": 4,
+        "seconds_median": 0.36,
+        "seconds_slowest": 0.55,
+        "input_tokens_per_request": 1538,
+        "usd_per_request": 0.000154,
+        "refused": 0,
+        "right_top_answer": "40/43",
+        "with_thresholds_on_probability": {
+          "right": "38/43",
+          "wrongly_dropped": 0,
+          "wrongly_retired": 0,
+          "same_found": "8/8",
+          "supersedes_found": "11/13",
+          "mistakes": [
+            "supersedes -> contradicts 0.96",
+            "supersedes -> supersedes 0.59, applied unrelated",
+            "refines -> refines 0.57, applied unrelated",
+            "unrelated -> refines 0.99",
+            "refines -> unrelated 0.55"
+          ]
+        },
+        "verdicts": [
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.95,
+            "confidence": 0.95
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.95,
+            "confidence": 0.95
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.96,
+            "confidence": 0.96
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.91,
+            "confidence": 0.91
+          },
+          {
+            "truth": "supersedes",
+            "raw": "contradicts",
+            "probability": 0.96,
+            "confidence": 0.96
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.59,
+            "confidence": 0.59
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.96,
+            "confidence": 0.96
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.57,
+            "confidence": 0.57
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.66,
+            "confidence": 0.66
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.97,
+            "confidence": 0.97
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.64,
+            "confidence": 0.64
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "refines",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "refines",
+            "raw": "unrelated",
+            "probability": 0.55,
+            "confidence": 0.55
+          }
+        ]
+      },
+      "single": {
+        "requests": 43,
+        "seconds_median": 0.34,
+        "seconds_slowest": 0.65,
+        "input_tokens_per_request": 835,
+        "usd_per_request": 0.000083,
+        "refused": 0,
+        "right_top_answer": "40/43",
+        "with_thresholds_on_probability": {
+          "right": "38/43",
+          "wrongly_dropped": 0,
+          "wrongly_retired": 0,
+          "same_found": "7/8",
+          "supersedes_found": "10/13",
+          "mistakes": [
+            "same -> same 0.58, applied unrelated",
+            "supersedes -> supersedes 0.89, applied contradicts",
+            "supersedes -> supersedes 0.68, applied contradicts",
+            "supersedes -> contradicts 0.79",
+            "refines -> unrelated 0.82"
+          ]
+        },
+        "with_thresholds_on_confidence_field": {
+          "right": "37/43",
+          "wrongly_dropped": 0,
+          "wrongly_retired": 0,
+          "same_found": "7/8",
+          "supersedes_found": "10/13",
+          "mistakes": [
+            "same -> same 0.47, applied unrelated",
+            "supersedes -> supersedes 0.86, applied contradicts",
+            "supersedes -> supersedes 0.60, applied contradicts",
+            "supersedes -> contradicts 0.74",
+            "refines -> refines 0.55, applied unrelated",
+            "refines -> unrelated 0.77"
+          ]
+        },
+        "verdicts": [
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.58,
+            "confidence": 0.47
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.88,
+            "confidence": 0.85
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.89,
+            "confidence": 0.86
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.68,
+            "confidence": 0.6
+          },
+          {
+            "truth": "supersedes",
+            "raw": "contradicts",
+            "probability": 0.79,
+            "confidence": 0.74
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.95,
+            "confidence": 0.94
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.95,
+            "confidence": 0.94
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.64,
+            "confidence": 0.55
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.89,
+            "confidence": 0.86
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.88,
+            "confidence": 0.85
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 0.89,
+            "confidence": 0.86
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 0.97,
+            "confidence": 0.96
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.92,
+            "confidence": 0.9
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "refines",
+            "probability": 0.51,
+            "confidence": 0.39
+          },
+          {
+            "truth": "refines",
+            "raw": "unrelated",
+            "probability": 0.82,
+            "confidence": 0.77
+          }
+        ],
+        "gate": {
+          "unrelated_below_every_same_supersedes_contradicts": "10/10",
+          "margin": 0.35,
+          "refines_lost": "5/7",
+          "probability_by_kind": {
+            "same": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "supersedes": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "refines": [
+              0.42,
+              0.48,
+              0.94,
+              0.95,
+              0.98,
+              0.99,
+              1
+            ],
+            "contradicts": [
+              0.99,
+              1,
+              1,
+              1,
+              1
+            ],
+            "unrelated": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0.01,
+              0.01,
+              0.01,
+              0.64
+            ]
+          }
+        }
+      },
+      "batch": {
+        "requests": 1,
+        "questions": 43,
+        "seconds": 0.54,
+        "input_tokens": 12990,
+        "usd": 0.001299,
+        "refused": 0,
+        "right_top_answer": "40/43",
+        "with_thresholds_on_probability": {
+          "right": "38/43",
+          "wrongly_dropped": 0,
+          "wrongly_retired": 0,
+          "same_found": "8/8",
+          "supersedes_found": "10/13",
+          "mistakes": [
+            "supersedes -> supersedes 0.83, applied contradicts",
+            "supersedes -> contradicts 0.95",
+            "supersedes -> contradicts 0.52, applied unrelated",
+            "refines -> refines 0.53, applied unrelated",
+            "unrelated -> refines 0.97"
+          ]
+        },
+        "with_thresholds_on_confidence_field": {
+          "right": "38/43",
+          "wrongly_dropped": 0,
+          "wrongly_retired": 0,
+          "same_found": "8/8",
+          "supersedes_found": "10/13",
+          "mistakes": [
+            "supersedes -> supersedes 0.79, applied contradicts",
+            "supersedes -> contradicts 0.94",
+            "supersedes -> contradicts 0.40, applied unrelated",
+            "refines -> refines 0.41, applied unrelated",
+            "unrelated -> refines 0.96"
+          ]
+        },
+        "verdicts": [
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.97,
+            "confidence": 0.96
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.83,
+            "confidence": 0.79
+          },
+          {
+            "truth": "supersedes",
+            "raw": "contradicts",
+            "probability": 0.95,
+            "confidence": 0.94
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "contradicts",
+            "probability": 0.52,
+            "confidence": 0.4
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.97,
+            "confidence": 0.96
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.8,
+            "confidence": 0.75
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.53,
+            "confidence": 0.41
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.95,
+            "confidence": 0.94
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 0.95,
+            "confidence": 0.94
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.96,
+            "confidence": 0.95
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.72,
+            "confidence": 0.65
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "refines",
+            "probability": 0.97,
+            "confidence": 0.96
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.77,
+            "confidence": 0.71
+          }
+        ]
+      }
+    },
+    {
+      "worker": {
+        "requests": 43,
+        "questions_per_request": 1,
+        "seconds_median": 0.3,
+        "seconds_slowest": 0.52,
+        "input_tokens_per_request": 657,
+        "usd_per_request": 0.000066,
+        "refused": 0,
+        "right_top_answer": "40/43",
+        "with_thresholds_on_probability": {
+          "right": "38/43",
+          "wrongly_dropped": 0,
+          "wrongly_retired": 0,
+          "same_found": "8/8",
+          "supersedes_found": "11/13",
+          "mistakes": [
+            "supersedes -> contradicts 0.96",
+            "supersedes -> supersedes 0.59, applied unrelated",
+            "refines -> refines 0.57, applied unrelated",
+            "unrelated -> refines 0.99",
+            "refines -> unrelated 0.55"
+          ]
+        },
+        "verdicts": [
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.95,
+            "confidence": 0.95
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.95,
+            "confidence": 0.95
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.96,
+            "confidence": 0.96
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.91,
+            "confidence": 0.91
+          },
+          {
+            "truth": "supersedes",
+            "raw": "contradicts",
+            "probability": 0.96,
+            "confidence": 0.96
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.59,
+            "confidence": 0.59
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.96,
+            "confidence": 0.96
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.57,
+            "confidence": 0.57
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.66,
+            "confidence": 0.66
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.97,
+            "confidence": 0.97
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.64,
+            "confidence": 0.64
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "refines",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "refines",
+            "raw": "unrelated",
+            "probability": 0.55,
+            "confidence": 0.55
+          }
+        ]
+      },
+      "worker_among_four": {
+        "requests": 43,
+        "questions_per_request": 4,
+        "seconds_median": 0.37,
+        "seconds_slowest": 0.75,
+        "input_tokens_per_request": 1538,
+        "usd_per_request": 0.000154,
+        "refused": 0,
+        "right_top_answer": "40/43",
+        "with_thresholds_on_probability": {
+          "right": "38/43",
+          "wrongly_dropped": 0,
+          "wrongly_retired": 0,
+          "same_found": "8/8",
+          "supersedes_found": "11/13",
+          "mistakes": [
+            "supersedes -> contradicts 0.96",
+            "supersedes -> supersedes 0.59, applied unrelated",
+            "refines -> refines 0.57, applied unrelated",
+            "unrelated -> refines 0.99",
+            "refines -> unrelated 0.55"
+          ]
+        },
+        "verdicts": [
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.95,
+            "confidence": 0.95
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.95,
+            "confidence": 0.95
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.96,
+            "confidence": 0.96
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.91,
+            "confidence": 0.91
+          },
+          {
+            "truth": "supersedes",
+            "raw": "contradicts",
+            "probability": 0.96,
+            "confidence": 0.96
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.59,
+            "confidence": 0.59
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.96,
+            "confidence": 0.96
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.57,
+            "confidence": 0.57
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.66,
+            "confidence": 0.66
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.97,
+            "confidence": 0.97
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.64,
+            "confidence": 0.64
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "refines",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "refines",
+            "raw": "unrelated",
+            "probability": 0.55,
+            "confidence": 0.55
+          }
+        ]
+      },
+      "single": {
+        "requests": 43,
+        "seconds_median": 0.34,
+        "seconds_slowest": 0.67,
+        "input_tokens_per_request": 835,
+        "usd_per_request": 0.000083,
+        "refused": 0,
+        "right_top_answer": "40/43",
+        "with_thresholds_on_probability": {
+          "right": "38/43",
+          "wrongly_dropped": 0,
+          "wrongly_retired": 0,
+          "same_found": "7/8",
+          "supersedes_found": "10/13",
+          "mistakes": [
+            "same -> same 0.58, applied unrelated",
+            "supersedes -> supersedes 0.89, applied contradicts",
+            "supersedes -> supersedes 0.68, applied contradicts",
+            "supersedes -> contradicts 0.79",
+            "refines -> unrelated 0.82"
+          ]
+        },
+        "with_thresholds_on_confidence_field": {
+          "right": "37/43",
+          "wrongly_dropped": 0,
+          "wrongly_retired": 0,
+          "same_found": "7/8",
+          "supersedes_found": "10/13",
+          "mistakes": [
+            "same -> same 0.47, applied unrelated",
+            "supersedes -> supersedes 0.86, applied contradicts",
+            "supersedes -> supersedes 0.60, applied contradicts",
+            "supersedes -> contradicts 0.74",
+            "refines -> refines 0.55, applied unrelated",
+            "refines -> unrelated 0.77"
+          ]
+        },
+        "verdicts": [
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.58,
+            "confidence": 0.47
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.88,
+            "confidence": 0.85
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.89,
+            "confidence": 0.86
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.68,
+            "confidence": 0.6
+          },
+          {
+            "truth": "supersedes",
+            "raw": "contradicts",
+            "probability": 0.79,
+            "confidence": 0.74
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.95,
+            "confidence": 0.94
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.95,
+            "confidence": 0.94
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.64,
+            "confidence": 0.55
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.89,
+            "confidence": 0.86
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.88,
+            "confidence": 0.85
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 0.89,
+            "confidence": 0.86
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 0.97,
+            "confidence": 0.96
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.92,
+            "confidence": 0.9
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "refines",
+            "probability": 0.51,
+            "confidence": 0.39
+          },
+          {
+            "truth": "refines",
+            "raw": "unrelated",
+            "probability": 0.82,
+            "confidence": 0.77
+          }
+        ],
+        "gate": {
+          "unrelated_below_every_same_supersedes_contradicts": "10/10",
+          "margin": 0.35,
+          "refines_lost": "5/7",
+          "probability_by_kind": {
+            "same": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "supersedes": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "refines": [
+              0.42,
+              0.48,
+              0.94,
+              0.95,
+              0.98,
+              0.99,
+              1
+            ],
+            "contradicts": [
+              0.99,
+              1,
+              1,
+              1,
+              1
+            ],
+            "unrelated": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0.01,
+              0.01,
+              0.01,
+              0.64
+            ]
+          }
+        }
+      },
+      "batch": {
+        "requests": 1,
+        "questions": 43,
+        "seconds": 0.51,
+        "input_tokens": 12990,
+        "usd": 0.001299,
+        "refused": 0,
+        "right_top_answer": "40/43",
+        "with_thresholds_on_probability": {
+          "right": "38/43",
+          "wrongly_dropped": 0,
+          "wrongly_retired": 0,
+          "same_found": "8/8",
+          "supersedes_found": "10/13",
+          "mistakes": [
+            "supersedes -> supersedes 0.83, applied contradicts",
+            "supersedes -> contradicts 0.95",
+            "supersedes -> contradicts 0.52, applied unrelated",
+            "refines -> refines 0.53, applied unrelated",
+            "unrelated -> refines 0.97"
+          ]
+        },
+        "with_thresholds_on_confidence_field": {
+          "right": "38/43",
+          "wrongly_dropped": 0,
+          "wrongly_retired": 0,
+          "same_found": "8/8",
+          "supersedes_found": "10/13",
+          "mistakes": [
+            "supersedes -> supersedes 0.79, applied contradicts",
+            "supersedes -> contradicts 0.94",
+            "supersedes -> contradicts 0.40, applied unrelated",
+            "refines -> refines 0.41, applied unrelated",
+            "unrelated -> refines 0.96"
+          ]
+        },
+        "verdicts": [
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.97,
+            "confidence": 0.96
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 0.83,
+            "confidence": 0.79
+          },
+          {
+            "truth": "supersedes",
+            "raw": "contradicts",
+            "probability": 0.95,
+            "confidence": 0.94
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "contradicts",
+            "probability": 0.52,
+            "confidence": 0.4
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.97,
+            "confidence": 0.96
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.8,
+            "confidence": 0.75
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.53,
+            "confidence": 0.41
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.99,
+            "confidence": 0.99
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.95,
+            "confidence": 0.94
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 0.95,
+            "confidence": 0.94
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.98,
+            "confidence": 0.98
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 0.96,
+            "confidence": 0.95
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "same",
+            "raw": "same",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.72,
+            "confidence": 0.65
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "unrelated",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "contradicts",
+            "raw": "contradicts",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "supersedes",
+            "raw": "supersedes",
+            "probability": 1,
+            "confidence": 1
+          },
+          {
+            "truth": "unrelated",
+            "raw": "refines",
+            "probability": 0.97,
+            "confidence": 0.96
+          },
+          {
+            "truth": "refines",
+            "raw": "refines",
+            "probability": 0.77,
+            "confidence": 0.71
+          }
+        ]
+      }
+    }
+  ]
+}

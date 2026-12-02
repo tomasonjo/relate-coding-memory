@@ -26,7 +26,13 @@ export interface CaptureOptions {
    * Stores a memory, deciding first whether it repeats or replaces something known.
    * Defaults to writing it straight to the store.
    */
-  place?: (memory: NewMemory, options?: { replaces?: number[] }) => Promise<{ memory: Memory; stored: boolean; actions: string[] }>;
+  place?: (memory: NewMemory, options?: { replaces?: number[] }) => Promise<Placed>;
+  /**
+   * Stores all the memories of one extraction batch, in order, so that what is new in it can be
+   * compared with what is known in one go. Entry i of the answer is for item i.
+   * Defaults to `place` for each in turn.
+   */
+  placeBatch?: (items: { memory: NewMemory; replaces?: number[] }[]) => Promise<({ placement: Placed } | { error: unknown })[]>;
   /** Files renamed under a project root since a time, as paths relative to the root. */
   detectRenames?: (root: string, sinceMs: number) => { from: string; to: string }[];
   /** Called with every memory written, so search indexes can follow the store. */
@@ -45,6 +51,13 @@ const MAX_ALREADY_RECORDED = 25;
 // How much current knowledge about the touched files is shown to extraction.
 const MAX_KNOWN = 12;
 const MAX_EVENT_PATHS = 30;
+/** What became of a memory handed to placement: stored, or folded into the existing one it repeats. */
+export interface Placed {
+  memory: Memory;
+  stored: boolean;
+  actions: string[];
+}
+
 /** How a replacement reported by extraction is recorded: settled by the session's own work, not by the user. */
 export const REPLACED_BY_SESSION = { confidence: 0.9, source: "extraction", reason: "changed by the work of the session that recorded this" } as const;
 
@@ -184,6 +197,7 @@ export class CaptureService {
   private readonly log: (message: string, detail?: unknown) => void;
   private readonly onMemoryStored: (memory: Memory) => void;
   private readonly place: NonNullable<CaptureOptions["place"]>;
+  private readonly placeBatch: NonNullable<CaptureOptions["placeBatch"]>;
   private readonly detectRenames: NonNullable<CaptureOptions["detectRenames"]>;
   private readonly onSessionEnd: (sessionId: string) => void;
 
@@ -208,6 +222,19 @@ export class CaptureService {
           actions.push(`superseded #${id}`);
         }
         return { memory: stored, stored: true, actions };
+      });
+    this.placeBatch =
+      options.placeBatch ??
+      (async (items) => {
+        const out: ({ placement: Placed } | { error: unknown })[] = [];
+        for (const item of items) {
+          try {
+            out.push({ placement: await this.place(item.memory, item.replaces ? { replaces: item.replaces } : {}) });
+          } catch (error) {
+            out.push({ error });
+          }
+        }
+        return out;
       });
     this.detectRenames = options.detectRenames ?? (() => []);
     this.onSessionEnd = options.onSessionEnd ?? (() => {});
@@ -379,16 +406,31 @@ export class CaptureService {
       return;
     }
     const shown = shownBy(events, session.root);
+    // The whole batch goes to placement together: its knowledge is compared with what is known in one judge call.
+    const items: { memory: NewMemory; replaces?: number[] }[] = [];
     for (const memory of extracted) {
       try {
         const replaces = memory.type === "knowledge" ? (memory.replaces ?? []) : [];
-        const placed = await this.place(this.toNewMemory(session, memory, promptNumber, edits, shown), replaces.length > 0 ? { replaces } : {});
-        if (placed.stored) this.onMemoryStored(placed.memory);
-        if (placed.actions.length > 0) this.log("memory placed", { id: placed.memory.id, actions: placed.actions });
+        items.push({ memory: this.toNewMemory(session, memory, promptNumber, edits, shown), ...(replaces.length > 0 ? { replaces } : {}) });
       } catch (err) {
         this.log("memory rejected by store", { session: session.id, title: memory.title, error: String(err) });
       }
     }
+    let results: Awaited<ReturnType<typeof this.placeBatch>> = [];
+    try {
+      results = await this.placeBatch(items);
+    } catch (err) {
+      this.log("placement failed; batch dropped", { session: session.id, memories: items.length, error: String(err) });
+    }
+    results.forEach((result, index) => {
+      if ("error" in result) {
+        this.log("memory rejected by store", { session: session.id, title: items[index]?.memory.title, error: String(result.error) });
+        return;
+      }
+      const placed = result.placement;
+      if (placed.stored) this.onMemoryStored(placed.memory);
+      if (placed.actions.length > 0) this.log("memory placed", { id: placed.memory.id, actions: placed.actions });
+    });
     this.log("batch extracted", { session: session.id, events: events.length, memories: extracted.length });
   }
 

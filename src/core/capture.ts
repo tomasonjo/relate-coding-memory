@@ -138,4 +138,10 @@ export interface Extractor {
   summarize(input: SummaryInput): Promise<ExtractedSummary | null>;
   /** Classifies each existing item against the incoming one. Items left out count as unrelated. */
   relateKnowledge(input: RelationInput): Promise<KnowledgeRelation[]>;
+  /**
+   * The same for several incoming items in one call: the answer's entry i holds the verdicts for
+   * `inputs[i]`. Every input has at least one existing item. An extractor without this is asked
+   * about one item at a time.
+   */
+  relateKnowledgeBatch?(inputs: RelationInput[]): Promise<KnowledgeRelation[][]>;
 }

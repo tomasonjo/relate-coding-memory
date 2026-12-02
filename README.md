@@ -158,6 +158,13 @@ into the worker, the whole stack measures as follows
 | Search end to end (seed, expand, rank) | 5.9 ms | 16.7 ms |
 | Graph on disk | 7.6 MB | 38 MB |
 
+A million mixed operations (mostly file context, a tenth new memories), run
+on a store that grew from 50k to 150k memories, took 44 minutes with no
+errors: file context 1.05 to 2.78 ms p50, search 12.7 to 26.9 ms, session
+start 54 to 107 ms, worker memory 1.1 to 2.1 GB. Session start is slower than
+in the table above because it now checks memories against the code, and two
+of its queries still scan the project before their limit.
+
 Two of the queries the graph exists for. What applies to a file the agent is
 about to open:
 
@@ -237,7 +244,8 @@ graph LR
 ### How knowledge changes
 
 When new knowledge arrives it is compared with what is already known, by scope
-in the graph and by similarity in the search indexes:
+in the graph and by similarity in the search indexes. Everything a batch of
+tool calls produced is compared in one model call:
 
 - A repeat strengthens the existing item (`seen_count`, `last_seen`) instead of
   being stored again.
@@ -290,17 +298,37 @@ for the agent, with ids to follow up on.
 | Tool | Purpose |
 | --- | --- |
 | `search` | Find memories by words or meaning; says why each result matched |
-| `get` | Full detail for chosen ids |
+| `get` | Full detail for chosen ids, including the files each touched |
 | `decisions` | What currently holds, for the project or one file |
 | `why` | Rationale, originating request, scope and evidence for a memory |
 | `history` | The chain of versions that replaced one another |
 | `timeline` | What was recorded around a memory |
 | `remember` | Record something explicitly, optionally replacing an older item |
-| `retract` | Mark knowledge as wrong |
+| `retract` | Mark knowledge as wrong; the user confirms where the client can ask |
 
 `search` seeds from the text and vector indexes, then follows the graph: from
 a matching memory to the knowledge that governs the same files, and from a
 superseded item to its current version.
+
+The server is built on the MCP TypeScript SDK v2 and speaks the 2026-07-28
+revision to clients that ask for it (Claude Code 2.1.x does), and the 2025
+revisions to the rest. On top of the tools it offers:
+
+- **Server instructions**: one paragraph on when to reach for memory.
+- **`search` and `decisions` loaded upfront** (`anthropic/alwaysLoad`), so
+  Claude Code does not hide them behind tool search; the other six are found
+  by search when needed. Titles and read-only hints on all eight.
+- **A skill over MCP**, `using-project-memory`, on when to look, how far to
+  trust what comes back and how to follow a decision. Claude Code 2.1.331 and
+  later lists it as `plugin_relate-memory_memory:using-project-memory` in
+  interactive sessions; it is not offered with `claude -p`.
+- **A confirmation on `retract`** through elicitation, since retracting hides
+  knowledge from every later session.
+
+In the [memory Q&A eval](eval/memory-qa/README.md) these changes took the
+agent from using memory in 8 of 18 sessions to 17 of 18, and from 10 to 17
+correct answers. The skill was offered in every interactive session and
+loaded in none.
 
 ## SWE-ContextBench
 
@@ -377,7 +405,9 @@ verdicts, and claude-mem's own read-gate suite run on relate-memory.
 | --- | --- | --- |
 | `RELATE_MEMORY_DATA_DIR` | `~/.relate-memory` | Where the graph, embeddings and log live |
 | `RELATE_MEMORY_MODEL` | `claude-haiku-5-5` | Model for extraction, summaries and relation verdicts |
+| `RELATE_MEMORY_JUDGE` | unset | `decisions` sends relation verdicts to OpenAI's Decisions API (`gpt-6-luna`) and needs `OPENAI_API_KEY`. A verdict takes about 0.3 s where the default takes about 8 s, and it makes fewer wrong retirements and drops, but on real sessions it retired 1 of 9 replaced items where the default retired 6 ([eval/judge-bench](eval/judge-bench/README.md)). `decisions-first` asks the Decisions API first and the default judge only when it sees any relation: the same verdicts as the default on every measured pair, with the default judge called on about half of the comparisons. With either setting the judge is asked about one new item at a time, where the default asks once for everything a batch produced. See [Your data](#your-data) |
 | `RELATE_MEMORY_PORT` | free port | Worker port; the chosen one is written to `worker.json` |
+| `RELATE_MEMORY_COMPARISON_LOG` | unset | A file every knowledge comparison is appended to as JSON lines. For the judge benchmark; leave unset otherwise |
 | `RELATE_MEMORY_CAPTURE` | on | `off` makes the worker recall-only: memory is still injected and searchable, but sessions are not recorded |
 
 ## Your data
@@ -386,6 +416,10 @@ verdicts, and claude-mem's own read-gate suite run on relate-memory.
   listens on loopback only and requires a token kept in a file only you can read.
 - Tool inputs and outputs from your sessions are sent to Claude for extraction,
   trimmed to a few thousand characters per call.
+- With `RELATE_MEMORY_JUDGE=decisions` or `decisions-first`, each new piece of knowledge is also
+  sent to OpenAI, together with the existing knowledge it is compared with and
+  the request you made in that turn. Tool output is not. Off by default; if the
+  call fails, the verdict falls back to Claude.
 - Wrap anything in `<private>...</private>` and it is removed before it leaves
   the hook process.
 - Stored memory is fed back into later sessions, so text an agent reads can end
