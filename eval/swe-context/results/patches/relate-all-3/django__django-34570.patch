@@ -1,0 +1,19 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index c8f849d..f7f264e 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -738,7 +738,13 @@ class Query(BaseExpression):
+                 field_select_mask = select_mask.setdefault((field_name, relation), {})
+                 field = relation.field
+             else:
+-                field = opts.get_field(field_name).field
++                reverse_rel = opts.get_field(field_name)
++                # Virtual fields such as many-to-many and generic foreign keys
++                # can't be deferred but have historically been accepted;
++                # ignore them.
++                if not hasattr(reverse_rel, "field"):
++                    continue
++                field = reverse_rel.field
+                 field_select_mask = select_mask.setdefault(field, {})
+             related_model = field.model._meta.concrete_model
+             self._get_defer_select_mask(

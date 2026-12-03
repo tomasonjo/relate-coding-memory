@@ -1,0 +1,90 @@
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index 1753122..e93ec41 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -124,6 +124,17 @@ def intersection(self, other):
+         """
+         return self.intersect(other)
+ 
++    @property
++    def is_empty(self):
++        """
++        Return True if the set is empty, False if it is not, and None if
++        this cannot be determined (e.g. ``Interval(x, y)``).
++        """
++        return self._eval_is_empty()
++
++    def _eval_is_empty(self):
++        return None
++
+     def is_disjoint(self, other):
+         """
+         Returns True if 'self' and 'other' are disjoint
+@@ -603,6 +614,11 @@ def __contains__(self, other):
+         return b
+ 
+ 
++def _rel(r):
++    # True/False for a decided relational, None otherwise
++    return bool(r) if r in (true, false) else None
++
++
+ class ProductSet(Set):
+     """
+     Represents a Cartesian Product of Sets.
+@@ -644,6 +660,10 @@ class ProductSet(Set):
+     """
+     is_ProductSet = True
+ 
++    def _eval_is_empty(self):
++        from sympy.core.logic import fuzzy_or
++        return fuzzy_or(s.is_empty for s in self.args)
++
+     def __new__(cls, *sets, **assumptions):
+         def flatten(arg):
+             if isinstance(arg, Set):
+@@ -806,6 +826,13 @@ class Interval(Set, EvalfMixin):
+     """
+     is_Interval = True
+ 
++    def _eval_is_empty(self):
++        from sympy.core.logic import fuzzy_not
++        a, b = self.start, self.end
++        if self.left_open or self.right_open:
++            return fuzzy_not(_rel(a < b))
++        return fuzzy_not(_rel(a <= b))
++
+     def __new__(cls, start, end, left_open=False, right_open=False):
+ 
+         start = _sympify(start)
+@@ -1054,6 +1081,10 @@ class Union(Set, LatticeOp, EvalfMixin):
+     """
+     is_Union = True
+ 
++    def _eval_is_empty(self):
++        from sympy.core.logic import fuzzy_and
++        return fuzzy_and(s.is_empty for s in self.args)
++
+     @property
+     def identity(self):
+         return S.EmptySet
+@@ -1469,6 +1500,9 @@ class EmptySet(with_metaclass(Singleton, Set)):
+     is_EmptySet = True
+     is_FiniteSet = True
+ 
++    def _eval_is_empty(self):
++        return True
++
+     @property
+     def _measure(self):
+         return 0
+@@ -1578,6 +1612,9 @@ class FiniteSet(Set, EvalfMixin):
+     is_FiniteSet = True
+     is_iterable = True
+ 
++    def _eval_is_empty(self):
++        return len(self) == 0
++
+     def __new__(cls, *args, **kwargs):
+         evaluate = kwargs.get('evaluate', global_evaluate[0])
+         if evaluate:

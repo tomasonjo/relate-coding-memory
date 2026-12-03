@@ -1,0 +1,50 @@
+diff --git a/requests/utils.py b/requests/utils.py
+index 6a3ed90..9b574a2 100644
+--- a/requests/utils.py
++++ b/requests/utils.py
+@@ -12,6 +12,7 @@ import cgi
+ import codecs
+ import collections
+ import io
++import itertools
+ import os
+ import re
+ import socket
+@@ -20,6 +21,7 @@ import warnings
+ 
+ from . import __version__
+ from . import certs
++from .packages import chardet
+ from .compat import parse_http_list as _parse_list_header
+ from .compat import (quote, urlparse, bytes, str, OrderedDict, unquote, is_py2,
+                      builtin_str, getproxies, proxy_bypass, urlunparse,
+@@ -368,12 +370,27 @@ def get_encoding_from_headers(headers):
+ def stream_decode_response_unicode(iterator, r):
+     """Stream decodes a iterator."""
+ 
+-    if r.encoding is None:
++    encoding = r.encoding
++
++    if encoding is None:
++        iterator = iter(iterator)
++        if r._content_consumed and not isinstance(r._content, bool):
++            encoding = r.apparent_encoding
++        else:
++            # Don't consume the stream: guess from the first chunk only.
++            try:
++                first = next(iterator)
++            except StopIteration:
++                return
++            encoding = chardet.detect(first)['encoding']
++            iterator = itertools.chain([first], iterator)
++
++    if encoding is None:
+         for item in iterator:
+             yield item
+         return
+ 
+-    decoder = codecs.getincrementaldecoder(r.encoding)(errors='replace')
++    decoder = codecs.getincrementaldecoder(encoding)(errors='replace')
+     for chunk in iterator:
+         rv = decoder.decode(chunk)
+         if rv:

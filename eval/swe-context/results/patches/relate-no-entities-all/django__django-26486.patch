@@ -1,0 +1,33 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 6946c27..4f721c5 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -629,6 +629,8 @@ class Query(object):
+                 # (if it's not a reverse relation) to the things we select.
+                 if not is_reverse_o2o(source):
+                     must_include[old_model].add(source)
++                else:
++                    add_to_dict(must_include, cur_model, source.remote_field)
+                 add_to_dict(must_include, cur_model, opts.pk)
+             field = opts.get_field(parts[-1])
+             is_reverse_object = field.auto_created and not field.concrete
+diff --git a/tests/select_related_onetoone/tests.py b/tests/select_related_onetoone/tests.py
+index b047168..923c7a1 100644
+--- a/tests/select_related_onetoone/tests.py
++++ b/tests/select_related_onetoone/tests.py
+@@ -175,7 +175,6 @@ class ReverseSelectRelatedTestCase(TestCase):
+             self.assertEqual(p.child1.child4.value, p.child1.value)
+             self.assertEqual(p.child1.child4.value4, 4)
+ 
+-    @unittest.expectedFailure
+     def test_inheritance_deferred(self):
+         c = Child4.objects.create(name1='n1', name2='n2', value=1, value4=4)
+         with self.assertNumQueries(1):
+@@ -192,7 +191,6 @@ class ReverseSelectRelatedTestCase(TestCase):
+         with self.assertNumQueries(1):
+             self.assertEqual(p.child1.name2, 'n2')
+ 
+-    @unittest.expectedFailure
+     def test_inheritance_deferred2(self):
+         c = Child4.objects.create(name1='n1', name2='n2', value=1, value4=4)
+         qs = Parent2.objects.select_related('child1', 'child4').only(

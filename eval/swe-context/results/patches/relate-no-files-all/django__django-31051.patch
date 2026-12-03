@@ -1,0 +1,62 @@
+diff --git a/django/core/management/commands/dumpdata.py b/django/core/management/commands/dumpdata.py
+index 2968f74..aa5e2df 100644
+--- a/django/core/management/commands/dumpdata.py
++++ b/django/core/management/commands/dumpdata.py
+@@ -144,7 +144,17 @@ class Command(BaseCommand):
+             Collate the objects to be serialized. If count_only is True, just
+             count the number of objects to be serialized.
+             """
+-            models = serializers.sort_dependencies(app_list.items())
++            if use_natural_foreign_keys:
++                models = serializers.sort_dependencies(app_list.items(), allow_cycles=True)
++            else:
++                # There is no need to sort dependencies when natural foreign
++                # keys are not used.
++                models = []
++                for app_config, model_list in app_list.items():
++                    if model_list is None:
++                        models.extend(app_config.get_models())
++                    else:
++                        models.extend(model_list)
+             for model in models:
+                 if model in excluded_models:
+                     continue
+diff --git a/django/core/serializers/__init__.py b/django/core/serializers/__init__.py
+index d0e504a..d79a497 100644
+--- a/django/core/serializers/__init__.py
++++ b/django/core/serializers/__init__.py
+@@ -156,7 +156,7 @@ def _load_serializers():
+     _serializers = serializers
+ 
+ 
+-def sort_dependencies(app_list):
++def sort_dependencies(app_list, allow_cycles=False):
+     """Sort a list of (app_config, models) pairs into a single list of models.
+ 
+     The single list of models is sorted so that any model with a natural key
+@@ -222,13 +222,19 @@ def sort_dependencies(app_list):
+             else:
+                 skipped.append((model, deps))
+         if not changed:
+-            raise RuntimeError(
+-                "Can't resolve dependencies for %s in serialized app list." %
+-                ', '.join(
+-                    model._meta.label
+-                    for model, deps in sorted(skipped, key=lambda obj: obj[0].__name__)
++            if allow_cycles:
++                # Break the cycle: add one skipped model, ignoring its
++                # unmet dependencies.
++                model, _ = skipped.pop()
++                model_list.append(model)
++            else:
++                raise RuntimeError(
++                    "Can't resolve dependencies for %s in serialized app list." %
++                    ', '.join(
++                        model._meta.label
++                        for model, deps in sorted(skipped, key=lambda obj: obj[0].__name__)
++                    )
+                 )
+-            )
+         model_dependencies = skipped
+ 
+     return model_list

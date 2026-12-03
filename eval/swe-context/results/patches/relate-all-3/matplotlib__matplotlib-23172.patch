@@ -1,0 +1,16 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56..3ea63ea 100644
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1087,7 +1087,10 @@ def rc_context(rc=None, fname=None):
+              plt.plot(x, y)  # uses 'print.rc'
+ 
+     """
+-    orig = rcParams.copy()
++    orig = dict(rcParams.copy())
++    # Don't restore the backend: it may have been resolved inside the block,
++    # and restoring the auto-backend sentinel would drop the figures' backend.
++    del orig['backend']
+     try:
+         if fname:
+             rc_file(fname)

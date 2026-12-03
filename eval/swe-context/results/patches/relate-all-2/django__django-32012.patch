@@ -1,0 +1,50 @@
+diff --git a/django/db/backends/base/creation.py b/django/db/backends/base/creation.py
+index 503f7f5..efd9d16 100644
+--- a/django/db/backends/base/creation.py
++++ b/django/db/backends/base/creation.py
+@@ -58,10 +58,18 @@ class BaseDatabaseCreation:
+         settings.DATABASES[self.connection.alias]["NAME"] = test_database_name
+         self.connection.settings_dict["NAME"] = test_database_name
+ 
+-        if self.connection.settings_dict['TEST']['MIGRATE']:
+-            # We report migrate messages at one level lower than that
+-            # requested. This ensures we don't get flooded with messages during
+-            # testing (unless you really ask to be flooded).
++        # We report migrate messages at one level lower than that
++        # requested. This ensures we don't get flooded with messages during
++        # testing (unless you really ask to be flooded).
++        migrate = self.connection.settings_dict['TEST']['MIGRATE']
++        if not migrate:
++            # Disable migrations for all apps so their tables are created
++            # directly from models (syncdb).
++            old_migration_modules = settings.MIGRATION_MODULES
++            settings.MIGRATION_MODULES = {
++                app_config.label: None for app_config in apps.get_app_configs()
++            }
++        try:
+             call_command(
+                 'migrate',
+                 verbosity=max(verbosity - 1, 0),
+@@ -69,6 +77,9 @@ class BaseDatabaseCreation:
+                 database=self.connection.alias,
+                 run_syncdb=True,
+             )
++        finally:
++            if not migrate:
++                settings.MIGRATION_MODULES = old_migration_modules
+ 
+         # We then serialize the current state of the database into a string
+         # and store it on the connection. This slightly horrific process is so people
+@@ -99,12 +110,9 @@ class BaseDatabaseCreation:
+         """
+         # Iteratively return every object for all models to serialize.
+         def get_objects():
+-            from django.db.migrations.loader import MigrationLoader
+-            loader = MigrationLoader(self.connection)
+             for app_config in apps.get_app_configs():
+                 if (
+                     app_config.models_module is not None and
+-                    app_config.label in loader.migrated_apps and
+                     app_config.name not in settings.TEST_NON_SERIALIZED_APPS
+                 ):
+                     for model in app_config.get_models():

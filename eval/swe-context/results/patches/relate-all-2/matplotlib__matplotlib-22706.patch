@@ -1,0 +1,21 @@
+diff --git a/lib/matplotlib/widgets.py b/lib/matplotlib/widgets.py
+index da5b40a..5416279 100644
+--- a/lib/matplotlib/widgets.py
++++ b/lib/matplotlib/widgets.py
+@@ -904,12 +904,16 @@ class RangeSlider(SliderBase):
+             xy[2] = .75, val[1]
+             xy[3] = .75, val[0]
+             xy[4] = .25, val[0]
++            self._handles[0].set_ydata([val[0]])
++            self._handles[1].set_ydata([val[1]])
+         else:
+             xy[0] = val[0], .25
+             xy[1] = val[0], .75
+             xy[2] = val[1], .75
+             xy[3] = val[1], .25
+             xy[4] = val[0], .25
++            self._handles[0].set_xdata([val[0]])
++            self._handles[1].set_xdata([val[1]])
+         self.poly.xy = xy
+         self.valtext.set_text(self._format(val))
+         if self.drawon:

@@ -29,10 +29,13 @@ Per task in [results/results-all.json](results/results-all.json).
 | relate-coding-memory now (knowledge only) | **40** | 10 | 1 |
 | relate-coding-memory with events and notes (`fe1cbb5`) | 35 | 9 | 5 |
 
-relate-coding-memory as it is now is the only arm clearly ahead of no plugin. The
-exact sign test gives p = 0.012, or 0.035 corrected for three comparisons.
-It is one run, and a second run of no plugin and of this arm would say how
-much of the gap is real. On the pilot and holdout sets the four arms solved
+In this first run relate-coding-memory was the only arm clearly ahead of no
+plugin (exact sign test p = 0.012, or 0.035 corrected for three comparisons).
+Run again, it solved 36 and 36, and claude-mem 37: the lead did not repeat
+and the two plugins are not separated. No plugin was run once. See "All 97
+tasks, repeated" in [../RESULTS.md](../RESULTS.md); the later runs are the
+labels `relate-all-2`, `relate-all-3`, `claude-mem-all-2`,
+`relate-no-entities-all` and `relate-no-files-all` in the results file. On the pilot and holdout sets the four arms solved
 7, 7, 8 and 8, in line with the earlier runs below. Details and what this
 does not show: [../RESULTS.md](../RESULTS.md), "All 97 tasks, four arms".
 

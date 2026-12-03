@@ -1,0 +1,24 @@
+diff --git a/sympy/polys/partfrac.py b/sympy/polys/partfrac.py
+index 612b8f4..2e891e4 100644
+--- a/sympy/polys/partfrac.py
++++ b/sympy/polys/partfrac.py
+@@ -127,6 +127,9 @@ def apart(f, x=None, full=False, **options):
+ 
+     common, P, Q = P.cancel(Q)
+ 
++    if not P.domain.is_Field or not Q.domain.is_Field:
++        P, Q = P.to_field(), Q.to_field()
++
+     poly, P = P.div(Q, auto=True)
+     P, Q = P.rat_clear_denoms(Q)
+ 
+@@ -333,6 +336,9 @@ def apart_list(f, x=None, dummies=None, **options):
+ 
+     common, P, Q = P.cancel(Q)
+ 
++    if not P.domain.is_Field or not Q.domain.is_Field:
++        P, Q = P.to_field(), Q.to_field()
++
+     poly, P = P.div(Q, auto=True)
+     P, Q = P.rat_clear_denoms(Q)
+ 

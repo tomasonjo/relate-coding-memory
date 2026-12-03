@@ -1,0 +1,13 @@
+diff --git a/django/views/generic/base.py b/django/views/generic/base.py
+index ab800eb..76bdc92 100644
+--- a/django/views/generic/base.py
++++ b/django/views/generic/base.py
+@@ -76,7 +76,7 @@ class View:
+ 
+         # and possible attributes set by decorators
+         # like csrf_exempt from dispatch
+-        update_wrapper(view, cls.dispatch, assigned=())
++        view.__dict__.update(cls.dispatch.__dict__)
+         return view
+ 
+     def setup(self, request, *args, **kwargs):

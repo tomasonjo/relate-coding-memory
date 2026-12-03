@@ -1,0 +1,31 @@
+diff --git a/sympy/sets/fancysets.py b/sympy/sets/fancysets.py
+index 1940d80..3c4930e 100644
+--- a/sympy/sets/fancysets.py
++++ b/sympy/sets/fancysets.py
+@@ -428,7 +428,10 @@ def _contains(self, other):
+                     if not dom:
+                         # there is no solution in common
+                         return False
+-                return not isinstance(dom, Intersection)
++                if isinstance(dom, Intersection):
++                    # a symbolic condition remains, so membership is unknown
++                    return None
++                return True
+         for soln in solns:
+             try:
+                 if soln in self.base_set:
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index be1900f..dda0b05 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -1401,7 +1401,9 @@ def _handle_finite_sets(args):
+                     # and add this as a new arg
+                     contained = [x for x in symbolic_s_list
+                         if sympify(v.contains(x)) is S.true]
+-                    if contained != symbolic_s_list:
++                    if contained != symbolic_s_list or (
++                            not symbolic_s_list and
++                            any(x.has(Symbol) for x in v)):
+                         other.append(
+                             v - FiniteSet(
+                             *contained, evaluate=False))

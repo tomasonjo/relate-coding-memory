@@ -1,0 +1,52 @@
+diff --git a/lib/matplotlib/idgets.py b/lib/matplotlib/idgets.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/lib/matplotlib/widgets.py b/lib/matplotlib/widgets.py
+index ed130e6..2bafa50 100644
+--- a/lib/matplotlib/widgets.py
++++ b/lib/matplotlib/widgets.py
+@@ -13,6 +13,7 @@ from contextlib import ExitStack
+ import copy
+ import itertools
+ from numbers import Integral, Number
++import weakref
+ 
+ from cycler import cycler
+ import numpy as np
+@@ -131,9 +132,10 @@ class AxesWidget(Widget):
+ 
+     def __init__(self, ax):
+         self.ax = ax
+-        self.canvas = ax.figure.canvas
+         self._cids = []
+ 
++    canvas = property(lambda self: self.ax.figure.canvas)
++
+     def connect_event(self, event, callback):
+         """
+         Connect a callback function with an event.
+@@ -2574,7 +2576,7 @@ class SpanSelector(_SelectorWidget):
+         self.ignore_event_outside = ignore_event_outside
+ 
+         # Reset canvas so that `new_axes` connects events.
+-        self.canvas = None
++        self._connected_canvas = None
+         self.new_axes(ax, _props=props)
+ 
+         # Setup handles
+@@ -2591,11 +2593,12 @@ class SpanSelector(_SelectorWidget):
+     def new_axes(self, ax, *, _props=None):
+         """Set SpanSelector to operate on a new Axes."""
+         self.ax = ax
+-        if self.canvas is not ax.figure.canvas:
+-            if self.canvas is not None:
++        if (self._connected_canvas is None
++                or self._connected_canvas() is not ax.figure.canvas):
++            if self._connected_canvas is not None:
+                 self.disconnect_events()
+ 
+-            self.canvas = ax.figure.canvas
++            self._connected_canvas = weakref.ref(ax.figure.canvas)
+             self.connect_default_events()
+ 
+         # Reset

@@ -1,0 +1,79 @@
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index be1900f..a8b32a2 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -1380,43 +1380,40 @@ def _handle_finite_sets(args):
+         res = FiniteSet(
+             *res, evaluate=False) if res else S.EmptySet
+         if unk:
+-            symbolic_s_list = [x for x in s if x.has(Symbol)]
+-            non_symbolic_s = s - FiniteSet(
+-                *symbolic_s_list, evaluate=False)
+-            while fs_args:
+-                v = fs_args.pop()
+-                if all(i == j for i, j in zip_longest(
+-                        symbolic_s_list,
+-                        (x for x in v if x.has(Symbol)))):
+-                    # all the symbolic elements of `v` are the same
+-                    # as in `s` so remove the non-symbol containing
+-                    # expressions from `unk`, since they cannot be
+-                    # contained
+-                    for x in non_symbolic_s:
+-                        if x in unk:
+-                            unk.remove(x)
+-                else:
+-                    # if only a subset of elements in `s` are
+-                    # contained in `v` then remove them from `v`
+-                    # and add this as a new arg
+-                    contained = [x for x in symbolic_s_list
+-                        if sympify(v.contains(x)) is S.true]
+-                    if contained != symbolic_s_list:
+-                        other.append(
+-                            v - FiniteSet(
+-                            *contained, evaluate=False))
+-                    else:
+-                        pass  # for coverage
+-
++            # an unknown element x is redundant if it is not literally in
++            # some set v only because it might equal elements of v that are
++            # themselves candidates for the intersection
++            cand = set(res.args if res else []) | set(unk)
++            def _redundant(x):
++                if all(v.contains(x) == True for v in fs_args):
++                    return False
++                for v in fs_args:
++                    if v.contains(x) == True:
++                        continue
++                    for e in v:
++                        if e in cand and e != x:
++                            continue
++                        if Eq(x, e) is not S.false:
++                            return False
++                return True
++            red = [x for x in unk if _redundant(x)]
++            unk = [x for x in unk if not any(x is r for r in red)]
++            if not unk:
++                return res
++            # finite sets that surely contain every unknown element
++            # impose no further condition
++            rest = [v for v in fs_args
++                if not all(v.contains(x) == True for x in unk)]
+             other_sets = Intersection(*other)
+             if not other_sets:
+-                return S.EmptySet  # b/c we use evaluate=False below
+-            elif other_sets == S.UniversalSet:
+-                res += FiniteSet(*unk)
+-            else:
++                return S.EmptySet
++            if other_sets != S.UniversalSet:
++                rest.append(other_sets)
++            if rest:
+                 res += Intersection(
+-                    FiniteSet(*unk),
+-                    other_sets, evaluate=False)
++                    FiniteSet(*unk), *rest, evaluate=False)
++            else:
++                res += FiniteSet(*unk)
+         return res
+ 
+     def as_relational(self, symbol):

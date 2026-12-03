@@ -1,0 +1,22 @@
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index be1900f..296a8f4 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -1361,6 +1361,8 @@ def _handle_finite_sets(args):
+             binary=True)
+         if not fs_args:
+             return
++        # remove repeated sets (preserving order)
++        fs_args = [a for i, a in enumerate(fs_args) if a not in fs_args[:i]]
+         fs_args.sort(key=len)
+         s = fs_args[0]
+         fs_args = fs_args[1:]
+@@ -1401,7 +1403,7 @@ def _handle_finite_sets(args):
+                     # and add this as a new arg
+                     contained = [x for x in symbolic_s_list
+                         if sympify(v.contains(x)) is S.true]
+-                    if contained != symbolic_s_list:
++                    if contained != symbolic_s_list or not symbolic_s_list:
+                         other.append(
+                             v - FiniteSet(
+                             *contained, evaluate=False))

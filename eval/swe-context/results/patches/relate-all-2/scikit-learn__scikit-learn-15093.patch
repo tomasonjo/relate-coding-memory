@@ -1,0 +1,17 @@
+diff --git a/sklearn/utils/validation.py b/sklearn/utils/validation.py
+index 4b953cd..15f5cc9 100644
+--- a/sklearn/utils/validation.py
++++ b/sklearn/utils/validation.py
+@@ -462,6 +462,12 @@ def check_array(array, accept_sparse=False, accept_large_sparse=True,
+             dtype = None
+ 
+     if isinstance(dtype, (list, tuple)):
++        if (dtype_orig is None and dtypes_orig is not None
++                and len(dtypes_orig) > 0
++                and all(d == dtypes_orig[0] for d in dtypes_orig)
++                and hasattr(dtypes_orig[0], 'kind')):
++            # DataFrame with a single common dtype
++            dtype_orig = dtypes_orig[0]
+         if dtype_orig is not None and dtype_orig in dtype:
+             # no dtype conversion required
+             dtype = None

@@ -1,0 +1,53 @@
+diff --git a/sympy/assumptions/refine.py b/sympy/assumptions/refine.py
+index 3f39790..851fe61 100644
+--- a/sympy/assumptions/refine.py
++++ b/sympy/assumptions/refine.py
+@@ -395,6 +395,20 @@ def refine_matrixelement(expr, assumptions):
+             return expr
+         return MatrixElement(matrix, j, i)
+ 
++def refine_Eq(expr, assumptions):
++    """Refine Eq using is_eq with the given assumptions."""
++    from sympy.core.relational import is_eq
++    r = is_eq(expr.lhs, expr.rhs, assumptions)
++    return expr if r is None else S(r)
++
++
++def refine_Ne(expr, assumptions):
++    """Refine Ne using is_neq with the given assumptions."""
++    from sympy.core.relational import is_neq
++    r = is_neq(expr.lhs, expr.rhs, assumptions)
++    return expr if r is None else S(r)
++
++
+ handlers_dict = {
+     'Abs': refine_abs,
+     'Pow': refine_Pow,
+@@ -403,5 +417,7 @@ def refine_matrixelement(expr, assumptions):
+     'im': refine_im,
+     'arg': refine_arg,
+     'sign': refine_sign,
+-    'MatrixElement': refine_matrixelement
++    'MatrixElement': refine_matrixelement,
++    'Equality': refine_Eq,
++    'Unequality': refine_Ne,
+ }  # type: Dict[str, Callable[[Expr, Boolean], Expr]]
+diff --git a/sympy/core/relational.py b/sympy/core/relational.py
+index 6c4b5ea..4a108f0 100644
+--- a/sympy/core/relational.py
++++ b/sympy/core/relational.py
+@@ -1242,12 +1242,12 @@ def is_ge(lhs, rhs):
+                     return rv
+ 
+ 
+-def is_neq(lhs, rhs):
++def is_neq(lhs, rhs, assumptions=None):
+     """Fuzzy bool for lhs does not equal rhs.
+ 
+     See the docstring for is_eq for more
+     """
+-    return fuzzy_not(is_eq(lhs, rhs))
++    return fuzzy_not(is_eq(lhs, rhs, assumptions))
+ 
+ 
+ def is_eq(lhs, rhs, assumptions=None):

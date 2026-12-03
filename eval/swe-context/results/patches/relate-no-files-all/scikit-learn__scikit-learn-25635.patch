@@ -1,0 +1,48 @@
+diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py
+index 5eaef2f..c554112 100644
+--- a/sklearn/utils/multiclass.py
++++ b/sklearn/utils/multiclass.py
+@@ -41,6 +41,26 @@ _FN_UNIQUE_LABELS = {
+ }
+ 
+ 
++def _convert_nullable_pandas(y):
++    """Convert nullable pandas dtypes (Int64, Float64, boolean) to numpy dtypes."""
++    dtype = getattr(y, "dtype", None)
++    if dtype is not None and getattr(dtype, "name", None) in (
++        "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64",
++        "Float32", "Float64", "boolean",
++    ):
++        name = dtype.name
++        if name == "boolean":
++            np_dtype = "bool"
++        else:
++            np_dtype = name.lower()
++        try:
++            return y.to_numpy(dtype=np_dtype)
++        except (ValueError, TypeError):
++            # contains missing values: let validation deal with it
++            return y.to_numpy(dtype="float64", na_value=np.nan)
++    return y
++
++
+ def unique_labels(*ys):
+     """Extract an ordered array of unique labels.
+ 
+@@ -73,6 +93,7 @@ def unique_labels(*ys):
+     >>> unique_labels([1, 2, 10], [5, 11])
+     array([ 1,  2,  5, 10, 11])
+     """
++    ys = tuple(_convert_nullable_pandas(y) for y in ys)
+     xp, is_array_api = get_namespace(*ys)
+     if not ys:
+         raise ValueError("No argument has been passed.")
+@@ -291,6 +312,8 @@ def type_of_target(y, input_name=""):
+             "Expected array-like (array or non-string sequence), got %r" % y
+         )
+ 
++    y = _convert_nullable_pandas(y)
++
+     sparse_pandas = y.__class__.__name__ in ["SparseSeries", "SparseArray"]
+     if sparse_pandas:
+         raise ValueError("y cannot be class 'SparseSeries' or 'SparseArray'")

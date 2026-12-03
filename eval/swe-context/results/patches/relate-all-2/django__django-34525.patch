@@ -1,0 +1,29 @@
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index b89b6b5..191a977 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -949,17 +949,19 @@ class RenameIndex(IndexOperation):
+ 
+     def state_forwards(self, app_label, state):
+         if self.old_fields:
+-            state.add_index(
+-                app_label,
+-                self.model_name_lower,
+-                models.Index(fields=self.old_fields, name=self.new_name),
+-            )
++            # Remove index_together first so the model isn't reloaded with both
++            # the old option and the new index (which warns).
+             state.remove_model_options(
+                 app_label,
+                 self.model_name_lower,
+                 AlterIndexTogether.option_name,
+                 self.old_fields,
+             )
++            state.add_index(
++                app_label,
++                self.model_name_lower,
++                models.Index(fields=self.old_fields, name=self.new_name),
++            )
+         else:
+             state.rename_index(
+                 app_label, self.model_name_lower, self.old_name, self.new_name

@@ -274,10 +274,12 @@ set and checked on the holdout set, not the other way round.
   extracted. A rule the user states in conversation, or something learned by
   reading alone, is not recorded unless `remember` is used. Outside a git repository an edit made through the shell
   is not seen.
-- On all 97 tasks of SWE-ContextBench, one run per arm, relate-coding-memory solved
-  40 against 31 without a plugin, 34 with claude-mem and 35 with the earlier
-  version that held events (`eval/RESULTS.md`, "All 97 tasks, four arms").
-  That has not been repeated. On the 20 tuning and holdout tasks no arm
+- On all 97 tasks of SWE-ContextBench relate-coding-memory solved 40, 36 and
+  36 in three runs, claude-mem 34 and 37, the earlier version that held
+  events 35, and the one run without a plugin 31 (`eval/RESULTS.md`, "All 97
+  tasks, repeated"). The first run's lead (p = 0.012) did not repeat, the two
+  plugins are not separated, 17 tasks change outcome between runs of one arm,
+  and no plugin was run once. On the 20 tuning and holdout tasks no arm
   separates, and a summary of the earlier session handed to the solver did
   worse than nothing ("The ceiling"): do not tune memory for the resolve rate
   of those 20.

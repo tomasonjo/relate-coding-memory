@@ -1,0 +1,36 @@
+diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py
+index 09e2b00..a709126 100644
+--- a/sympy/printing/pretty/pretty.py
++++ b/sympy/printing/pretty/pretty.py
+@@ -917,10 +917,11 @@ def _print_BasisDependent(self, expr):
+                 else:
+                     #We always wrap the measure numbers in
+                     #parentheses
+-                    arg_str = self._print(
+-                        v).parens()[0]
+-
+-                    o1.append(arg_str + ' ' + k._pretty_form)
++                    arg_pform = self._print(v)
++                    arg_pform = prettyForm(*arg_pform.parens())
++                    arg_pform = prettyForm(*arg_pform.right(
++                        ' ' + k._pretty_form))
++                    o1.append(u'\n'.join(arg_pform.picture))
+                 vectstrs.append(k._pretty_form)
+ 
+         #outstr = u("").join(o1)
+@@ -931,15 +932,6 @@ def _print_BasisDependent(self, expr):
+         #Fixing the newlines
+         lengths = []
+         strs = ['']
+-        for i, partstr in enumerate(o1):
+-            # XXX: What is this hack?
+-            if '\n' in partstr:
+-                tempstr = partstr
+-                tempstr = tempstr.replace(vectstrs[i], '')
+-                tempstr = tempstr.replace(u'\N{RIGHT PARENTHESIS UPPER HOOK}',
+-                                          u'\N{RIGHT PARENTHESIS UPPER HOOK}'
+-                                          + ' ' + vectstrs[i])
+-                o1[i] = tempstr
+         o1 = [x.split('\n') for x in o1]
+         n_newlines = max([len(x) for x in o1])
+         for parts in o1:

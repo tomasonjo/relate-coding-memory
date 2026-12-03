@@ -10,24 +10,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 11,
    "claude-mem-all": 5,
    "relate-all": 8,
-   "relate-events-all": 9
+   "relate-events-all": 9,
+   "claude-mem-all-2": 10,
+   "relate-all-2": 11,
+   "relate-all-3": 9,
+   "relate-no-entities-all": 8,
+   "relate-no-files-all": 10
   },
   "costUsd": {
    "none-all": 0.076,
    "claude-mem-all": 0.129,
    "relate-all": 0.073,
-   "relate-events-all": 0.075
+   "relate-events-all": 0.075,
+   "claude-mem-all-2": 0.097,
+   "relate-all-2": 0.088,
+   "relate-all-3": 0.074,
+   "relate-no-entities-all": 0.074,
+   "relate-no-files-all": 0.08
   },
   "startContextChars": {
    "claude-mem-all": 3496,
    "relate-all": 1895,
-   "relate-events-all": 2300
+   "relate-events-all": 2300,
+   "claude-mem-all-2": 4440,
+   "relate-all-2": 2021,
+   "relate-all-3": 2030,
+   "relate-no-entities-all": 2378,
+   "relate-no-files-all": 2702
   },
   "fileContexts": {
    "relate-all": 0,
@@ -45,24 +65,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 4,
    "claude-mem-all": 3,
    "relate-all": 4,
-   "relate-events-all": 4
+   "relate-events-all": 4,
+   "claude-mem-all-2": 4,
+   "relate-all-2": 4,
+   "relate-all-3": 4,
+   "relate-no-entities-all": 4,
+   "relate-no-files-all": 4
   },
   "costUsd": {
    "none-all": 0.035,
    "claude-mem-all": 0.049,
    "relate-all": 0.07,
-   "relate-events-all": 0.071
+   "relate-events-all": 0.071,
+   "claude-mem-all-2": 0.1,
+   "relate-all-2": 0.042,
+   "relate-all-3": 0.042,
+   "relate-no-entities-all": 0.043,
+   "relate-no-files-all": 0.071
   },
   "startContextChars": {
    "claude-mem-all": 3614,
    "relate-all": 1293,
-   "relate-events-all": 2324
+   "relate-events-all": 2324,
+   "claude-mem-all-2": 3615,
+   "relate-all-2": 2130,
+   "relate-all-3": 2289,
+   "relate-no-entities-all": 1922,
+   "relate-no-files-all": 1518
   },
   "fileContexts": {
    "relate-all": 0,
@@ -80,24 +120,44 @@
    "none-all": false,
    "claude-mem-all": true,
    "relate-all": false,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": false,
+   "relate-all-2": true,
+   "relate-all-3": false,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 7,
    "relate-all": 16,
-   "relate-events-all": 10
+   "relate-events-all": 10,
+   "claude-mem-all-2": 7,
+   "relate-all-2": 13,
+   "relate-all-3": 10,
+   "relate-no-entities-all": 17,
+   "relate-no-files-all": 16
   },
   "costUsd": {
    "none-all": 0.054,
    "claude-mem-all": 0.085,
    "relate-all": 0.1,
-   "relate-events-all": 0.077
+   "relate-events-all": 0.077,
+   "claude-mem-all-2": 0.073,
+   "relate-all-2": 0.092,
+   "relate-all-3": 0.084,
+   "relate-no-entities-all": 0.101,
+   "relate-no-files-all": 0.089
   },
   "startContextChars": {
    "claude-mem-all": 4061,
    "relate-all": 2019,
-   "relate-events-all": 2340
+   "relate-events-all": 2340,
+   "claude-mem-all-2": 3688,
+   "relate-all-2": 1709,
+   "relate-all-3": 1934,
+   "relate-no-entities-all": 1534,
+   "relate-no-files-all": 2530
   },
   "fileContexts": {
    "relate-all": 1,
@@ -115,24 +175,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 7,
    "claude-mem-all": 10,
    "relate-all": 12,
-   "relate-events-all": 9
+   "relate-events-all": 9,
+   "claude-mem-all-2": 7,
+   "relate-all-2": 12,
+   "relate-all-3": 11,
+   "relate-no-entities-all": 9,
+   "relate-no-files-all": 9
   },
   "costUsd": {
    "none-all": 0.062,
    "claude-mem-all": 0.086,
    "relate-all": 0.085,
-   "relate-events-all": 0.078
+   "relate-events-all": 0.078,
+   "claude-mem-all-2": 0.081,
+   "relate-all-2": 0.076,
+   "relate-all-3": 0.12,
+   "relate-no-entities-all": 0.076,
+   "relate-no-files-all": 0.077
   },
   "startContextChars": {
    "claude-mem-all": 4495,
    "relate-all": 1614,
-   "relate-events-all": 2054
+   "relate-events-all": 2054,
+   "claude-mem-all-2": 5041,
+   "relate-all-2": 2031,
+   "relate-all-3": 2077,
+   "relate-no-entities-all": 2207,
+   "relate-no-files-all": 1881
   },
   "fileContexts": {
    "relate-all": 0,
@@ -150,24 +230,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": false,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 3,
    "relate-all": 3,
-   "relate-events-all": 3
+   "relate-events-all": 3,
+   "claude-mem-all-2": 3,
+   "relate-all-2": 3,
+   "relate-all-3": 9,
+   "relate-no-entities-all": 7,
+   "relate-no-files-all": 3
   },
   "costUsd": {
    "none-all": 0.051,
    "claude-mem-all": 0.041,
    "relate-all": 0.029,
-   "relate-events-all": 0.029
+   "relate-events-all": 0.029,
+   "claude-mem-all-2": 0.04,
+   "relate-all-2": 0.031,
+   "relate-all-3": 0.059,
+   "relate-no-entities-all": 0.043,
+   "relate-no-files-all": 0.028
   },
   "startContextChars": {
    "claude-mem-all": 5083,
    "relate-all": 2578,
-   "relate-events-all": 3217
+   "relate-events-all": 3217,
+   "claude-mem-all-2": 4889,
+   "relate-all-2": 2424,
+   "relate-all-3": 1986,
+   "relate-no-entities-all": 2793,
+   "relate-no-files-all": 1923
   },
   "fileContexts": {
    "relate-all": 1,
@@ -185,24 +285,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 6,
    "claude-mem-all": 8,
    "relate-all": 5,
-   "relate-events-all": 6
+   "relate-events-all": 6,
+   "claude-mem-all-2": 8,
+   "relate-all-2": 8,
+   "relate-all-3": 7,
+   "relate-no-entities-all": 7,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.034,
    "claude-mem-all": 0.079,
    "relate-all": 0.053,
-   "relate-events-all": 0.041
+   "relate-events-all": 0.041,
+   "claude-mem-all-2": 0.078,
+   "relate-all-2": 0.055,
+   "relate-all-3": 0.049,
+   "relate-no-entities-all": 0.046,
+   "relate-no-files-all": 0.04
   },
   "startContextChars": {
    "claude-mem-all": 4857,
    "relate-all": 2637,
-   "relate-events-all": 2540
+   "relate-events-all": 2540,
+   "claude-mem-all-2": 4985,
+   "relate-all-2": 2726,
+   "relate-all-3": 2865,
+   "relate-no-entities-all": 2360,
+   "relate-no-files-all": 2142
   },
   "fileContexts": {
    "relate-all": 1,
@@ -220,24 +340,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": true,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": true,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 16,
    "claude-mem-all": 16,
    "relate-all": 18,
-   "relate-events-all": 12
+   "relate-events-all": 12,
+   "claude-mem-all-2": 15,
+   "relate-all-2": 18,
+   "relate-all-3": 21,
+   "relate-no-entities-all": 18,
+   "relate-no-files-all": 19
   },
   "costUsd": {
    "none-all": 0.199,
    "claude-mem-all": 0.247,
    "relate-all": 0.215,
-   "relate-events-all": 0.209
+   "relate-events-all": 0.209,
+   "claude-mem-all-2": 0.232,
+   "relate-all-2": 0.242,
+   "relate-all-3": 0.254,
+   "relate-no-entities-all": 0.215,
+   "relate-no-files-all": 0.234
   },
   "startContextChars": {
    "claude-mem-all": 4767,
    "relate-all": 2643,
-   "relate-events-all": 2151
+   "relate-events-all": 2151,
+   "claude-mem-all-2": 5235,
+   "relate-all-2": 2413,
+   "relate-all-3": 1811,
+   "relate-no-entities-all": 2058,
+   "relate-no-files-all": 2416
   },
   "fileContexts": {
    "relate-all": 1,
@@ -255,24 +395,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 8,
    "relate-all": 9,
-   "relate-events-all": 6
+   "relate-events-all": 6,
+   "claude-mem-all-2": 7,
+   "relate-all-2": 8,
+   "relate-all-3": 9,
+   "relate-no-entities-all": 8,
+   "relate-no-files-all": 7
   },
   "costUsd": {
    "none-all": 0.053,
    "claude-mem-all": 0.078,
    "relate-all": 0.079,
-   "relate-events-all": 0.055
+   "relate-events-all": 0.055,
+   "claude-mem-all-2": 0.082,
+   "relate-all-2": 0.066,
+   "relate-all-3": 0.058,
+   "relate-no-entities-all": 0.061,
+   "relate-no-files-all": 0.074
   },
   "startContextChars": {
    "claude-mem-all": 4511,
    "relate-all": 1934,
-   "relate-events-all": 2030
+   "relate-events-all": 2030,
+   "claude-mem-all-2": 3664,
+   "relate-all-2": 1896,
+   "relate-all-3": 2010,
+   "relate-no-entities-all": 2059,
+   "relate-no-files-all": 2335
   },
   "fileContexts": {
    "relate-all": 0,
@@ -290,24 +450,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 14,
    "relate-all": 11,
-   "relate-events-all": 11
+   "relate-events-all": 11,
+   "claude-mem-all-2": 12,
+   "relate-all-2": 8,
+   "relate-all-3": 10,
+   "relate-no-entities-all": 11,
+   "relate-no-files-all": 11
   },
   "costUsd": {
    "none-all": 0.049,
    "claude-mem-all": 0.112,
    "relate-all": 0.115,
-   "relate-events-all": 0.074
+   "relate-events-all": 0.074,
+   "claude-mem-all-2": 0.114,
+   "relate-all-2": 0.074,
+   "relate-all-3": 0.085,
+   "relate-no-entities-all": 0.082,
+   "relate-no-files-all": 0.096
   },
   "startContextChars": {
    "claude-mem-all": 3716,
    "relate-all": 2019,
-   "relate-events-all": 2203
+   "relate-events-all": 2203,
+   "claude-mem-all-2": 1500,
+   "relate-all-2": 2225,
+   "relate-all-3": 2212,
+   "relate-no-entities-all": 1486,
+   "relate-no-files-all": 2186
   },
   "fileContexts": {
    "relate-all": 1,
@@ -325,24 +505,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 15,
    "claude-mem-all": 11,
    "relate-all": 10,
-   "relate-events-all": 15
+   "relate-events-all": 15,
+   "claude-mem-all-2": 11,
+   "relate-all-2": 11,
+   "relate-all-3": 20,
+   "relate-no-entities-all": 15,
+   "relate-no-files-all": 10
   },
   "costUsd": {
    "none-all": 0.131,
    "claude-mem-all": 0.105,
    "relate-all": 0.102,
-   "relate-events-all": 0.142
+   "relate-events-all": 0.142,
+   "claude-mem-all-2": 0.141,
+   "relate-all-2": 0.086,
+   "relate-all-3": 0.185,
+   "relate-no-entities-all": 0.117,
+   "relate-no-files-all": 0.114
   },
   "startContextChars": {
    "claude-mem-all": 4168,
    "relate-all": 2513,
-   "relate-events-all": 2418
+   "relate-events-all": 2418,
+   "claude-mem-all-2": 5128,
+   "relate-all-2": 1911,
+   "relate-all-3": 1648,
+   "relate-no-entities-all": 2495,
+   "relate-no-files-all": 1642
   },
   "fileContexts": {
    "relate-all": 0,
@@ -360,24 +560,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 7,
    "claude-mem-all": 6,
    "relate-all": 5,
-   "relate-events-all": 7
+   "relate-events-all": 7,
+   "claude-mem-all-2": 7,
+   "relate-all-2": 5,
+   "relate-all-3": 5,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 5
   },
   "costUsd": {
    "none-all": 0.049,
    "claude-mem-all": 0.069,
    "relate-all": 0.045,
-   "relate-events-all": 0.058
+   "relate-events-all": 0.058,
+   "claude-mem-all-2": 0.066,
+   "relate-all-2": 0.056,
+   "relate-all-3": 0.048,
+   "relate-no-entities-all": 0.047,
+   "relate-no-files-all": 0.047
   },
   "startContextChars": {
    "claude-mem-all": 4585,
    "relate-all": 3287,
-   "relate-events-all": 2751
+   "relate-events-all": 2751,
+   "claude-mem-all-2": 2229,
+   "relate-all-2": 2237,
+   "relate-all-3": 2773,
+   "relate-no-entities-all": 2376,
+   "relate-no-files-all": 2814
   },
   "fileContexts": {
    "relate-all": 1,
@@ -396,24 +616,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": true,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 8,
    "claude-mem-all": 11,
    "relate-all": 13,
-   "relate-events-all": 9
+   "relate-events-all": 9,
+   "claude-mem-all-2": 10,
+   "relate-all-2": 11,
+   "relate-all-3": 12,
+   "relate-no-entities-all": 14,
+   "relate-no-files-all": 11
   },
   "costUsd": {
    "none-all": 0.084,
    "claude-mem-all": 0.121,
    "relate-all": 0.157,
-   "relate-events-all": 0.11
+   "relate-events-all": 0.11,
+   "claude-mem-all-2": 0.119,
+   "relate-all-2": 0.15,
+   "relate-all-3": 0.144,
+   "relate-no-entities-all": 0.138,
+   "relate-no-files-all": 0.127
   },
   "startContextChars": {
    "claude-mem-all": 6305,
    "relate-all": 3802,
-   "relate-events-all": 4340
+   "relate-events-all": 4340,
+   "claude-mem-all-2": 6266,
+   "relate-all-2": 4296,
+   "relate-all-3": 3557,
+   "relate-no-entities-all": 4879,
+   "relate-no-files-all": 4248
   },
   "fileContexts": {
    "relate-all": 0,
@@ -431,24 +671,44 @@
    "none-all": false,
    "claude-mem-all": true,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": true,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 7,
    "claude-mem-all": 12,
    "relate-all": 11,
-   "relate-events-all": 15
+   "relate-events-all": 15,
+   "claude-mem-all-2": 13,
+   "relate-all-2": 7,
+   "relate-all-3": 11,
+   "relate-no-entities-all": 11,
+   "relate-no-files-all": 12
   },
   "costUsd": {
    "none-all": 0.067,
    "claude-mem-all": 0.122,
    "relate-all": 0.107,
-   "relate-events-all": 0.122
+   "relate-events-all": 0.122,
+   "claude-mem-all-2": 0.142,
+   "relate-all-2": 0.066,
+   "relate-all-3": 0.105,
+   "relate-no-entities-all": 0.098,
+   "relate-no-files-all": 0.095
   },
   "startContextChars": {
    "claude-mem-all": 4491,
    "relate-all": 2858,
-   "relate-events-all": 2859
+   "relate-events-all": 2859,
+   "claude-mem-all-2": 5005,
+   "relate-all-2": 2688,
+   "relate-all-3": 2742,
+   "relate-no-entities-all": 2920,
+   "relate-no-files-all": 2821
   },
   "fileContexts": {
    "relate-all": 1,
@@ -467,24 +727,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 4,
    "relate-all": 4,
-   "relate-events-all": 10
+   "relate-events-all": 10,
+   "claude-mem-all-2": 5,
+   "relate-all-2": 5,
+   "relate-all-3": 4,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 5
   },
   "costUsd": {
    "none-all": 0.032,
    "claude-mem-all": 0.051,
    "relate-all": 0.036,
-   "relate-events-all": 0.066
+   "relate-events-all": 0.066,
+   "claude-mem-all-2": 0.059,
+   "relate-all-2": 0.043,
+   "relate-all-3": 0.038,
+   "relate-no-entities-all": 0.036,
+   "relate-no-files-all": 0.044
   },
   "startContextChars": {
    "claude-mem-all": 5748,
    "relate-all": 3300,
-   "relate-events-all": 3662
+   "relate-events-all": 3662,
+   "claude-mem-all-2": 5323,
+   "relate-all-2": 4129,
+   "relate-all-3": 3690,
+   "relate-no-entities-all": 2910,
+   "relate-no-files-all": 3503
   },
   "fileContexts": {
    "relate-all": 1,
@@ -502,24 +782,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": false,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 7,
    "claude-mem-all": 6,
    "relate-all": 5,
-   "relate-events-all": 7
+   "relate-events-all": 7,
+   "claude-mem-all-2": 5,
+   "relate-all-2": 11,
+   "relate-all-3": 13,
+   "relate-no-entities-all": 5,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.037,
    "claude-mem-all": 0.057,
    "relate-all": 0.043,
-   "relate-events-all": 0.039
+   "relate-events-all": 0.039,
+   "claude-mem-all-2": 0.053,
+   "relate-all-2": 0.059,
+   "relate-all-3": 0.083,
+   "relate-no-entities-all": 0.035,
+   "relate-no-files-all": 0.049
   },
   "startContextChars": {
    "claude-mem-all": 5032,
    "relate-all": 2514,
-   "relate-events-all": 2110
+   "relate-events-all": 2110,
+   "claude-mem-all-2": 4729,
+   "relate-all-2": 1524,
+   "relate-all-3": 1702,
+   "relate-no-entities-all": 1489,
+   "relate-no-files-all": 2213
   },
   "fileContexts": {
    "relate-all": 1,
@@ -537,24 +837,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 15,
    "claude-mem-all": 5,
    "relate-all": 20,
-   "relate-events-all": 14
+   "relate-events-all": 14,
+   "claude-mem-all-2": 16,
+   "relate-all-2": 11,
+   "relate-all-3": 12,
+   "relate-no-entities-all": 17,
+   "relate-no-files-all": 22
   },
   "costUsd": {
    "none-all": 0.135,
    "claude-mem-all": 0.048,
    "relate-all": 0.16,
-   "relate-events-all": 0.098
+   "relate-events-all": 0.098,
+   "claude-mem-all-2": 0.139,
+   "relate-all-2": 0.07,
+   "relate-all-3": 0.079,
+   "relate-no-entities-all": 0.109,
+   "relate-no-files-all": 0.149
   },
   "startContextChars": {
    "claude-mem-all": 4663,
    "relate-all": 1996,
-   "relate-events-all": 2014
+   "relate-events-all": 2014,
+   "claude-mem-all-2": 3169,
+   "relate-all-2": 1098,
+   "relate-all-3": 1926,
+   "relate-no-entities-all": 2567,
+   "relate-no-files-all": 1952
   },
   "fileContexts": {
    "relate-all": 0,
@@ -572,24 +892,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 11,
    "claude-mem-all": 12,
    "relate-all": 15,
-   "relate-events-all": 13
+   "relate-events-all": 13,
+   "claude-mem-all-2": 15,
+   "relate-all-2": 27,
+   "relate-all-3": 18,
+   "relate-no-entities-all": 17,
+   "relate-no-files-all": 21
   },
   "costUsd": {
    "none-all": 0.155,
    "claude-mem-all": 0.112,
    "relate-all": 0.126,
-   "relate-events-all": 0.115
+   "relate-events-all": 0.115,
+   "claude-mem-all-2": 0.14,
+   "relate-all-2": 0.211,
+   "relate-all-3": 0.138,
+   "relate-no-entities-all": 0.129,
+   "relate-no-files-all": 0.194
   },
   "startContextChars": {
    "claude-mem-all": 4253,
    "relate-all": 1970,
-   "relate-events-all": 2851
+   "relate-events-all": 2851,
+   "claude-mem-all-2": 2443,
+   "relate-all-2": 1986,
+   "relate-all-3": 1995,
+   "relate-no-entities-all": 1857,
+   "relate-no-files-all": 2339
   },
   "fileContexts": {
    "relate-all": 0,
@@ -607,24 +947,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 9,
    "claude-mem-all": 16,
    "relate-all": 14,
-   "relate-events-all": 16
+   "relate-events-all": 16,
+   "claude-mem-all-2": 15,
+   "relate-all-2": 16,
+   "relate-all-3": 14,
+   "relate-no-entities-all": 14,
+   "relate-no-files-all": 42
   },
   "costUsd": {
    "none-all": 0.081,
    "claude-mem-all": 0.152,
    "relate-all": 0.119,
-   "relate-events-all": 0.122
+   "relate-events-all": 0.122,
+   "claude-mem-all-2": 0.16,
+   "relate-all-2": 0.117,
+   "relate-all-3": 0.12,
+   "relate-no-entities-all": 0.108,
+   "relate-no-files-all": 0.42
   },
   "startContextChars": {
    "claude-mem-all": 4446,
    "relate-all": 2249,
-   "relate-events-all": 2062
+   "relate-events-all": 2062,
+   "claude-mem-all-2": 4072,
+   "relate-all-2": 2366,
+   "relate-all-3": 2158,
+   "relate-no-entities-all": 2519,
+   "relate-no-files-all": 1969
   },
   "fileContexts": {
    "relate-all": 0,
@@ -642,24 +1002,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 20,
    "claude-mem-all": 20,
    "relate-all": 23,
-   "relate-events-all": 21
+   "relate-events-all": 21,
+   "claude-mem-all-2": 16,
+   "relate-all-2": 22,
+   "relate-all-3": 24,
+   "relate-no-entities-all": 17,
+   "relate-no-files-all": 20
   },
   "costUsd": {
    "none-all": 0.176,
    "claude-mem-all": 0.186,
    "relate-all": 0.188,
-   "relate-events-all": 0.173
+   "relate-events-all": 0.173,
+   "claude-mem-all-2": 0.158,
+   "relate-all-2": 0.197,
+   "relate-all-3": 0.202,
+   "relate-no-entities-all": 0.162,
+   "relate-no-files-all": 0.172
   },
   "startContextChars": {
    "claude-mem-all": 4847,
    "relate-all": 2184,
-   "relate-events-all": 2485
+   "relate-events-all": 2485,
+   "claude-mem-all-2": 4391,
+   "relate-all-2": 2409,
+   "relate-all-3": 1911,
+   "relate-no-entities-all": 2003,
+   "relate-no-files-all": 2172
   },
   "fileContexts": {
    "relate-all": 0,
@@ -677,24 +1057,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 7,
    "claude-mem-all": 9,
    "relate-all": 8,
-   "relate-events-all": 12
+   "relate-events-all": 12,
+   "claude-mem-all-2": 10,
+   "relate-all-2": 8,
+   "relate-all-3": 7,
+   "relate-no-entities-all": 9,
+   "relate-no-files-all": 10
   },
   "costUsd": {
    "none-all": 0.038,
    "claude-mem-all": 0.086,
    "relate-all": 0.049,
-   "relate-events-all": 0.082
+   "relate-events-all": 0.082,
+   "claude-mem-all-2": 0.09,
+   "relate-all-2": 0.045,
+   "relate-all-3": 0.042,
+   "relate-no-entities-all": 0.066,
+   "relate-no-files-all": 0.062
   },
   "startContextChars": {
    "claude-mem-all": 4884,
    "relate-all": 2782,
-   "relate-events-all": 2838
+   "relate-events-all": 2838,
+   "claude-mem-all-2": 4394,
+   "relate-all-2": 2330,
+   "relate-all-3": 2598,
+   "relate-no-entities-all": 2327,
+   "relate-no-files-all": 2879
   },
   "fileContexts": {
    "relate-all": 0,
@@ -712,24 +1112,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 11,
    "claude-mem-all": 16,
    "relate-all": 10,
-   "relate-events-all": 13
+   "relate-events-all": 13,
+   "claude-mem-all-2": 11,
+   "relate-all-2": 15,
+   "relate-all-3": 14,
+   "relate-no-entities-all": 12,
+   "relate-no-files-all": 13
   },
   "costUsd": {
    "none-all": 0.096,
    "claude-mem-all": 0.158,
    "relate-all": 0.11,
-   "relate-events-all": 0.121
+   "relate-events-all": 0.121,
+   "claude-mem-all-2": 0.118,
+   "relate-all-2": 0.137,
+   "relate-all-3": 0.127,
+   "relate-no-entities-all": 0.12,
+   "relate-no-files-all": 0.134
   },
   "startContextChars": {
    "claude-mem-all": 5367,
    "relate-all": 4151,
-   "relate-events-all": 3406
+   "relate-events-all": 3406,
+   "claude-mem-all-2": 5582,
+   "relate-all-2": 3011,
+   "relate-all-3": 3480,
+   "relate-no-entities-all": 3514,
+   "relate-no-files-all": 3084
   },
   "fileContexts": {
    "relate-all": 1,
@@ -747,24 +1167,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 5,
    "relate-all": 5,
-   "relate-events-all": 6
+   "relate-events-all": 6,
+   "claude-mem-all-2": 4,
+   "relate-all-2": 5,
+   "relate-all-3": 7,
+   "relate-no-entities-all": 8,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.04,
    "claude-mem-all": 0.057,
    "relate-all": 0.041,
-   "relate-events-all": 0.044
+   "relate-events-all": 0.044,
+   "claude-mem-all-2": 0.053,
+   "relate-all-2": 0.044,
+   "relate-all-3": 0.051,
+   "relate-no-entities-all": 0.052,
+   "relate-no-files-all": 0.051
   },
   "startContextChars": {
    "claude-mem-all": 4628,
    "relate-all": 1815,
-   "relate-events-all": 2489
+   "relate-events-all": 2489,
+   "claude-mem-all-2": 3668,
+   "relate-all-2": 1845,
+   "relate-all-3": 1986,
+   "relate-no-entities-all": 3038,
+   "relate-no-files-all": 1768
   },
   "fileContexts": {
    "relate-all": 0,
@@ -782,24 +1222,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 3,
    "claude-mem-all": 4,
    "relate-all": 3,
-   "relate-events-all": 3
+   "relate-events-all": 3,
+   "claude-mem-all-2": 3,
+   "relate-all-2": 3,
+   "relate-all-3": 3,
+   "relate-no-entities-all": 4,
+   "relate-no-files-all": 3
   },
   "costUsd": {
    "none-all": 0.022,
    "claude-mem-all": 0.04,
    "relate-all": 0.029,
-   "relate-events-all": 0.025
+   "relate-events-all": 0.025,
+   "claude-mem-all-2": 0.033,
+   "relate-all-2": 0.026,
+   "relate-all-3": 0.026,
+   "relate-no-entities-all": 0.027,
+   "relate-no-files-all": 0.027
   },
   "startContextChars": {
    "claude-mem-all": 4534,
    "relate-all": 2938,
-   "relate-events-all": 2382
+   "relate-events-all": 2382,
+   "claude-mem-all-2": 2373,
+   "relate-all-2": 2581,
+   "relate-all-3": 2562,
+   "relate-no-entities-all": 3137,
+   "relate-no-files-all": 2519
   },
   "fileContexts": {
    "relate-all": 0,
@@ -817,24 +1277,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 4,
    "claude-mem-all": 3,
    "relate-all": 3,
-   "relate-events-all": 3
+   "relate-events-all": 3,
+   "claude-mem-all-2": 3,
+   "relate-all-2": 3,
+   "relate-all-3": 3,
+   "relate-no-entities-all": 4,
+   "relate-no-files-all": 8
   },
   "costUsd": {
    "none-all": 0.029,
    "claude-mem-all": 0.04,
    "relate-all": 0.03,
-   "relate-events-all": 0.03
+   "relate-events-all": 0.03,
+   "claude-mem-all-2": 0.04,
+   "relate-all-2": 0.032,
+   "relate-all-3": 0.032,
+   "relate-no-entities-all": 0.028,
+   "relate-no-files-all": 0.05
   },
   "startContextChars": {
    "claude-mem-all": 4526,
    "relate-all": 2947,
-   "relate-events-all": 2715
+   "relate-events-all": 2715,
+   "claude-mem-all-2": 4573,
+   "relate-all-2": 2655,
+   "relate-all-3": 2833,
+   "relate-no-entities-all": 2068,
+   "relate-no-files-all": 2665
   },
   "fileContexts": {
    "relate-all": 0,
@@ -852,24 +1332,44 @@
    "none-all": false,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 6,
    "claude-mem-all": 7,
    "relate-all": 11,
-   "relate-events-all": 12
+   "relate-events-all": 12,
+   "claude-mem-all-2": 9,
+   "relate-all-2": 9,
+   "relate-all-3": 6,
+   "relate-no-entities-all": 7,
+   "relate-no-files-all": 10
   },
   "costUsd": {
    "none-all": 0.054,
    "claude-mem-all": 0.076,
    "relate-all": 0.084,
-   "relate-events-all": 0.096
+   "relate-events-all": 0.096,
+   "claude-mem-all-2": 0.089,
+   "relate-all-2": 0.074,
+   "relate-all-3": 0.063,
+   "relate-no-entities-all": 0.058,
+   "relate-no-files-all": 0.069
   },
   "startContextChars": {
    "claude-mem-all": 3918,
    "relate-all": 2536,
-   "relate-events-all": 2108
+   "relate-events-all": 2108,
+   "claude-mem-all-2": 3868,
+   "relate-all-2": 1878,
+   "relate-all-3": 2449,
+   "relate-no-entities-all": 2387,
+   "relate-no-files-all": 1650
   },
   "fileContexts": {
    "relate-all": 0,
@@ -887,24 +1387,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": true,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": true,
+   "relate-all-2": false,
+   "relate-all-3": true,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 4,
    "claude-mem-all": 16,
    "relate-all": 10,
-   "relate-events-all": 14
+   "relate-events-all": 14,
+   "claude-mem-all-2": 12,
+   "relate-all-2": 10,
+   "relate-all-3": 13,
+   "relate-no-entities-all": 14,
+   "relate-no-files-all": 7
   },
   "costUsd": {
    "none-all": 0.042,
    "claude-mem-all": 0.122,
    "relate-all": 0.09,
-   "relate-events-all": 0.095
+   "relate-events-all": 0.095,
+   "claude-mem-all-2": 0.11,
+   "relate-all-2": 0.083,
+   "relate-all-3": 0.091,
+   "relate-no-entities-all": 0.104,
+   "relate-no-files-all": 0.066
   },
   "startContextChars": {
    "claude-mem-all": 4531,
    "relate-all": 2922,
-   "relate-events-all": 1910
+   "relate-events-all": 1910,
+   "claude-mem-all-2": 4213,
+   "relate-all-2": 2514,
+   "relate-all-3": 2074,
+   "relate-no-entities-all": 2861,
+   "relate-no-files-all": 2356
   },
   "fileContexts": {
    "relate-all": 2,
@@ -922,24 +1442,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 6,
    "claude-mem-all": 5,
    "relate-all": 5,
-   "relate-events-all": 6
+   "relate-events-all": 6,
+   "claude-mem-all-2": 3,
+   "relate-all-2": 4,
+   "relate-all-3": 6,
+   "relate-no-entities-all": 4,
+   "relate-no-files-all": 7
   },
   "costUsd": {
    "none-all": 0.042,
    "claude-mem-all": 0.052,
    "relate-all": 0.049,
-   "relate-events-all": 0.045
+   "relate-events-all": 0.045,
+   "claude-mem-all-2": 0.044,
+   "relate-all-2": 0.044,
+   "relate-all-3": 0.045,
+   "relate-no-entities-all": 0.039,
+   "relate-no-files-all": 0.046
   },
   "startContextChars": {
    "claude-mem-all": 4516,
    "relate-all": 3763,
-   "relate-events-all": 2740
+   "relate-events-all": 2740,
+   "claude-mem-all-2": 2361,
+   "relate-all-2": 3169,
+   "relate-all-3": 2870,
+   "relate-no-entities-all": 3276,
+   "relate-no-files-all": 2827
   },
   "fileContexts": {
    "relate-all": 0,
@@ -957,24 +1497,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 5,
    "relate-all": 12,
-   "relate-events-all": 5
+   "relate-events-all": 5,
+   "claude-mem-all-2": 5,
+   "relate-all-2": 5,
+   "relate-all-3": 5,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 5
   },
   "costUsd": {
    "none-all": 0.034,
    "claude-mem-all": 0.057,
    "relate-all": 0.069,
-   "relate-events-all": 0.04
+   "relate-events-all": 0.04,
+   "claude-mem-all-2": 0.058,
+   "relate-all-2": 0.037,
+   "relate-all-3": 0.044,
+   "relate-no-entities-all": 0.039,
+   "relate-no-files-all": 0.043
   },
   "startContextChars": {
    "claude-mem-all": 3979,
    "relate-all": 1377,
-   "relate-events-all": 1736
+   "relate-events-all": 1736,
+   "claude-mem-all-2": 3107,
+   "relate-all-2": 778,
+   "relate-all-3": 1272,
+   "relate-no-entities-all": 1343,
+   "relate-no-files-all": 1573
   },
   "fileContexts": {
    "relate-all": 1,
@@ -992,24 +1552,44 @@
    "none-all": false,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": true,
+   "relate-all-3": false,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 11,
    "relate-all": 5,
-   "relate-events-all": 6
+   "relate-events-all": 6,
+   "claude-mem-all-2": 5,
+   "relate-all-2": 7,
+   "relate-all-3": 5,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 5
   },
   "costUsd": {
    "none-all": 0.043,
    "claude-mem-all": 0.113,
    "relate-all": 0.067,
-   "relate-events-all": 0.053
+   "relate-events-all": 0.053,
+   "claude-mem-all-2": 0.058,
+   "relate-all-2": 0.086,
+   "relate-all-3": 0.052,
+   "relate-no-entities-all": 0.053,
+   "relate-no-files-all": 0.048
   },
   "startContextChars": {
    "claude-mem-all": 4856,
    "relate-all": 2718,
-   "relate-events-all": 1873
+   "relate-events-all": 1873,
+   "claude-mem-all-2": 4511,
+   "relate-all-2": 1974,
+   "relate-all-3": 2685,
+   "relate-no-entities-all": 2903,
+   "relate-no-files-all": 1666
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1027,24 +1607,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 5,
    "relate-all": 5,
-   "relate-events-all": 5
+   "relate-events-all": 5,
+   "claude-mem-all-2": 10,
+   "relate-all-2": 11,
+   "relate-all-3": 10,
+   "relate-no-entities-all": 9,
+   "relate-no-files-all": 10
   },
   "costUsd": {
    "none-all": 0.036,
    "claude-mem-all": 0.053,
    "relate-all": 0.045,
-   "relate-events-all": 0.044
+   "relate-events-all": 0.044,
+   "claude-mem-all-2": 0.088,
+   "relate-all-2": 0.081,
+   "relate-all-3": 0.066,
+   "relate-no-entities-all": 0.058,
+   "relate-no-files-all": 0.068
   },
   "startContextChars": {
    "claude-mem-all": 3742,
    "relate-all": 2483,
-   "relate-events-all": 2253
+   "relate-events-all": 2253,
+   "claude-mem-all-2": 4434,
+   "relate-all-2": 2203,
+   "relate-all-3": 2371,
+   "relate-no-entities-all": 1787,
+   "relate-no-files-all": 1635
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1062,24 +1662,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 6,
    "claude-mem-all": 5,
    "relate-all": 7,
-   "relate-events-all": 4
+   "relate-events-all": 4,
+   "claude-mem-all-2": 3,
+   "relate-all-2": 8,
+   "relate-all-3": 9,
+   "relate-no-entities-all": 9,
+   "relate-no-files-all": 12
   },
   "costUsd": {
    "none-all": 0.037,
    "claude-mem-all": 0.052,
    "relate-all": 0.057,
-   "relate-events-all": 0.039
+   "relate-events-all": 0.039,
+   "claude-mem-all-2": 0.044,
+   "relate-all-2": 0.057,
+   "relate-all-3": 0.057,
+   "relate-no-entities-all": 0.054,
+   "relate-no-files-all": 0.076
   },
   "startContextChars": {
    "claude-mem-all": 4611,
    "relate-all": 2344,
-   "relate-events-all": 2639
+   "relate-events-all": 2639,
+   "claude-mem-all-2": 4696,
+   "relate-all-2": 2539,
+   "relate-all-3": 2590,
+   "relate-no-entities-all": 2409,
+   "relate-no-files-all": 2707
   },
   "fileContexts": {
    "relate-all": 1,
@@ -1097,24 +1717,44 @@
    "none-all": true,
    "claude-mem-all": false,
    "relate-all": true,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": true,
+   "relate-all-3": false,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 7,
    "claude-mem-all": 5,
    "relate-all": 3,
-   "relate-events-all": 4
+   "relate-events-all": 4,
+   "claude-mem-all-2": 5,
+   "relate-all-2": 6,
+   "relate-all-3": 5,
+   "relate-no-entities-all": 4,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.047,
    "claude-mem-all": 0.057,
    "relate-all": 0.037,
-   "relate-events-all": 0.037
+   "relate-events-all": 0.037,
+   "claude-mem-all-2": 0.053,
+   "relate-all-2": 0.05,
+   "relate-all-3": 0.045,
+   "relate-no-entities-all": 0.029,
+   "relate-no-files-all": 0.047
   },
   "startContextChars": {
    "claude-mem-all": 4522,
    "relate-all": 2863,
-   "relate-events-all": 2419
+   "relate-events-all": 2419,
+   "claude-mem-all-2": 4684,
+   "relate-all-2": 3469,
+   "relate-all-3": 2890,
+   "relate-no-entities-all": 2996,
+   "relate-no-files-all": 2495
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1132,24 +1772,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 9,
    "claude-mem-all": 5,
    "relate-all": 9,
-   "relate-events-all": 5
+   "relate-events-all": 5,
+   "claude-mem-all-2": 3,
+   "relate-all-2": 3,
+   "relate-all-3": 5,
+   "relate-no-entities-all": 5,
+   "relate-no-files-all": 4
   },
   "costUsd": {
    "none-all": 0.066,
    "claude-mem-all": 0.066,
    "relate-all": 0.071,
-   "relate-events-all": 0.038
+   "relate-events-all": 0.038,
+   "claude-mem-all-2": 0.04,
+   "relate-all-2": 0.03,
+   "relate-all-3": 0.038,
+   "relate-no-entities-all": 0.033,
+   "relate-no-files-all": 0.033
   },
   "startContextChars": {
    "claude-mem-all": 5418,
    "relate-all": 3152,
-   "relate-events-all": 2511
+   "relate-events-all": 2511,
+   "claude-mem-all-2": 3273,
+   "relate-all-2": 3271,
+   "relate-all-3": 2817,
+   "relate-no-entities-all": 2554,
+   "relate-no-files-all": 3238
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1167,24 +1827,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 11,
    "claude-mem-all": 8,
    "relate-all": 15,
-   "relate-events-all": 11
+   "relate-events-all": 11,
+   "claude-mem-all-2": 10,
+   "relate-all-2": 17,
+   "relate-all-3": 12,
+   "relate-no-entities-all": 12,
+   "relate-no-files-all": 9
   },
   "costUsd": {
    "none-all": 0.091,
    "claude-mem-all": 0.089,
    "relate-all": 0.106,
-   "relate-events-all": 0.083
+   "relate-events-all": 0.083,
+   "claude-mem-all-2": 0.108,
+   "relate-all-2": 0.19,
+   "relate-all-3": 0.084,
+   "relate-no-entities-all": 0.099,
+   "relate-no-files-all": 0.077
   },
   "startContextChars": {
    "claude-mem-all": 6201,
    "relate-all": 3485,
-   "relate-events-all": 3352
+   "relate-events-all": 3352,
+   "claude-mem-all-2": 6602,
+   "relate-all-2": 3247,
+   "relate-all-3": 3517,
+   "relate-no-entities-all": 3531,
+   "relate-no-files-all": 3042
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1202,24 +1882,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": true,
+   "relate-all-2": false,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 4,
    "claude-mem-all": 11,
    "relate-all": 5,
-   "relate-events-all": 13
+   "relate-events-all": 13,
+   "claude-mem-all-2": 4,
+   "relate-all-2": 7,
+   "relate-all-3": 3,
+   "relate-no-entities-all": 8,
+   "relate-no-files-all": 8
   },
   "costUsd": {
    "none-all": 0.046,
    "claude-mem-all": 0.107,
    "relate-all": 0.067,
-   "relate-events-all": 0.088
+   "relate-events-all": 0.088,
+   "claude-mem-all-2": 0.068,
+   "relate-all-2": 0.067,
+   "relate-all-3": 0.049,
+   "relate-no-entities-all": 0.055,
+   "relate-no-files-all": 0.071
   },
   "startContextChars": {
    "claude-mem-all": 5232,
    "relate-all": 2728,
-   "relate-events-all": 2226
+   "relate-events-all": 2226,
+   "claude-mem-all-2": 5487,
+   "relate-all-2": 2420,
+   "relate-all-3": 1972,
+   "relate-no-entities-all": 2094,
+   "relate-no-files-all": 1789
   },
   "fileContexts": {
    "relate-all": 2,
@@ -1237,24 +1937,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 12,
    "claude-mem-all": 14,
    "relate-all": 9,
-   "relate-events-all": 12
+   "relate-events-all": 12,
+   "claude-mem-all-2": 10,
+   "relate-all-2": 10,
+   "relate-all-3": 15,
+   "relate-no-entities-all": 20,
+   "relate-no-files-all": 21
   },
   "costUsd": {
    "none-all": 0.081,
    "claude-mem-all": 0.12,
    "relate-all": 0.083,
-   "relate-events-all": 0.108
+   "relate-events-all": 0.108,
+   "claude-mem-all-2": 0.108,
+   "relate-all-2": 0.107,
+   "relate-all-3": 0.132,
+   "relate-no-entities-all": 0.119,
+   "relate-no-files-all": 0.157
   },
   "startContextChars": {
    "claude-mem-all": 4081,
    "relate-all": 3516,
-   "relate-events-all": 3223
+   "relate-events-all": 3223,
+   "claude-mem-all-2": 4044,
+   "relate-all-2": 4155,
+   "relate-all-3": 3513,
+   "relate-no-entities-all": 4716,
+   "relate-no-files-all": 3663
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1272,24 +1992,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 10,
    "claude-mem-all": 3,
    "relate-all": 9,
-   "relate-events-all": 5
+   "relate-events-all": 5,
+   "claude-mem-all-2": 3,
+   "relate-all-2": 5,
+   "relate-all-3": 4,
+   "relate-no-entities-all": 5,
+   "relate-no-files-all": 5
   },
   "costUsd": {
    "none-all": 0.066,
    "claude-mem-all": 0.058,
    "relate-all": 0.072,
-   "relate-events-all": 0.057
+   "relate-events-all": 0.057,
+   "claude-mem-all-2": 0.057,
+   "relate-all-2": 0.052,
+   "relate-all-3": 0.059,
+   "relate-no-entities-all": 0.044,
+   "relate-no-files-all": 0.057
   },
   "startContextChars": {
    "claude-mem-all": 5222,
    "relate-all": 2215,
-   "relate-events-all": 2651
+   "relate-events-all": 2651,
+   "claude-mem-all-2": 3038,
+   "relate-all-2": 1370,
+   "relate-all-3": 2876,
+   "relate-no-entities-all": 2064,
+   "relate-no-files-all": 2086
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1307,24 +2047,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": true,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 9,
    "claude-mem-all": 13,
    "relate-all": 16,
-   "relate-events-all": 8
+   "relate-events-all": 8,
+   "claude-mem-all-2": 10,
+   "relate-all-2": 15,
+   "relate-all-3": 13,
+   "relate-no-entities-all": 15,
+   "relate-no-files-all": 11
   },
   "costUsd": {
    "none-all": 0.053,
    "claude-mem-all": 0.118,
    "relate-all": 0.114,
-   "relate-events-all": 0.059
+   "relate-events-all": 0.059,
+   "claude-mem-all-2": 0.118,
+   "relate-all-2": 0.118,
+   "relate-all-3": 0.111,
+   "relate-no-entities-all": 0.109,
+   "relate-no-files-all": 0.085
   },
   "startContextChars": {
    "claude-mem-all": 3187,
    "relate-all": 1981,
-   "relate-events-all": 2193
+   "relate-events-all": 2193,
+   "claude-mem-all-2": 5224,
+   "relate-all-2": 1767,
+   "relate-all-3": 1618,
+   "relate-no-entities-all": 1356,
+   "relate-no-files-all": 1863
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1342,24 +2102,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 7,
    "claude-mem-all": 7,
    "relate-all": 6,
-   "relate-events-all": 11
+   "relate-events-all": 11,
+   "claude-mem-all-2": 7,
+   "relate-all-2": 9,
+   "relate-all-3": 8,
+   "relate-no-entities-all": 9,
+   "relate-no-files-all": 10
   },
   "costUsd": {
    "none-all": 0.057,
    "claude-mem-all": 0.072,
    "relate-all": 0.057,
-   "relate-events-all": 0.081
+   "relate-events-all": 0.081,
+   "claude-mem-all-2": 0.072,
+   "relate-all-2": 0.072,
+   "relate-all-3": 0.069,
+   "relate-no-entities-all": 0.095,
+   "relate-no-files-all": 0.099
   },
   "startContextChars": {
    "claude-mem-all": 4014,
    "relate-all": 1913,
-   "relate-events-all": 2344
+   "relate-events-all": 2344,
+   "claude-mem-all-2": 3682,
+   "relate-all-2": 1634,
+   "relate-all-3": 2128,
+   "relate-no-entities-all": 2186,
+   "relate-no-files-all": 1859
   },
   "fileContexts": {
    "relate-all": 1,
@@ -1377,24 +2157,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 7,
    "claude-mem-all": 9,
    "relate-all": 9,
-   "relate-events-all": 8
+   "relate-events-all": 8,
+   "claude-mem-all-2": 7,
+   "relate-all-2": 10,
+   "relate-all-3": 11,
+   "relate-no-entities-all": 9,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.077,
    "claude-mem-all": 0.098,
    "relate-all": 0.078,
-   "relate-events-all": 0.082
+   "relate-events-all": 0.082,
+   "claude-mem-all-2": 0.089,
+   "relate-all-2": 0.087,
+   "relate-all-3": 0.089,
+   "relate-no-entities-all": 0.065,
+   "relate-no-files-all": 0.063
   },
   "startContextChars": {
    "claude-mem-all": 3781,
    "relate-all": 2037,
-   "relate-events-all": 1981
+   "relate-events-all": 1981,
+   "claude-mem-all-2": 3166,
+   "relate-all-2": 1776,
+   "relate-all-3": 1578,
+   "relate-no-entities-all": 818,
+   "relate-no-files-all": 1790
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1412,24 +2212,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 8,
    "claude-mem-all": 6,
    "relate-all": 7,
-   "relate-events-all": 9
+   "relate-events-all": 9,
+   "claude-mem-all-2": 7,
+   "relate-all-2": 12,
+   "relate-all-3": 6,
+   "relate-no-entities-all": 9,
+   "relate-no-files-all": 10
   },
   "costUsd": {
    "none-all": 0.069,
    "claude-mem-all": 0.093,
    "relate-all": 0.08,
-   "relate-events-all": 0.091
+   "relate-events-all": 0.091,
+   "claude-mem-all-2": 0.085,
+   "relate-all-2": 0.116,
+   "relate-all-3": 0.068,
+   "relate-no-entities-all": 0.08,
+   "relate-no-files-all": 0.083
   },
   "startContextChars": {
    "claude-mem-all": 4556,
    "relate-all": 2668,
-   "relate-events-all": 2924
+   "relate-events-all": 2924,
+   "claude-mem-all-2": 3817,
+   "relate-all-2": 2692,
+   "relate-all-3": 2705,
+   "relate-no-entities-all": 2450,
+   "relate-no-files-all": 2842
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1447,24 +2267,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 7,
    "claude-mem-all": 4,
    "relate-all": 5,
-   "relate-events-all": 5
+   "relate-events-all": 5,
+   "claude-mem-all-2": 8,
+   "relate-all-2": 8,
+   "relate-all-3": 5,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.046,
    "claude-mem-all": 0.044,
    "relate-all": 0.038,
-   "relate-events-all": 0.037
+   "relate-events-all": 0.037,
+   "claude-mem-all-2": 0.07,
+   "relate-all-2": 0.054,
+   "relate-all-3": 0.038,
+   "relate-no-entities-all": 0.035,
+   "relate-no-files-all": 0.05
   },
   "startContextChars": {
    "claude-mem-all": 3822,
    "relate-all": 1040,
-   "relate-events-all": 1459
+   "relate-events-all": 1459,
+   "claude-mem-all-2": 3281,
+   "relate-all-2": 1230,
+   "relate-all-3": 1555,
+   "relate-no-entities-all": 1502,
+   "relate-no-files-all": 929
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1482,24 +2322,44 @@
    "none-all": true,
    "claude-mem-all": false,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 6,
    "relate-all": 6,
-   "relate-events-all": 6
+   "relate-events-all": 6,
+   "claude-mem-all-2": 5,
+   "relate-all-2": 8,
+   "relate-all-3": 7,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 7
   },
   "costUsd": {
    "none-all": 0.05,
    "claude-mem-all": 0.065,
    "relate-all": 0.047,
-   "relate-events-all": 0.047
+   "relate-events-all": 0.047,
+   "claude-mem-all-2": 0.059,
+   "relate-all-2": 0.069,
+   "relate-all-3": 0.054,
+   "relate-no-entities-all": 0.042,
+   "relate-no-files-all": 0.055
   },
   "startContextChars": {
    "claude-mem-all": 3237,
    "relate-all": 1072,
-   "relate-events-all": 1347
+   "relate-events-all": 1347,
+   "claude-mem-all-2": 3350,
+   "relate-all-2": 1309,
+   "relate-all-3": 1275,
+   "relate-no-entities-all": 933,
+   "relate-no-files-all": 1557
   },
   "fileContexts": {
    "relate-all": 1,
@@ -1517,24 +2377,44 @@
    "none-all": true,
    "claude-mem-all": false,
    "relate-all": true,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": true,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 11,
    "claude-mem-all": 3,
    "relate-all": 10,
-   "relate-events-all": 9
+   "relate-events-all": 9,
+   "claude-mem-all-2": 11,
+   "relate-all-2": 3,
+   "relate-all-3": 4,
+   "relate-no-entities-all": 7,
+   "relate-no-files-all": 3
   },
   "costUsd": {
    "none-all": 0.125,
    "claude-mem-all": 0.049,
    "relate-all": 0.096,
-   "relate-events-all": 0.127
+   "relate-events-all": 0.127,
+   "claude-mem-all-2": 0.13,
+   "relate-all-2": 0.034,
+   "relate-all-3": 0.051,
+   "relate-no-entities-all": 0.05,
+   "relate-no-files-all": 0.034
   },
   "startContextChars": {
    "claude-mem-all": 3963,
    "relate-all": 1449,
-   "relate-events-all": 2618
+   "relate-events-all": 2618,
+   "claude-mem-all-2": 3957,
+   "relate-all-2": 1647,
+   "relate-all-3": 2236,
+   "relate-no-entities-all": 1584,
+   "relate-no-files-all": 1425
   },
   "fileContexts": {
    "relate-all": 1,
@@ -1552,24 +2432,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": false,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 11,
    "claude-mem-all": 6,
    "relate-all": 4,
-   "relate-events-all": 11
+   "relate-events-all": 11,
+   "claude-mem-all-2": 4,
+   "relate-all-2": 5,
+   "relate-all-3": 5,
+   "relate-no-entities-all": 4,
+   "relate-no-files-all": 4
   },
   "costUsd": {
    "none-all": 0.065,
    "claude-mem-all": 0.06,
    "relate-all": 0.039,
-   "relate-events-all": 0.075
+   "relate-events-all": 0.075,
+   "claude-mem-all-2": 0.047,
+   "relate-all-2": 0.047,
+   "relate-all-3": 0.05,
+   "relate-no-entities-all": 0.042,
+   "relate-no-files-all": 0.043
   },
   "startContextChars": {
    "claude-mem-all": 4346,
    "relate-all": 2827,
-   "relate-events-all": 2054
+   "relate-events-all": 2054,
+   "claude-mem-all-2": 4805,
+   "relate-all-2": 2320,
+   "relate-all-3": 2429,
+   "relate-no-entities-all": 2138,
+   "relate-no-files-all": 2630
   },
   "fileContexts": {
    "relate-all": 1,
@@ -1587,24 +2487,44 @@
    "none-all": false,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 11,
    "claude-mem-all": 14,
    "relate-all": 14,
-   "relate-events-all": 14
+   "relate-events-all": 14,
+   "claude-mem-all-2": 12,
+   "relate-all-2": 18,
+   "relate-all-3": 12,
+   "relate-no-entities-all": 11,
+   "relate-no-files-all": 14
   },
   "costUsd": {
    "none-all": 0.071,
    "claude-mem-all": 0.109,
    "relate-all": 0.09,
-   "relate-events-all": 0.102
+   "relate-events-all": 0.102,
+   "claude-mem-all-2": 0.128,
+   "relate-all-2": 0.116,
+   "relate-all-3": 0.093,
+   "relate-no-entities-all": 0.074,
+   "relate-no-files-all": 0.104
   },
   "startContextChars": {
    "claude-mem-all": 3559,
    "relate-all": 1554,
-   "relate-events-all": 1803
+   "relate-events-all": 1803,
+   "claude-mem-all-2": 3402,
+   "relate-all-2": 1014,
+   "relate-all-3": 1603,
+   "relate-no-entities-all": 1505,
+   "relate-no-files-all": 1972
   },
   "fileContexts": {
    "relate-all": 1,
@@ -1622,24 +2542,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": false,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": false,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 8,
    "claude-mem-all": 10,
    "relate-all": 11,
-   "relate-events-all": 11
+   "relate-events-all": 11,
+   "claude-mem-all-2": 11,
+   "relate-all-2": 10,
+   "relate-all-3": 9,
+   "relate-no-entities-all": 14,
+   "relate-no-files-all": 13
   },
   "costUsd": {
    "none-all": 0.05,
    "claude-mem-all": 0.081,
    "relate-all": 0.069,
-   "relate-events-all": 0.069
+   "relate-events-all": 0.069,
+   "claude-mem-all-2": 0.081,
+   "relate-all-2": 0.07,
+   "relate-all-3": 0.056,
+   "relate-no-entities-all": 0.085,
+   "relate-no-files-all": 0.077
   },
   "startContextChars": {
    "claude-mem-all": 3933,
    "relate-all": 1420,
-   "relate-events-all": 2122
+   "relate-events-all": 2122,
+   "claude-mem-all-2": 3194,
+   "relate-all-2": 2148,
+   "relate-all-3": 1690,
+   "relate-no-entities-all": 1536,
+   "relate-no-files-all": 1477
   },
   "fileContexts": {
    "relate-all": 1,
@@ -1657,24 +2597,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 9,
    "claude-mem-all": 7,
    "relate-all": 5,
-   "relate-events-all": 8
+   "relate-events-all": 8,
+   "claude-mem-all-2": 7,
+   "relate-all-2": 6,
+   "relate-all-3": 5,
+   "relate-no-entities-all": 8,
+   "relate-no-files-all": 8
   },
   "costUsd": {
    "none-all": 0.082,
    "claude-mem-all": 0.108,
    "relate-all": 0.083,
-   "relate-events-all": 0.096
+   "relate-events-all": 0.096,
+   "claude-mem-all-2": 0.111,
+   "relate-all-2": 0.083,
+   "relate-all-3": 0.081,
+   "relate-no-entities-all": 0.105,
+   "relate-no-files-all": 0.092
   },
   "startContextChars": {
    "claude-mem-all": 4248,
    "relate-all": 2385,
-   "relate-events-all": 2657
+   "relate-events-all": 2657,
+   "claude-mem-all-2": 5033,
+   "relate-all-2": 2820,
+   "relate-all-3": 2605,
+   "relate-no-entities-all": 2826,
+   "relate-no-files-all": 2105
   },
   "fileContexts": {
    "relate-all": 1,
@@ -1692,24 +2652,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 7,
    "relate-all": 8,
-   "relate-events-all": 10
+   "relate-events-all": 10,
+   "claude-mem-all-2": 3,
+   "relate-all-2": 11,
+   "relate-all-3": 10,
+   "relate-no-entities-all": 8,
+   "relate-no-files-all": 10
   },
   "costUsd": {
    "none-all": 0.052,
    "claude-mem-all": 0.07,
    "relate-all": 0.089,
-   "relate-events-all": 0.08
+   "relate-events-all": 0.08,
+   "claude-mem-all-2": 0.057,
+   "relate-all-2": 0.1,
+   "relate-all-3": 0.081,
+   "relate-no-entities-all": 0.066,
+   "relate-no-files-all": 0.087
   },
   "startContextChars": {
    "claude-mem-all": 5097,
    "relate-all": 3733,
-   "relate-events-all": 1767
+   "relate-events-all": 1767,
+   "claude-mem-all-2": 5193,
+   "relate-all-2": 2535,
+   "relate-all-3": 2622,
+   "relate-no-entities-all": 2829,
+   "relate-no-files-all": 2858
   },
   "fileContexts": {
    "relate-all": 1,
@@ -1727,24 +2707,44 @@
    "none-all": true,
    "claude-mem-all": false,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 9,
    "claude-mem-all": 6,
    "relate-all": 5,
-   "relate-events-all": 4
+   "relate-events-all": 4,
+   "claude-mem-all-2": 8,
+   "relate-all-2": 5,
+   "relate-all-3": 6,
+   "relate-no-entities-all": 4,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.072,
    "claude-mem-all": 0.075,
    "relate-all": 0.06,
-   "relate-events-all": 0.051
+   "relate-events-all": 0.051,
+   "claude-mem-all-2": 0.082,
+   "relate-all-2": 0.054,
+   "relate-all-3": 0.072,
+   "relate-no-entities-all": 0.036,
+   "relate-no-files-all": 0.063
   },
   "startContextChars": {
    "claude-mem-all": 5448,
    "relate-all": 2328,
-   "relate-events-all": 2223
+   "relate-events-all": 2223,
+   "claude-mem-all-2": 4124,
+   "relate-all-2": 2808,
+   "relate-all-3": 3007,
+   "relate-no-entities-all": 2185,
+   "relate-no-files-all": 2282
   },
   "fileContexts": {
    "relate-all": 1,
@@ -1762,24 +2762,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 3,
    "claude-mem-all": 3,
    "relate-all": 3,
-   "relate-events-all": 4
+   "relate-events-all": 4,
+   "claude-mem-all-2": 3,
+   "relate-all-2": 3,
+   "relate-all-3": 3,
+   "relate-no-entities-all": 3,
+   "relate-no-files-all": 3
   },
   "costUsd": {
    "none-all": 0.026,
    "claude-mem-all": 0.041,
    "relate-all": 0.03,
-   "relate-events-all": 0.034
+   "relate-events-all": 0.034,
+   "claude-mem-all-2": 0.04,
+   "relate-all-2": 0.031,
+   "relate-all-3": 0.03,
+   "relate-no-entities-all": 0.025,
+   "relate-no-files-all": 0.03
   },
   "startContextChars": {
    "claude-mem-all": 4004,
    "relate-all": 2073,
-   "relate-events-all": 1816
+   "relate-events-all": 1816,
+   "claude-mem-all-2": 3856,
+   "relate-all-2": 1889,
+   "relate-all-3": 2198,
+   "relate-no-entities-all": 1940,
+   "relate-no-files-all": 2014
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1797,24 +2817,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 11,
    "claude-mem-all": 7,
    "relate-all": 9,
-   "relate-events-all": 6
+   "relate-events-all": 6,
+   "claude-mem-all-2": 12,
+   "relate-all-2": 10,
+   "relate-all-3": 8,
+   "relate-no-entities-all": 8,
+   "relate-no-files-all": 5
   },
   "costUsd": {
    "none-all": 0.071,
    "claude-mem-all": 0.077,
    "relate-all": 0.066,
-   "relate-events-all": 0.067
+   "relate-events-all": 0.067,
+   "claude-mem-all-2": 0.095,
+   "relate-all-2": 0.072,
+   "relate-all-3": 0.068,
+   "relate-no-entities-all": 0.057,
+   "relate-no-files-all": 0.062
   },
   "startContextChars": {
    "claude-mem-all": 3679,
    "relate-all": 2030,
-   "relate-events-all": 1971
+   "relate-events-all": 1971,
+   "claude-mem-all-2": 1926,
+   "relate-all-2": 1620,
+   "relate-all-3": 1880,
+   "relate-no-entities-all": 2056,
+   "relate-no-files-all": 1882
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1832,24 +2872,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 6,
    "claude-mem-all": 3,
    "relate-all": 7,
-   "relate-events-all": 7
+   "relate-events-all": 7,
+   "claude-mem-all-2": 4,
+   "relate-all-2": 4,
+   "relate-all-3": 5,
+   "relate-no-entities-all": 7,
+   "relate-no-files-all": 8
   },
   "costUsd": {
    "none-all": 0.056,
    "claude-mem-all": 0.039,
    "relate-all": 0.072,
-   "relate-events-all": 0.054
+   "relate-events-all": 0.054,
+   "claude-mem-all-2": 0.047,
+   "relate-all-2": 0.042,
+   "relate-all-3": 0.042,
+   "relate-no-entities-all": 0.046,
+   "relate-no-files-all": 0.057
   },
   "startContextChars": {
    "claude-mem-all": 3214,
    "relate-all": 1550,
-   "relate-events-all": 1889
+   "relate-events-all": 1889,
+   "claude-mem-all-2": 3198,
+   "relate-all-2": 1757,
+   "relate-all-3": 1269,
+   "relate-no-entities-all": 1655,
+   "relate-no-files-all": 2063
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1867,24 +2927,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 6,
    "relate-all": 8,
-   "relate-events-all": 8
+   "relate-events-all": 8,
+   "claude-mem-all-2": 4,
+   "relate-all-2": 5,
+   "relate-all-3": 4,
+   "relate-no-entities-all": 4,
+   "relate-no-files-all": 5
   },
   "costUsd": {
    "none-all": 0.037,
    "claude-mem-all": 0.055,
    "relate-all": 0.049,
-   "relate-events-all": 0.051
+   "relate-events-all": 0.051,
+   "claude-mem-all-2": 0.048,
+   "relate-all-2": 0.042,
+   "relate-all-3": 0.04,
+   "relate-no-entities-all": 0.031,
+   "relate-no-files-all": 0.042
   },
   "startContextChars": {
    "claude-mem-all": 2631,
    "relate-all": 2056,
-   "relate-events-all": 2048
+   "relate-events-all": 2048,
+   "claude-mem-all-2": 4532,
+   "relate-all-2": 2422,
+   "relate-all-3": 1807,
+   "relate-no-entities-all": 2330,
+   "relate-no-files-all": 2069
   },
   "fileContexts": {
    "relate-all": 0,
@@ -1902,24 +2982,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 6,
    "claude-mem-all": 3,
    "relate-all": 6,
-   "relate-events-all": 3
+   "relate-events-all": 3,
+   "claude-mem-all-2": 3,
+   "relate-all-2": 4,
+   "relate-all-3": 4,
+   "relate-no-entities-all": 8,
+   "relate-no-files-all": 7
   },
   "costUsd": {
    "none-all": 0.057,
    "claude-mem-all": 0.044,
    "relate-all": 0.057,
-   "relate-events-all": 0.031
+   "relate-events-all": 0.031,
+   "claude-mem-all-2": 0.05,
+   "relate-all-2": 0.045,
+   "relate-all-3": 0.051,
+   "relate-no-entities-all": 0.066,
+   "relate-no-files-all": 0.056
   },
   "startContextChars": {
    "claude-mem-all": 3194,
    "relate-all": 2427,
-   "relate-events-all": 2522
+   "relate-events-all": 2522,
+   "claude-mem-all-2": 4413,
+   "relate-all-2": 3190,
+   "relate-all-3": 2474,
+   "relate-no-entities-all": 2645,
+   "relate-no-files-all": 2375
   },
   "fileContexts": {
    "relate-all": 2,
@@ -1937,24 +3037,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 17,
    "claude-mem-all": 5,
    "relate-all": 12,
-   "relate-events-all": 9
+   "relate-events-all": 9,
+   "claude-mem-all-2": 11,
+   "relate-all-2": 14,
+   "relate-all-3": 7,
+   "relate-no-entities-all": 5,
+   "relate-no-files-all": 9
   },
   "costUsd": {
    "none-all": 0.205,
    "claude-mem-all": 0.074,
    "relate-all": 0.144,
-   "relate-events-all": 0.109
+   "relate-events-all": 0.109,
+   "claude-mem-all-2": 0.153,
+   "relate-all-2": 0.138,
+   "relate-all-3": 0.091,
+   "relate-no-entities-all": 0.049,
+   "relate-no-files-all": 0.124
   },
   "startContextChars": {
    "claude-mem-all": 4768,
    "relate-all": 2785,
-   "relate-events-all": 2328
+   "relate-events-all": 2328,
+   "claude-mem-all-2": 4628,
+   "relate-all-2": 3126,
+   "relate-all-3": 2914,
+   "relate-no-entities-all": 2940,
+   "relate-no-files-all": 2390
   },
   "fileContexts": {
    "relate-all": 1,
@@ -1972,24 +3092,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 9,
    "claude-mem-all": 4,
    "relate-all": 5,
-   "relate-events-all": 5
+   "relate-events-all": 5,
+   "claude-mem-all-2": 7,
+   "relate-all-2": 3,
+   "relate-all-3": 3,
+   "relate-no-entities-all": 7,
+   "relate-no-files-all": 3
   },
   "costUsd": {
    "none-all": 0.051,
    "claude-mem-all": 0.046,
    "relate-all": 0.042,
-   "relate-events-all": 0.036
+   "relate-events-all": 0.036,
+   "claude-mem-all-2": 0.061,
+   "relate-all-2": 0.032,
+   "relate-all-3": 0.031,
+   "relate-no-entities-all": 0.041,
+   "relate-no-files-all": 0.033
   },
   "startContextChars": {
    "claude-mem-all": 4920,
    "relate-all": 2431,
-   "relate-events-all": 1674
+   "relate-events-all": 1674,
+   "claude-mem-all-2": 4808,
+   "relate-all-2": 1678,
+   "relate-all-3": 2010,
+   "relate-no-entities-all": 2261,
+   "relate-no-files-all": 2228
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2007,24 +3147,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 10,
    "claude-mem-all": 8,
    "relate-all": 9,
-   "relate-events-all": 12
+   "relate-events-all": 12,
+   "claude-mem-all-2": 9,
+   "relate-all-2": 13,
+   "relate-all-3": 5,
+   "relate-no-entities-all": 8,
+   "relate-no-files-all": 13
   },
   "costUsd": {
    "none-all": 0.098,
    "claude-mem-all": 0.122,
    "relate-all": 0.138,
-   "relate-events-all": 0.178
+   "relate-events-all": 0.178,
+   "claude-mem-all-2": 0.109,
+   "relate-all-2": 0.252,
+   "relate-all-3": 0.112,
+   "relate-no-entities-all": 0.118,
+   "relate-no-files-all": 0.198
   },
   "startContextChars": {
    "claude-mem-all": 5505,
    "relate-all": 2703,
-   "relate-events-all": 3582
+   "relate-events-all": 3582,
+   "claude-mem-all-2": 5880,
+   "relate-all-2": 2639,
+   "relate-all-3": 2340,
+   "relate-no-entities-all": 2299,
+   "relate-no-files-all": 2733
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2042,24 +3202,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 10,
    "claude-mem-all": 10,
    "relate-all": 8,
-   "relate-events-all": 16
+   "relate-events-all": 16,
+   "claude-mem-all-2": 18,
+   "relate-all-2": 11,
+   "relate-all-3": 15,
+   "relate-no-entities-all": 15,
+   "relate-no-files-all": 10
   },
   "costUsd": {
    "none-all": 0.088,
    "claude-mem-all": 0.104,
    "relate-all": 0.073,
-   "relate-events-all": 0.138
+   "relate-events-all": 0.138,
+   "claude-mem-all-2": 0.137,
+   "relate-all-2": 0.096,
+   "relate-all-3": 0.115,
+   "relate-no-entities-all": 0.096,
+   "relate-no-files-all": 0.099
   },
   "startContextChars": {
    "claude-mem-all": 3156,
    "relate-all": 2698,
-   "relate-events-all": 2276
+   "relate-events-all": 2276,
+   "claude-mem-all-2": 3322,
+   "relate-all-2": 1848,
+   "relate-all-3": 1708,
+   "relate-no-entities-all": 1996,
+   "relate-no-files-all": 1989
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2077,24 +3257,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 6,
    "claude-mem-all": 5,
    "relate-all": 5,
-   "relate-events-all": 5
+   "relate-events-all": 5,
+   "claude-mem-all-2": 6,
+   "relate-all-2": 5,
+   "relate-all-3": 6,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.037,
    "claude-mem-all": 0.049,
    "relate-all": 0.038,
-   "relate-events-all": 0.038
+   "relate-events-all": 0.038,
+   "claude-mem-all-2": 0.055,
+   "relate-all-2": 0.038,
+   "relate-all-3": 0.046,
+   "relate-no-entities-all": 0.044,
+   "relate-no-files-all": 0.044
   },
   "startContextChars": {
    "claude-mem-all": 4477,
    "relate-all": 2477,
-   "relate-events-all": 2466
+   "relate-events-all": 2466,
+   "claude-mem-all-2": 4132,
+   "relate-all-2": 2489,
+   "relate-all-3": 2527,
+   "relate-no-entities-all": 2944,
+   "relate-no-files-all": 2203
   },
   "fileContexts": {
    "relate-all": 0,
@@ -2112,24 +3312,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 7,
    "claude-mem-all": 4,
    "relate-all": 4,
-   "relate-events-all": 3
+   "relate-events-all": 3,
+   "claude-mem-all-2": 5,
+   "relate-all-2": 4,
+   "relate-all-3": 5,
+   "relate-no-entities-all": 3,
+   "relate-no-files-all": 3
   },
   "costUsd": {
    "none-all": 0.051,
    "claude-mem-all": 0.052,
    "relate-all": 0.043,
-   "relate-events-all": 0.042
+   "relate-events-all": 0.042,
+   "claude-mem-all-2": 0.054,
+   "relate-all-2": 0.042,
+   "relate-all-3": 0.049,
+   "relate-no-entities-all": 0.027,
+   "relate-no-files-all": 0.041
   },
   "startContextChars": {
    "claude-mem-all": 3706,
    "relate-all": 2618,
-   "relate-events-all": 2651
+   "relate-events-all": 2651,
+   "claude-mem-all-2": 3563,
+   "relate-all-2": 2084,
+   "relate-all-3": 2678,
+   "relate-no-entities-all": 2479,
+   "relate-no-files-all": 2442
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2147,24 +3367,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 4,
    "claude-mem-all": 3,
    "relate-all": 3,
-   "relate-events-all": 4
+   "relate-events-all": 4,
+   "claude-mem-all-2": 3,
+   "relate-all-2": 3,
+   "relate-all-3": 5,
+   "relate-no-entities-all": 3,
+   "relate-no-files-all": 4
   },
   "costUsd": {
    "none-all": 0.031,
    "claude-mem-all": 0.049,
    "relate-all": 0.035,
-   "relate-events-all": 0.039
+   "relate-events-all": 0.039,
+   "claude-mem-all-2": 0.048,
+   "relate-all-2": 0.037,
+   "relate-all-3": 0.044,
+   "relate-no-entities-all": 0.026,
+   "relate-no-files-all": 0.039
   },
   "startContextChars": {
    "claude-mem-all": 5227,
    "relate-all": 1786,
-   "relate-events-all": 1877
+   "relate-events-all": 1877,
+   "claude-mem-all-2": 4643,
+   "relate-all-2": 2197,
+   "relate-all-3": 2064,
+   "relate-no-entities-all": 2172,
+   "relate-no-files-all": 1752
   },
   "fileContexts": {
    "relate-all": 0,
@@ -2182,24 +3422,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 6,
    "claude-mem-all": 6,
    "relate-all": 7,
-   "relate-events-all": 6
+   "relate-events-all": 6,
+   "claude-mem-all-2": 8,
+   "relate-all-2": 4,
+   "relate-all-3": 8,
+   "relate-no-entities-all": 4,
+   "relate-no-files-all": 5
   },
   "costUsd": {
    "none-all": 0.05,
    "claude-mem-all": 0.07,
    "relate-all": 0.059,
-   "relate-events-all": 0.051
+   "relate-events-all": 0.051,
+   "claude-mem-all-2": 0.091,
+   "relate-all-2": 0.043,
+   "relate-all-3": 0.061,
+   "relate-no-entities-all": 0.043,
+   "relate-no-files-all": 0.049
   },
   "startContextChars": {
    "claude-mem-all": 3930,
    "relate-all": 1786,
-   "relate-events-all": 2171
+   "relate-events-all": 2171,
+   "claude-mem-all-2": 4061,
+   "relate-all-2": 1699,
+   "relate-all-3": 1759,
+   "relate-no-entities-all": 1931,
+   "relate-no-files-all": 1203
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2217,24 +3477,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": true,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 9,
    "claude-mem-all": 10,
    "relate-all": 9,
-   "relate-events-all": 7
+   "relate-events-all": 7,
+   "claude-mem-all-2": 8,
+   "relate-all-2": 5,
+   "relate-all-3": 6,
+   "relate-no-entities-all": 5,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.06,
    "claude-mem-all": 0.095,
    "relate-all": 0.073,
-   "relate-events-all": 0.058
+   "relate-events-all": 0.058,
+   "claude-mem-all-2": 0.078,
+   "relate-all-2": 0.047,
+   "relate-all-3": 0.059,
+   "relate-no-entities-all": 0.039,
+   "relate-no-files-all": 0.058
   },
   "startContextChars": {
    "claude-mem-all": 5888,
    "relate-all": 1748,
-   "relate-events-all": 2062
+   "relate-events-all": 2062,
+   "claude-mem-all-2": 5250,
+   "relate-all-2": 1767,
+   "relate-all-3": 2361,
+   "relate-no-entities-all": 2572,
+   "relate-no-files-all": 2569
   },
   "fileContexts": {
    "relate-all": 0,
@@ -2252,24 +3532,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 9,
    "claude-mem-all": 7,
    "relate-all": 7,
-   "relate-events-all": 7
+   "relate-events-all": 7,
+   "claude-mem-all-2": 6,
+   "relate-all-2": 7,
+   "relate-all-3": 16,
+   "relate-no-entities-all": 13,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.07,
    "claude-mem-all": 0.07,
    "relate-all": 0.066,
-   "relate-events-all": 0.058
+   "relate-events-all": 0.058,
+   "claude-mem-all-2": 0.068,
+   "relate-all-2": 0.061,
+   "relate-all-3": 0.111,
+   "relate-no-entities-all": 0.095,
+   "relate-no-files-all": 0.07
   },
   "startContextChars": {
    "claude-mem-all": 4718,
    "relate-all": 1893,
-   "relate-events-all": 2778
+   "relate-events-all": 2778,
+   "claude-mem-all-2": 5146,
+   "relate-all-2": 2091,
+   "relate-all-3": 1939,
+   "relate-no-entities-all": 1229,
+   "relate-no-files-all": 1238
   },
   "fileContexts": {
    "relate-all": 0,
@@ -2287,24 +3587,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 9,
    "claude-mem-all": 6,
    "relate-all": 7,
-   "relate-events-all": 5
+   "relate-events-all": 5,
+   "claude-mem-all-2": 7,
+   "relate-all-2": 6,
+   "relate-all-3": 7,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.068,
    "claude-mem-all": 0.07,
    "relate-all": 0.063,
-   "relate-events-all": 0.047
+   "relate-events-all": 0.047,
+   "claude-mem-all-2": 0.077,
+   "relate-all-2": 0.053,
+   "relate-all-3": 0.055,
+   "relate-no-entities-all": 0.047,
+   "relate-no-files-all": 0.052
   },
   "startContextChars": {
    "claude-mem-all": 4865,
    "relate-all": 2280,
-   "relate-events-all": 2646
+   "relate-events-all": 2646,
+   "claude-mem-all-2": 4885,
+   "relate-all-2": 2705,
+   "relate-all-3": 1581,
+   "relate-no-entities-all": 2157,
+   "relate-no-files-all": 1636
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2322,24 +3642,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 10,
    "claude-mem-all": 7,
    "relate-all": 9,
-   "relate-events-all": 8
+   "relate-events-all": 8,
+   "claude-mem-all-2": 8,
+   "relate-all-2": 9,
+   "relate-all-3": 8,
+   "relate-no-entities-all": 7,
+   "relate-no-files-all": 7
   },
   "costUsd": {
    "none-all": 0.065,
    "claude-mem-all": 0.085,
    "relate-all": 0.077,
-   "relate-events-all": 0.074
+   "relate-events-all": 0.074,
+   "claude-mem-all-2": 0.088,
+   "relate-all-2": 0.088,
+   "relate-all-3": 0.071,
+   "relate-no-entities-all": 0.061,
+   "relate-no-files-all": 0.061
   },
   "startContextChars": {
    "claude-mem-all": 5083,
    "relate-all": 1685,
-   "relate-events-all": 2737
+   "relate-events-all": 2737,
+   "claude-mem-all-2": 4741,
+   "relate-all-2": 1953,
+   "relate-all-3": 2130,
+   "relate-no-entities-all": 2521,
+   "relate-no-files-all": 1940
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2357,24 +3697,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 9,
    "claude-mem-all": 8,
    "relate-all": 12,
-   "relate-events-all": 5
+   "relate-events-all": 5,
+   "claude-mem-all-2": 8,
+   "relate-all-2": 6,
+   "relate-all-3": 8,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 9
   },
   "costUsd": {
    "none-all": 0.06,
    "claude-mem-all": 0.084,
    "relate-all": 0.09,
-   "relate-events-all": 0.051
+   "relate-events-all": 0.051,
+   "claude-mem-all-2": 0.088,
+   "relate-all-2": 0.059,
+   "relate-all-3": 0.081,
+   "relate-no-entities-all": 0.051,
+   "relate-no-files-all": 0.081
   },
   "startContextChars": {
    "claude-mem-all": 5064,
    "relate-all": 2552,
-   "relate-events-all": 2637
+   "relate-events-all": 2637,
+   "claude-mem-all-2": 4365,
+   "relate-all-2": 2649,
+   "relate-all-3": 2055,
+   "relate-no-entities-all": 2097,
+   "relate-no-files-all": 1592
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2392,24 +3752,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 7,
    "claude-mem-all": 4,
    "relate-all": 5,
-   "relate-events-all": 6
+   "relate-events-all": 6,
+   "claude-mem-all-2": 6,
+   "relate-all-2": 5,
+   "relate-all-3": 6,
+   "relate-no-entities-all": 7,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.05,
    "claude-mem-all": 0.059,
    "relate-all": 0.047,
-   "relate-events-all": 0.049
+   "relate-events-all": 0.049,
+   "claude-mem-all-2": 0.061,
+   "relate-all-2": 0.048,
+   "relate-all-3": 0.049,
+   "relate-no-entities-all": 0.046,
+   "relate-no-files-all": 0.052
   },
   "startContextChars": {
    "claude-mem-all": 4303,
    "relate-all": 1891,
-   "relate-events-all": 2407
+   "relate-events-all": 2407,
+   "claude-mem-all-2": 4228,
+   "relate-all-2": 1976,
+   "relate-all-3": 1869,
+   "relate-no-entities-all": 1502,
+   "relate-no-files-all": 1644
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2427,24 +3807,44 @@
    "none-all": false,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 7,
    "claude-mem-all": 8,
    "relate-all": 8,
-   "relate-events-all": 6
+   "relate-events-all": 6,
+   "claude-mem-all-2": 7,
+   "relate-all-2": 10,
+   "relate-all-3": 5,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 8
   },
   "costUsd": {
    "none-all": 0.092,
    "claude-mem-all": 0.118,
    "relate-all": 0.107,
-   "relate-events-all": 0.085
+   "relate-events-all": 0.085,
+   "claude-mem-all-2": 0.101,
+   "relate-all-2": 0.117,
+   "relate-all-3": 0.081,
+   "relate-no-entities-all": 0.056,
+   "relate-no-files-all": 0.097
   },
   "startContextChars": {
    "claude-mem-all": 4646,
    "relate-all": 2820,
-   "relate-events-all": 1199
+   "relate-events-all": 1199,
+   "claude-mem-all-2": 1929,
+   "relate-all-2": 3274,
+   "relate-all-3": 1898,
+   "relate-no-entities-all": 2618,
+   "relate-no-files-all": 2515
   },
   "fileContexts": {
    "relate-all": 0,
@@ -2462,24 +3862,44 @@
    "none-all": false,
    "claude-mem-all": true,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 13,
    "claude-mem-all": 10,
    "relate-all": 11,
-   "relate-events-all": 13
+   "relate-events-all": 13,
+   "claude-mem-all-2": 11,
+   "relate-all-2": 14,
+   "relate-all-3": 8,
+   "relate-no-entities-all": 9,
+   "relate-no-files-all": 10
   },
   "costUsd": {
    "none-all": 0.11,
    "claude-mem-all": 0.121,
    "relate-all": 0.098,
-   "relate-events-all": 0.114
+   "relate-events-all": 0.114,
+   "claude-mem-all-2": 0.106,
+   "relate-all-2": 0.118,
+   "relate-all-3": 0.096,
+   "relate-no-entities-all": 0.095,
+   "relate-no-files-all": 0.102
   },
   "startContextChars": {
    "claude-mem-all": 5682,
    "relate-all": 2961,
-   "relate-events-all": 3113
+   "relate-events-all": 3113,
+   "claude-mem-all-2": 1047,
+   "relate-all-2": 3517,
+   "relate-all-3": 3115,
+   "relate-no-entities-all": 3343,
+   "relate-no-files-all": 3530
   },
   "fileContexts": {
    "relate-all": 0,
@@ -2497,24 +3917,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": true,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 9,
    "claude-mem-all": 11,
    "relate-all": 8,
-   "relate-events-all": 7
+   "relate-events-all": 7,
+   "claude-mem-all-2": 11,
+   "relate-all-2": 10,
+   "relate-all-3": 7,
+   "relate-no-entities-all": 9,
+   "relate-no-files-all": 11
   },
   "costUsd": {
    "none-all": 0.086,
    "claude-mem-all": 0.117,
    "relate-all": 0.074,
-   "relate-events-all": 0.065
+   "relate-events-all": 0.065,
+   "claude-mem-all-2": 0.119,
+   "relate-all-2": 0.087,
+   "relate-all-3": 0.07,
+   "relate-no-entities-all": 0.072,
+   "relate-no-files-all": 0.091
   },
   "startContextChars": {
    "claude-mem-all": 5582,
    "relate-all": 3451,
-   "relate-events-all": 2634
+   "relate-events-all": 2634,
+   "claude-mem-all-2": 1173,
+   "relate-all-2": 2381,
+   "relate-all-3": 2877,
+   "relate-no-entities-all": 2680,
+   "relate-no-files-all": 2197
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2532,24 +3972,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 6,
    "claude-mem-all": 4,
    "relate-all": 6,
-   "relate-events-all": 6
+   "relate-events-all": 6,
+   "claude-mem-all-2": 8,
+   "relate-all-2": 5,
+   "relate-all-3": 8,
+   "relate-no-entities-all": 5,
+   "relate-no-files-all": 5
   },
   "costUsd": {
    "none-all": 0.033,
    "claude-mem-all": 0.04,
    "relate-all": 0.038,
-   "relate-events-all": 0.039
+   "relate-events-all": 0.039,
+   "claude-mem-all-2": 0.053,
+   "relate-all-2": 0.035,
+   "relate-all-3": 0.048,
+   "relate-no-entities-all": 0.033,
+   "relate-no-files-all": 0.037
   },
   "startContextChars": {
    "claude-mem-all": 1539,
    "relate-all": 2394,
-   "relate-events-all": 2693
+   "relate-events-all": 2693,
+   "claude-mem-all-2": 792,
+   "relate-all-2": 2722,
+   "relate-all-3": 2955,
+   "relate-no-entities-all": 3323,
+   "relate-no-files-all": 3119
   },
   "fileContexts": {
    "relate-all": 0,
@@ -2567,24 +4027,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 7,
    "relate-all": 7,
-   "relate-events-all": 4
+   "relate-events-all": 4,
+   "claude-mem-all-2": 7,
+   "relate-all-2": 5,
+   "relate-all-3": 4,
+   "relate-no-entities-all": 10,
+   "relate-no-files-all": 5
   },
   "costUsd": {
    "none-all": 0.032,
    "claude-mem-all": 0.064,
    "relate-all": 0.046,
-   "relate-events-all": 0.038
+   "relate-events-all": 0.038,
+   "claude-mem-all-2": 0.067,
+   "relate-all-2": 0.041,
+   "relate-all-3": 0.038,
+   "relate-no-entities-all": 0.053,
+   "relate-no-files-all": 0.039
   },
   "startContextChars": {
    "claude-mem-all": 5148,
    "relate-all": 2307,
-   "relate-events-all": 1926
+   "relate-events-all": 1926,
+   "claude-mem-all-2": 1173,
+   "relate-all-2": 2533,
+   "relate-all-3": 2835,
+   "relate-no-entities-all": 2770,
+   "relate-no-files-all": 1960
   },
   "fileContexts": {
    "relate-all": 0,
@@ -2602,24 +4082,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 9,
    "claude-mem-all": 8,
    "relate-all": 8,
-   "relate-events-all": 3
+   "relate-events-all": 3,
+   "claude-mem-all-2": 3,
+   "relate-all-2": 4,
+   "relate-all-3": 4,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.053,
    "claude-mem-all": 0.079,
    "relate-all": 0.053,
-   "relate-events-all": 0.036
+   "relate-events-all": 0.036,
+   "claude-mem-all-2": 0.047,
+   "relate-all-2": 0.037,
+   "relate-all-3": 0.038,
+   "relate-no-entities-all": 0.049,
+   "relate-no-files-all": 0.049
   },
   "startContextChars": {
    "claude-mem-all": 5938,
    "relate-all": 2691,
-   "relate-events-all": 2624
+   "relate-events-all": 2624,
+   "claude-mem-all-2": 1173,
+   "relate-all-2": 1594,
+   "relate-all-3": 2104,
+   "relate-no-entities-all": 3149,
+   "relate-no-files-all": 2884
   },
   "fileContexts": {
    "relate-all": 0,
@@ -2637,24 +4137,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 6,
    "claude-mem-all": 6,
    "relate-all": 7,
-   "relate-events-all": 5
+   "relate-events-all": 5,
+   "claude-mem-all-2": 5,
+   "relate-all-2": 4,
+   "relate-all-3": 8,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 7
   },
   "costUsd": {
    "none-all": 0.035,
    "claude-mem-all": 0.053,
    "relate-all": 0.041,
-   "relate-events-all": 0.036
+   "relate-events-all": 0.036,
+   "claude-mem-all-2": 0.045,
+   "relate-all-2": 0.033,
+   "relate-all-3": 0.046,
+   "relate-no-entities-all": 0.034,
+   "relate-no-files-all": 0.047
   },
   "startContextChars": {
    "claude-mem-all": 4271,
    "relate-all": 2615,
-   "relate-events-all": 2305
+   "relate-events-all": 2305,
+   "claude-mem-all-2": 1173,
+   "relate-all-2": 2992,
+   "relate-all-3": 2227,
+   "relate-no-entities-all": 2787,
+   "relate-no-files-all": 2617
   },
   "fileContexts": {
    "relate-all": 0,
@@ -2672,24 +4192,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 9,
    "claude-mem-all": 13,
    "relate-all": 7,
-   "relate-events-all": 9
+   "relate-events-all": 9,
+   "claude-mem-all-2": 16,
+   "relate-all-2": 12,
+   "relate-all-3": 5,
+   "relate-no-entities-all": 7,
+   "relate-no-files-all": 4
   },
   "costUsd": {
    "none-all": 0.079,
    "claude-mem-all": 0.15,
    "relate-all": 0.062,
-   "relate-events-all": 0.081
+   "relate-events-all": 0.081,
+   "claude-mem-all-2": 0.179,
+   "relate-all-2": 0.118,
+   "relate-all-3": 0.051,
+   "relate-no-entities-all": 0.07,
+   "relate-no-files-all": 0.043
   },
   "startContextChars": {
    "claude-mem-all": 4686,
    "relate-all": 2593,
-   "relate-events-all": 2380
+   "relate-events-all": 2380,
+   "claude-mem-all-2": 1173,
+   "relate-all-2": 2976,
+   "relate-all-3": 2975,
+   "relate-no-entities-all": 2465,
+   "relate-no-files-all": 3357
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2707,24 +4247,44 @@
    "none-all": false,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 13,
    "claude-mem-all": 4,
    "relate-all": 3,
-   "relate-events-all": 3
+   "relate-events-all": 3,
+   "claude-mem-all-2": 4,
+   "relate-all-2": 4,
+   "relate-all-3": 3,
+   "relate-no-entities-all": 4,
+   "relate-no-files-all": 5
   },
   "costUsd": {
    "none-all": 0.165,
    "claude-mem-all": 0.048,
    "relate-all": 0.04,
-   "relate-events-all": 0.042
+   "relate-events-all": 0.042,
+   "claude-mem-all-2": 0.054,
+   "relate-all-2": 0.035,
+   "relate-all-3": 0.04,
+   "relate-no-entities-all": 0.035,
+   "relate-no-files-all": 0.051
   },
   "startContextChars": {
    "claude-mem-all": 4831,
    "relate-all": 1982,
-   "relate-events-all": 2030
+   "relate-events-all": 2030,
+   "claude-mem-all-2": 793,
+   "relate-all-2": 2470,
+   "relate-all-3": 2306,
+   "relate-no-entities-all": 2538,
+   "relate-no-files-all": 2363
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2742,24 +4302,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 17,
    "relate-all": 6,
-   "relate-events-all": 4
+   "relate-events-all": 4,
+   "claude-mem-all-2": 16,
+   "relate-all-2": 25,
+   "relate-all-3": 29,
+   "relate-no-entities-all": 22,
+   "relate-no-files-all": 15
   },
   "costUsd": {
    "none-all": 0.055,
    "claude-mem-all": 0.247,
    "relate-all": 0.079,
-   "relate-events-all": 0.057
+   "relate-events-all": 0.057,
+   "claude-mem-all-2": 0.191,
+   "relate-all-2": 0.28,
+   "relate-all-3": 0.422,
+   "relate-no-entities-all": 0.223,
+   "relate-no-files-all": 0.149
   },
   "startContextChars": {
    "claude-mem-all": 4807,
    "relate-all": 3482,
-   "relate-events-all": 3447
+   "relate-events-all": 3447,
+   "claude-mem-all-2": 1173,
+   "relate-all-2": 3817,
+   "relate-all-3": 3031,
+   "relate-no-entities-all": 4392,
+   "relate-no-files-all": 4087
   },
   "fileContexts": {
    "relate-all": 0,
@@ -2777,24 +4357,44 @@
    "none-all": true,
    "claude-mem-all": true,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 4,
    "claude-mem-all": 6,
    "relate-all": 10,
-   "relate-events-all": 7
+   "relate-events-all": 7,
+   "claude-mem-all-2": 5,
+   "relate-all-2": 5,
+   "relate-all-3": 13,
+   "relate-no-entities-all": 5,
+   "relate-no-files-all": 9
   },
   "costUsd": {
    "none-all": 0.042,
    "claude-mem-all": 0.065,
    "relate-all": 0.083,
-   "relate-events-all": 0.062
+   "relate-events-all": 0.062,
+   "claude-mem-all-2": 0.058,
+   "relate-all-2": 0.048,
+   "relate-all-3": 0.098,
+   "relate-no-entities-all": 0.055,
+   "relate-no-files-all": 0.084
   },
   "startContextChars": {
    "claude-mem-all": 3685,
    "relate-all": 2506,
-   "relate-events-all": 1864
+   "relate-events-all": 1864,
+   "claude-mem-all-2": 1173,
+   "relate-all-2": 2195,
+   "relate-all-3": 2315,
+   "relate-no-entities-all": 2194,
+   "relate-no-files-all": 2237
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2812,24 +4412,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 14,
    "claude-mem-all": 11,
    "relate-all": 9,
-   "relate-events-all": 10
+   "relate-events-all": 10,
+   "claude-mem-all-2": 10,
+   "relate-all-2": 10,
+   "relate-all-3": 11,
+   "relate-no-entities-all": 16,
+   "relate-no-files-all": 12
   },
   "costUsd": {
    "none-all": 0.093,
    "claude-mem-all": 0.105,
    "relate-all": 0.091,
-   "relate-events-all": 0.061
+   "relate-events-all": 0.061,
+   "claude-mem-all-2": 0.096,
+   "relate-all-2": 0.087,
+   "relate-all-3": 0.103,
+   "relate-no-entities-all": 0.12,
+   "relate-no-files-all": 0.117
   },
   "startContextChars": {
    "claude-mem-all": 4510,
    "relate-all": 4561,
-   "relate-events-all": 3693
+   "relate-events-all": 3693,
+   "claude-mem-all-2": 4180,
+   "relate-all-2": 4546,
+   "relate-all-3": 3650,
+   "relate-no-entities-all": 3482,
+   "relate-no-files-all": 4681
   },
   "fileContexts": {
    "relate-all": 0,
@@ -2847,24 +4467,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 22,
    "claude-mem-all": 14,
    "relate-all": 20,
-   "relate-events-all": 11
+   "relate-events-all": 11,
+   "claude-mem-all-2": 20,
+   "relate-all-2": 18,
+   "relate-all-3": 21,
+   "relate-no-entities-all": 16,
+   "relate-no-files-all": 17
   },
   "costUsd": {
    "none-all": 0.174,
    "claude-mem-all": 0.16,
    "relate-all": 0.244,
-   "relate-events-all": 0.117
+   "relate-events-all": 0.117,
+   "claude-mem-all-2": 0.199,
+   "relate-all-2": 0.174,
+   "relate-all-3": 0.198,
+   "relate-no-entities-all": 0.143,
+   "relate-no-files-all": 0.168
   },
   "startContextChars": {
    "claude-mem-all": 4433,
    "relate-all": 5529,
-   "relate-events-all": 3607
+   "relate-events-all": 3607,
+   "claude-mem-all-2": 3771,
+   "relate-all-2": 3616,
+   "relate-all-3": 4167,
+   "relate-no-entities-all": 4048,
+   "relate-no-files-all": 4043
   },
   "fileContexts": {
    "relate-all": 3,
@@ -2883,24 +4523,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 4,
    "claude-mem-all": 10,
    "relate-all": 7,
-   "relate-events-all": 11
+   "relate-events-all": 11,
+   "claude-mem-all-2": 10,
+   "relate-all-2": 5,
+   "relate-all-3": 8,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 5
   },
   "costUsd": {
    "none-all": 0.052,
    "claude-mem-all": 0.115,
    "relate-all": 0.07,
-   "relate-events-all": 0.11
+   "relate-events-all": 0.11,
+   "claude-mem-all-2": 0.148,
+   "relate-all-2": 0.053,
+   "relate-all-3": 0.082,
+   "relate-no-entities-all": 0.054,
+   "relate-no-files-all": 0.051
   },
   "startContextChars": {
    "claude-mem-all": 4422,
    "relate-all": 3194,
-   "relate-events-all": 2606
+   "relate-events-all": 2606,
+   "claude-mem-all-2": 2887,
+   "relate-all-2": 3519,
+   "relate-all-3": 2955,
+   "relate-no-entities-all": 4062,
+   "relate-no-files-all": 3148
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2918,24 +4578,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 4,
    "claude-mem-all": 4,
    "relate-all": 6,
-   "relate-events-all": 6
+   "relate-events-all": 6,
+   "claude-mem-all-2": 4,
+   "relate-all-2": 6,
+   "relate-all-3": 6,
+   "relate-no-entities-all": 4,
+   "relate-no-files-all": 3
   },
   "costUsd": {
    "none-all": 0.031,
    "claude-mem-all": 0.045,
    "relate-all": 0.045,
-   "relate-events-all": 0.045
+   "relate-events-all": 0.045,
+   "claude-mem-all-2": 0.046,
+   "relate-all-2": 0.042,
+   "relate-all-3": 0.041,
+   "relate-no-entities-all": 0.03,
+   "relate-no-files-all": 0.031
   },
   "startContextChars": {
    "claude-mem-all": 3821,
    "relate-all": 2176,
-   "relate-events-all": 2221
+   "relate-events-all": 2221,
+   "claude-mem-all-2": 4600,
+   "relate-all-2": 2169,
+   "relate-all-3": 1926,
+   "relate-no-entities-all": 2378,
+   "relate-no-files-all": 1987
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2953,24 +4633,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 12,
    "claude-mem-all": 13,
    "relate-all": 9,
-   "relate-events-all": 13
+   "relate-events-all": 13,
+   "claude-mem-all-2": 9,
+   "relate-all-2": 12,
+   "relate-all-3": 6,
+   "relate-no-entities-all": 10,
+   "relate-no-files-all": 9
   },
   "costUsd": {
    "none-all": 0.091,
    "claude-mem-all": 0.106,
    "relate-all": 0.069,
-   "relate-events-all": 0.084
+   "relate-events-all": 0.084,
+   "claude-mem-all-2": 0.086,
+   "relate-all-2": 0.081,
+   "relate-all-3": 0.06,
+   "relate-no-entities-all": 0.067,
+   "relate-no-files-all": 0.068
   },
   "startContextChars": {
    "claude-mem-all": 3149,
    "relate-all": 1671,
-   "relate-events-all": 1810
+   "relate-events-all": 1810,
+   "claude-mem-all-2": 3069,
+   "relate-all-2": 853,
+   "relate-all-3": 1671,
+   "relate-no-entities-all": 1449,
+   "relate-no-files-all": 1963
   },
   "fileContexts": {
    "relate-all": 1,
@@ -2988,24 +4688,44 @@
    "none-all": true,
    "claude-mem-all": false,
    "relate-all": true,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": true,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 13,
    "claude-mem-all": 5,
    "relate-all": 9,
-   "relate-events-all": 7
+   "relate-events-all": 7,
+   "claude-mem-all-2": 7,
+   "relate-all-2": 7,
+   "relate-all-3": 7,
+   "relate-no-entities-all": 9,
+   "relate-no-files-all": 8
   },
   "costUsd": {
    "none-all": 0.072,
    "claude-mem-all": 0.059,
    "relate-all": 0.062,
-   "relate-events-all": 0.051
+   "relate-events-all": 0.051,
+   "claude-mem-all-2": 0.066,
+   "relate-all-2": 0.054,
+   "relate-all-3": 0.054,
+   "relate-no-entities-all": 0.063,
+   "relate-no-files-all": 0.053
   },
   "startContextChars": {
    "claude-mem-all": 4346,
    "relate-all": 2073,
-   "relate-events-all": 1621
+   "relate-events-all": 1621,
+   "claude-mem-all-2": 4213,
+   "relate-all-2": 1966,
+   "relate-all-3": 2213,
+   "relate-no-entities-all": 2498,
+   "relate-no-files-all": 1978
   },
   "fileContexts": {
    "relate-all": 0,
@@ -3023,24 +4743,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": true,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": true,
+   "relate-all-2": true,
+   "relate-all-3": false,
+   "relate-no-entities-all": true,
+   "relate-no-files-all": true
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 5,
    "relate-all": 6,
-   "relate-events-all": 8
+   "relate-events-all": 8,
+   "claude-mem-all-2": 8,
+   "relate-all-2": 9,
+   "relate-all-3": 6,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 8
   },
   "costUsd": {
    "none-all": 0.04,
    "claude-mem-all": 0.062,
    "relate-all": 0.05,
-   "relate-events-all": 0.057
+   "relate-events-all": 0.057,
+   "claude-mem-all-2": 0.069,
+   "relate-all-2": 0.066,
+   "relate-all-3": 0.053,
+   "relate-no-entities-all": 0.039,
+   "relate-no-files-all": 0.058
   },
   "startContextChars": {
    "claude-mem-all": 2997,
    "relate-all": 1797,
-   "relate-events-all": 1061
+   "relate-events-all": 1061,
+   "claude-mem-all-2": 3336,
+   "relate-all-2": 1746,
+   "relate-all-3": 1475,
+   "relate-no-entities-all": 1191,
+   "relate-no-files-all": 1505
   },
   "fileContexts": {
    "relate-all": 1,
@@ -3058,24 +4798,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 12,
    "claude-mem-all": 12,
    "relate-all": 9,
-   "relate-events-all": 13
+   "relate-events-all": 13,
+   "claude-mem-all-2": 13,
+   "relate-all-2": 17,
+   "relate-all-3": 11,
+   "relate-no-entities-all": 10,
+   "relate-no-files-all": 11
   },
   "costUsd": {
    "none-all": 0.095,
    "claude-mem-all": 0.107,
    "relate-all": 0.072,
-   "relate-events-all": 0.099
+   "relate-events-all": 0.099,
+   "claude-mem-all-2": 0.105,
+   "relate-all-2": 0.114,
+   "relate-all-3": 0.08,
+   "relate-no-entities-all": 0.066,
+   "relate-no-files-all": 0.09
   },
   "startContextChars": {
    "claude-mem-all": 3648,
    "relate-all": 1658,
-   "relate-events-all": 1585
+   "relate-events-all": 1585,
+   "claude-mem-all-2": 3652,
+   "relate-all-2": 1919,
+   "relate-all-3": 1677,
+   "relate-no-entities-all": 1769,
+   "relate-no-files-all": 1763
   },
   "fileContexts": {
    "relate-all": 1,
@@ -3093,24 +4853,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 17,
    "claude-mem-all": 10,
    "relate-all": 11,
-   "relate-events-all": 16
+   "relate-events-all": 16,
+   "claude-mem-all-2": 23,
+   "relate-all-2": 11,
+   "relate-all-3": 17,
+   "relate-no-entities-all": 13,
+   "relate-no-files-all": 12
   },
   "costUsd": {
    "none-all": 0.141,
    "claude-mem-all": 0.098,
    "relate-all": 0.088,
-   "relate-events-all": 0.144
+   "relate-events-all": 0.144,
+   "claude-mem-all-2": 0.214,
+   "relate-all-2": 0.084,
+   "relate-all-3": 0.146,
+   "relate-no-entities-all": 0.097,
+   "relate-no-files-all": 0.1
   },
   "startContextChars": {
    "claude-mem-all": 3856,
    "relate-all": 1981,
-   "relate-events-all": 2538
+   "relate-events-all": 2538,
+   "claude-mem-all-2": 3068,
+   "relate-all-2": 2058,
+   "relate-all-3": 1890,
+   "relate-no-entities-all": 1530,
+   "relate-no-files-all": 1562
   },
   "fileContexts": {
    "relate-all": 0,
@@ -3128,24 +4908,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 13,
    "claude-mem-all": 18,
    "relate-all": 15,
-   "relate-events-all": 12
+   "relate-events-all": 12,
+   "claude-mem-all-2": 8,
+   "relate-all-2": 13,
+   "relate-all-3": 13,
+   "relate-no-entities-all": 14,
+   "relate-no-files-all": 10
   },
   "costUsd": {
    "none-all": 0.133,
    "claude-mem-all": 0.165,
    "relate-all": 0.133,
-   "relate-events-all": 0.132
+   "relate-events-all": 0.132,
+   "claude-mem-all-2": 0.112,
+   "relate-all-2": 0.084,
+   "relate-all-3": 0.158,
+   "relate-no-entities-all": 0.141,
+   "relate-no-files-all": 0.101
   },
   "startContextChars": {
    "claude-mem-all": 3626,
    "relate-all": 1500,
-   "relate-events-all": 1410
+   "relate-events-all": 1410,
+   "claude-mem-all-2": 3600,
+   "relate-all-2": 1761,
+   "relate-all-3": 1679,
+   "relate-no-entities-all": 1378,
+   "relate-no-files-all": 1470
   },
   "fileContexts": {
    "relate-all": 0,
@@ -3163,24 +4963,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 19,
    "claude-mem-all": 11,
    "relate-all": 10,
-   "relate-events-all": 12
+   "relate-events-all": 12,
+   "claude-mem-all-2": 12,
+   "relate-all-2": 13,
+   "relate-all-3": 11,
+   "relate-no-entities-all": 14,
+   "relate-no-files-all": 11
   },
   "costUsd": {
    "none-all": 0.15,
    "claude-mem-all": 0.132,
    "relate-all": 0.113,
-   "relate-events-all": 0.113
+   "relate-events-all": 0.113,
+   "claude-mem-all-2": 0.14,
+   "relate-all-2": 0.136,
+   "relate-all-3": 0.137,
+   "relate-no-entities-all": 0.131,
+   "relate-no-files-all": 0.135
   },
   "startContextChars": {
    "claude-mem-all": 3439,
    "relate-all": 1620,
-   "relate-events-all": 1448
+   "relate-events-all": 1448,
+   "claude-mem-all-2": 3753,
+   "relate-all-2": 1600,
+   "relate-all-3": 1301,
+   "relate-no-entities-all": 1507,
+   "relate-no-files-all": 1399
   },
   "fileContexts": {
    "relate-all": 0,
@@ -3198,24 +5018,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 8,
    "relate-all": 7,
-   "relate-events-all": 7
+   "relate-events-all": 7,
+   "claude-mem-all-2": 5,
+   "relate-all-2": 7,
+   "relate-all-3": 6,
+   "relate-no-entities-all": 6,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.037,
    "claude-mem-all": 0.072,
    "relate-all": 0.048,
-   "relate-events-all": 0.049
+   "relate-events-all": 0.049,
+   "claude-mem-all-2": 0.052,
+   "relate-all-2": 0.055,
+   "relate-all-3": 0.049,
+   "relate-no-entities-all": 0.038,
+   "relate-no-files-all": 0.047
   },
   "startContextChars": {
    "claude-mem-all": 3615,
    "relate-all": 1487,
-   "relate-events-all": 1828
+   "relate-events-all": 1828,
+   "claude-mem-all-2": 3356,
+   "relate-all-2": 1924,
+   "relate-all-3": 1758,
+   "relate-no-entities-all": 1369,
+   "relate-no-files-all": 1793
   },
   "fileContexts": {
    "relate-all": 0,
@@ -3233,24 +5073,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 7,
    "claude-mem-all": 7,
    "relate-all": 6,
-   "relate-events-all": 8
+   "relate-events-all": 8,
+   "claude-mem-all-2": 4,
+   "relate-all-2": 5,
+   "relate-all-3": 7,
+   "relate-no-entities-all": 8,
+   "relate-no-files-all": 8
   },
   "costUsd": {
    "none-all": 0.041,
    "claude-mem-all": 0.058,
    "relate-all": 0.046,
-   "relate-events-all": 0.052
+   "relate-events-all": 0.052,
+   "claude-mem-all-2": 0.043,
+   "relate-all-2": 0.039,
+   "relate-all-3": 0.048,
+   "relate-no-entities-all": 0.05,
+   "relate-no-files-all": 0.051
   },
   "startContextChars": {
    "claude-mem-all": 4378,
    "relate-all": 2440,
-   "relate-events-all": 2033
+   "relate-events-all": 2033,
+   "claude-mem-all-2": 4139,
+   "relate-all-2": 2196,
+   "relate-all-3": 2003,
+   "relate-no-entities-all": 1756,
+   "relate-no-files-all": 2019
   },
   "fileContexts": {
    "relate-all": 2,
@@ -3268,24 +5128,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 18,
    "claude-mem-all": 7,
    "relate-all": 7,
-   "relate-events-all": 14
+   "relate-events-all": 14,
+   "claude-mem-all-2": 6,
+   "relate-all-2": 8,
+   "relate-all-3": 10,
+   "relate-no-entities-all": 10,
+   "relate-no-files-all": 9
   },
   "costUsd": {
    "none-all": 0.123,
    "claude-mem-all": 0.066,
    "relate-all": 0.069,
-   "relate-events-all": 0.104
+   "relate-events-all": 0.104,
+   "claude-mem-all-2": 0.059,
+   "relate-all-2": 0.071,
+   "relate-all-3": 0.087,
+   "relate-no-entities-all": 0.068,
+   "relate-no-files-all": 0.075
   },
   "startContextChars": {
    "claude-mem-all": 4140,
    "relate-all": 2164,
-   "relate-events-all": 1877
+   "relate-events-all": 1877,
+   "claude-mem-all-2": 4362,
+   "relate-all-2": 2406,
+   "relate-all-3": 1822,
+   "relate-no-entities-all": 1990,
+   "relate-no-files-all": 1825
   },
   "fileContexts": {
    "relate-all": 1,
@@ -3303,24 +5183,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 5,
    "claude-mem-all": 9,
    "relate-all": 5,
-   "relate-events-all": 3
+   "relate-events-all": 3,
+   "claude-mem-all-2": 6,
+   "relate-all-2": 5,
+   "relate-all-3": 6,
+   "relate-no-entities-all": 9,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.032,
    "claude-mem-all": 0.061,
    "relate-all": 0.044,
-   "relate-events-all": 0.027
+   "relate-events-all": 0.027,
+   "claude-mem-all-2": 0.049,
+   "relate-all-2": 0.036,
+   "relate-all-3": 0.035,
+   "relate-no-entities-all": 0.049,
+   "relate-no-files-all": 0.04
   },
   "startContextChars": {
    "claude-mem-all": 3698,
    "relate-all": 1601,
-   "relate-events-all": 1171
+   "relate-events-all": 1171,
+   "claude-mem-all-2": 3901,
+   "relate-all-2": 1877,
+   "relate-all-3": 1456,
+   "relate-no-entities-all": 1542,
+   "relate-no-files-all": 1506
   },
   "fileContexts": {
    "relate-all": 1,
@@ -3338,24 +5238,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": true
+   "relate-events-all": true,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 11,
    "claude-mem-all": 5,
    "relate-all": 7,
-   "relate-events-all": 18
+   "relate-events-all": 18,
+   "claude-mem-all-2": 8,
+   "relate-all-2": 10,
+   "relate-all-3": 12,
+   "relate-no-entities-all": 9,
+   "relate-no-files-all": 6
   },
   "costUsd": {
    "none-all": 0.098,
    "claude-mem-all": 0.062,
    "relate-all": 0.062,
-   "relate-events-all": 0.167
+   "relate-events-all": 0.167,
+   "claude-mem-all-2": 0.067,
+   "relate-all-2": 0.09,
+   "relate-all-3": 0.094,
+   "relate-no-entities-all": 0.067,
+   "relate-no-files-all": 0.051
   },
   "startContextChars": {
    "claude-mem-all": 3989,
    "relate-all": 2103,
-   "relate-events-all": 2228
+   "relate-events-all": 2228,
+   "claude-mem-all-2": 4343,
+   "relate-all-2": 2052,
+   "relate-all-3": 2100,
+   "relate-no-entities-all": 2298,
+   "relate-no-files-all": 2268
   },
   "fileContexts": {
    "relate-all": 1,
@@ -3373,24 +5293,44 @@
    "none-all": false,
    "claude-mem-all": false,
    "relate-all": false,
-   "relate-events-all": false
+   "relate-events-all": false,
+   "claude-mem-all-2": false,
+   "relate-all-2": false,
+   "relate-all-3": false,
+   "relate-no-entities-all": false,
+   "relate-no-files-all": false
   },
   "turns": {
    "none-all": 11,
    "claude-mem-all": 10,
    "relate-all": 10,
-   "relate-events-all": 10
+   "relate-events-all": 10,
+   "claude-mem-all-2": 10,
+   "relate-all-2": 13,
+   "relate-all-3": 9,
+   "relate-no-entities-all": 12,
+   "relate-no-files-all": 11
   },
   "costUsd": {
    "none-all": 0.084,
    "claude-mem-all": 0.096,
    "relate-all": 0.08,
-   "relate-events-all": 0.08
+   "relate-events-all": 0.08,
+   "claude-mem-all-2": 0.103,
+   "relate-all-2": 0.098,
+   "relate-all-3": 0.087,
+   "relate-no-entities-all": 0.091,
+   "relate-no-files-all": 0.088
   },
   "startContextChars": {
    "claude-mem-all": 1648,
    "relate-all": 1752,
-   "relate-events-all": 1158
+   "relate-events-all": 1158,
+   "claude-mem-all-2": 3644,
+   "relate-all-2": 1935,
+   "relate-all-3": 1664,
+   "relate-no-entities-all": 1466,
+   "relate-no-files-all": 1479
   },
   "fileContexts": {
    "relate-all": 0,

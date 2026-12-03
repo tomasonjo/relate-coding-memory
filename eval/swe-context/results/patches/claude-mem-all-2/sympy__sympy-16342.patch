@@ -1,0 +1,87 @@
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index be1900f..2a1803f 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -1380,43 +1380,46 @@ def _handle_finite_sets(args):
+         res = FiniteSet(
+             *res, evaluate=False) if res else S.EmptySet
+         if unk:
+-            symbolic_s_list = [x for x in s if x.has(Symbol)]
+-            non_symbolic_s = s - FiniteSet(
+-                *symbolic_s_list, evaluate=False)
+-            while fs_args:
+-                v = fs_args.pop()
+-                if all(i == j for i, j in zip_longest(
+-                        symbolic_s_list,
+-                        (x for x in v if x.has(Symbol)))):
+-                    # all the symbolic elements of `v` are the same
+-                    # as in `s` so remove the non-symbol containing
+-                    # expressions from `unk`, since they cannot be
+-                    # contained
+-                    for x in non_symbolic_s:
+-                        if x in unk:
+-                            unk.remove(x)
+-                else:
+-                    # if only a subset of elements in `s` are
+-                    # contained in `v` then remove them from `v`
+-                    # and add this as a new arg
+-                    contained = [x for x in symbolic_s_list
+-                        if sympify(v.contains(x)) is S.true]
+-                    if contained != symbolic_s_list:
+-                        other.append(
+-                            v - FiniteSet(
+-                            *contained, evaluate=False))
+-                    else:
+-                        pass  # for coverage
+-
+-            other_sets = Intersection(*other)
+-            if not other_sets:
+-                return S.EmptySet  # b/c we use evaluate=False below
+-            elif other_sets == S.UniversalSet:
+-                res += FiniteSet(*unk)
+-            else:
++            # An unknown element e is in the intersection iff it is in
++            # every other set. Elements already in ``res`` are in all sets
++            # unconditionally, so equality with them is irrelevant: remove
++            # them from the other finite sets and re-check the unknowns.
++            known = set(res) if res else set()
++            fs_rest = [FiniteSet(*[i for i in f if i not in known],
++                evaluate=False) for f in fs_args]
++            unk2 = []
++            all_fs = [s] + fs_args
++            def redundant(e):
++                # ``e`` is redundant if, for some finite set f not
++                # containing it, e can only be in f by being equal to an
++                # element common to all finite sets: that element is then
++                # in the intersection under exactly the same conditions.
++                for f in fs_args:
++                    if e in f:
++                        continue
++                    if all(fuzzy_bool(Eq(e, y)) is False or
++                            all(y in g for g in all_fs) for y in f):
++                        return True
++                return False
++            for x in unk:
++                if redundant(x):
++                    continue
++                c = fuzzy_and(fuzzy_bool(o.contains(x))
++                    for o in fs_rest)
++                if c is not False:
++                    unk2.append(x)
++            if unk2:
++                other_sets = Intersection(*other) if other else S.UniversalSet
++                if other_sets == S.EmptySet:
++                    return S.EmptySet
++                # sets that certainly contain all unknown elements are
++                # redundant
++                rest = [f for f in fs_rest
++                    if not all(f.contains(x) == True for x in unk2)]
++                if other_sets != S.UniversalSet:
++                    rest.append(other_sets)
+                 res += Intersection(
+-                    FiniteSet(*unk),
+-                    other_sets, evaluate=False)
++                    FiniteSet(*unk2), *rest, evaluate=False)
+         return res
+ 
+     def as_relational(self, symbol):

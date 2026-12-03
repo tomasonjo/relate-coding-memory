@@ -1,0 +1,44 @@
+diff --git a/sympy/simplify/simplify.py b/sympy/simplify/simplify.py
+index b79aba3..64061db 100644
+--- a/sympy/simplify/simplify.py
++++ b/sympy/simplify/simplify.py
+@@ -15,7 +15,7 @@
+ from sympy.core.sympify import _sympify
+ from sympy.functions import gamma, exp, sqrt, log, exp_polar, re
+ from sympy.functions.combinatorial.factorials import CombinatorialFunction
+-from sympy.functions.elementary.complexes import unpolarify
++from sympy.functions.elementary.complexes import unpolarify, sign, Abs
+ from sympy.functions.elementary.exponential import ExpBase
+ from sympy.functions.elementary.hyperbolic import HyperbolicFunction
+ from sympy.functions.elementary.integers import ceiling
+@@ -392,6 +392,20 @@ def signsimp(expr, evaluate=None):
+     return e
+ 
+ 
++def _sign_abs_simp(m):
++    # sign(a)*Abs(a) -> a
++    args = list(m.args)
++    for f in list(args):
++        if isinstance(f, sign) and f in args:
++            a = f.args[0]
++            ab = Abs(a)
++            if ab in args:
++                args.remove(f)
++                args.remove(ab)
++                args.append(a)
++    return Mul(*args)
++
++
+ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, doit=True, **kwargs):
+     """Simplifies the given expression.
+ 
+@@ -559,6 +573,9 @@ def done(e):
+         return _eval_simplify(**kwargs)
+ 
+     original_expr = expr = collect_abs(signsimp(expr))
++    expr = expr.replace(
++        lambda m: m.is_Mul and m.has(sign) and m.has(Abs),
++        _sign_abs_simp)
+ 
+     if not isinstance(expr, Basic) or not expr.args:  # XXX: temporary hack
+         return expr

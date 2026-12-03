@@ -1,0 +1,47 @@
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index 1753122..25efd6e 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -56,6 +56,7 @@ class Set(Basic):
+     is_Union = False
+     is_Intersection = None
+     is_EmptySet = None
++    is_empty = None
+     is_UniversalSet = None
+     is_Complement = None
+     is_ComplexRegion = False
+@@ -1001,6 +1002,15 @@ def _is_comparable(self, other):
+ 
+         return is_comparable
+ 
++    @property
++    def is_empty(self):
++        # Interval.__new__ already returns EmptySet for provably empty
++        # intervals, so what remains is non-empty or undetermined.
++        a, b = self.start, self.end
++        if a.is_comparable and b.is_comparable:
++            return False
++        return None
++
+     @property
+     def is_left_unbounded(self):
+         """Return ``True`` if the left endpoint is negative infinity. """
+@@ -1467,6 +1477,7 @@ class EmptySet(with_metaclass(Singleton, Set)):
+     .. [1] https://en.wikipedia.org/wiki/Empty_set
+     """
+     is_EmptySet = True
++    is_empty = True
+     is_FiniteSet = True
+ 
+     @property
+@@ -1578,6 +1589,10 @@ class FiniteSet(Set, EvalfMixin):
+     is_FiniteSet = True
+     is_iterable = True
+ 
++    @property
++    def is_empty(self):
++        return len(self.args) == 0
++
+     def __new__(cls, *args, **kwargs):
+         evaluate = kwargs.get('evaluate', global_evaluate[0])
+         if evaluate:

@@ -1,0 +1,61 @@
+diff --git a/lib/matplotlib/axes/_axes.py b/lib/matplotlib/axes/_axes.py
+index 84944e8..376ed86 100644
+--- a/lib/matplotlib/axes/_axes.py
++++ b/lib/matplotlib/axes/_axes.py
+@@ -2179,12 +2179,12 @@ class Axes(_AxesBase):
+             # removes the units from unit packages like `pint` that
+             # wrap numpy arrays.
+             try:
+-                x0 = cbook._safe_first_non_none(x0)
++                x0 = cbook._safe_first_finite(x0)
+             except (TypeError, IndexError, KeyError):
+                 pass
+ 
+             try:
+-                x = cbook._safe_first_non_none(xconv)
++                x = cbook._safe_first_finite(xconv)
+             except (TypeError, IndexError, KeyError):
+                 x = xconv
+ 
+diff --git a/lib/matplotlib/cbook/__init__.py b/lib/matplotlib/cbook/__init__.py
+index ccd5df0..3d19342 100644
+--- a/lib/matplotlib/cbook/__init__.py
++++ b/lib/matplotlib/cbook/__init__.py
+@@ -1706,6 +1706,37 @@ def safe_first_element(obj):
+     return _safe_first_non_none(obj, skip_none=False)
+ 
+ 
++def _safe_first_finite(obj, *, skip_nonfinite=True):
++    """
++    Return the first non-None, finite element in *obj* (falling back to the
++    first element if there is none).  For internal use.
++    """
++    def safe_isfinite(val):
++        if val is None:
++            return False
++        try:
++            return np.isfinite(val) if np.isscalar(val) else True
++        except TypeError:
++            return True
++
++    if skip_nonfinite is False:
++        return _safe_first_non_none(obj, skip_none=False)
++    if isinstance(obj, np.flatiter):
++        obj = obj.copy()
++    elif isinstance(obj, collections.abc.Iterator):
++        raise RuntimeError("matplotlib does not "
++                           "support generators as input")
++    first = None
++    for val in obj:
++        if first is None:
++            first = val
++        if safe_isfinite(val):
++            return val
++    if first is None:
++        raise StopIteration
++    return first
++
++
+ def _safe_first_non_none(obj, skip_none=True):
+     """
+     Return the first non-None element in *obj*.

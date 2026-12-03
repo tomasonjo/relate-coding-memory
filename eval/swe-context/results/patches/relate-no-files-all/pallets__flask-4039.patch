@@ -1,0 +1,17 @@
+diff --git a/src/flask/app.py b/src/flask/app.py
+index f0f3148..269461e 100644
+--- a/src/flask/app.py
++++ b/src/flask/app.py
+@@ -2070,7 +2070,8 @@ class Flask(Scaffold):
+         return self.wsgi_app(environ, start_response)
+ 
+     def _request_blueprints(self) -> t.Iterable[str]:
+-        if _request_ctx_stack.top.request.blueprint is None:
+-            return []
+-        else:
+-            return reversed(_request_ctx_stack.top.request.blueprint.split("."))
++        name = _request_ctx_stack.top.request.blueprint
++
++        while name:
++            yield name
++            name, _, _ = name.rpartition(".")

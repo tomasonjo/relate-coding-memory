@@ -1,0 +1,63 @@
+diff --git a/sympy/assumptions/handlers/sets.py b/sympy/assumptions/handlers/sets.py
+index 8911bc0..21d42b7 100644
+--- a/sympy/assumptions/handlers/sets.py
++++ b/sympy/assumptions/handlers/sets.py
+@@ -343,7 +343,12 @@ def _(expr, assumptions):
+ 
+ @ExtendedRealPredicate.register(object)
+ def _(expr, assumptions):
+-    return ask(Q.real(expr), assumptions)
++    return ask(Q.negative_infinite(expr)
++               | Q.negative(expr)
++               | Q.zero(expr)
++               | Q.positive(expr)
++               | Q.positive_infinite(expr),
++               assumptions)
+ 
+ @ExtendedRealPredicate.register_many(Infinity, NegativeInfinity)
+ def _(expr, assumptions):
+diff --git a/sympy/core/relational.py b/sympy/core/relational.py
+index 6c4b5ea..5f0f644 100644
+--- a/sympy/core/relational.py
++++ b/sympy/core/relational.py
+@@ -511,6 +511,12 @@ def __new__(cls, lhs, rhs=None, **options):
+ 
+         return Relational.__new__(cls, lhs, rhs)
+ 
++    def _eval_refine(self, assumptions):
++        val = is_eq(self.lhs, self.rhs, assumptions)
++        if val is None:
++            return self
++        return _sympify(val)
++
+     @classmethod
+     def _eval_relation(cls, lhs, rhs):
+         return _sympify(lhs == rhs)
+@@ -657,6 +663,12 @@ def __new__(cls, lhs, rhs, **options):
+ 
+         return Relational.__new__(cls, lhs, rhs, **options)
+ 
++    def _eval_refine(self, assumptions):
++        val = is_neq(self.lhs, self.rhs, assumptions)
++        if val is None:
++            return self
++        return _sympify(val)
++
+     @classmethod
+     def _eval_relation(cls, lhs, rhs):
+         return _sympify(lhs != rhs)
+@@ -1242,12 +1254,12 @@ def is_ge(lhs, rhs):
+                     return rv
+ 
+ 
+-def is_neq(lhs, rhs):
++def is_neq(lhs, rhs, assumptions=None):
+     """Fuzzy bool for lhs does not equal rhs.
+ 
+     See the docstring for is_eq for more
+     """
+-    return fuzzy_not(is_eq(lhs, rhs))
++    return fuzzy_not(is_eq(lhs, rhs, assumptions))
+ 
+ 
+ def is_eq(lhs, rhs, assumptions=None):

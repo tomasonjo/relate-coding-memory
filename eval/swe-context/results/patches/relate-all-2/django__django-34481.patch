@@ -1,0 +1,25 @@
+diff --git a/django/contrib/admin/checks.py b/django/contrib/admin/checks.py
+index 27537d9..e3e7a2a 100644
+--- a/django/contrib/admin/checks.py
++++ b/django/contrib/admin/checks.py
+@@ -7,6 +7,7 @@ from django.contrib.admin.utils import NotRelationField, flatten, get_fields_fro
+ from django.core import checks
+ from django.core.exceptions import FieldDoesNotExist
+ from django.db import models
++from django.db.models.fields.related_descriptors import ReverseManyToOneDescriptor
+ from django.db.models.constants import LOOKUP_SEP
+ from django.db.models.expressions import Combinable
+ from django.forms.models import BaseModelForm, BaseModelFormSet, _get_foreign_key
+@@ -916,7 +917,11 @@ class ModelAdminChecks(BaseModelAdminChecks):
+                         id="admin.E108",
+                     )
+                 ]
+-        if isinstance(field, models.ManyToManyField):
++        if (
++            isinstance(field, models.ManyToManyField)
++            or getattr(field, "one_to_many", False)
++            or isinstance(field, ReverseManyToOneDescriptor)
++        ):
+             return [
+                 checks.Error(
+                     "The value of '%s' must not be a ManyToManyField." % label,

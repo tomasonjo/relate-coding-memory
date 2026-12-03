@@ -1,0 +1,66 @@
+diff --git a/xarray/core/concat.py b/xarray/core/concat.py
+index 2eea2ec..4aef0d6 100644
+--- a/xarray/core/concat.py
++++ b/xarray/core/concat.py
+@@ -377,9 +377,8 @@ def _calc_concat_over(datasets, dim, dim_names, data_vars, coords, compat):
+                                 equals[k] = True
+ 
+             elif opt == "all":
+-                concat_over.update(
+-                    set(getattr(datasets[0], subset)) - set(datasets[0].dims)
+-                )
++                for ds in datasets:
++                    concat_over.update(set(getattr(ds, subset)) - set(ds.dims))
+             elif opt == "minimal":
+                 pass
+             else:
+@@ -555,12 +554,44 @@ def _dataset_concat(
+ 
+     # stack up each variable and/or index to fill-out the dataset (in order)
+     # n.b. this loop preserves variable order, needed for groupby.
+-    for name in datasets[0].variables:
++    vars_order = list(datasets[0].variables)
++    seen_names = set(vars_order)
++    for ds in datasets[1:]:
++        for k in ds.variables:
++            if k not in seen_names:
++                seen_names.add(k)
++                vars_order.append(k)
++
++    def make_dummy(name, ds):
++        # variable filled with missing values for datasets lacking ``name``
++        template = next(d.variables[name] for d in datasets if name in d.variables)
++        shape = tuple(
++            ds.dims.get(d, 1) if d == dim else dims_sizes.get(d, template.sizes[d])
++            for d in template.dims
++        )
++        dtype, fill = dtypes.maybe_promote(template.dtype)
++        if isinstance(fill_value, dict):
++            fv = fill_value.get(name, dtypes.NA)
++        else:
++            fv = fill_value
++        if fv is not dtypes.NA:
++            fill = fv
++        import numpy as np
++
++        return Variable(template.dims, np.full(shape, fill, dtype=dtype))
++
++    for name in vars_order:
+         if name in concat_over and name not in result_indexes:
+-            try:
+-                vars = ensure_common_dims([ds[name].variable for ds in datasets])
+-            except KeyError:
+-                raise ValueError(f"{name!r} is not present in all datasets.")
++            if any(name not in ds.variables for ds in datasets):
++                if name in coord_names or name == dim:
++                    raise ValueError(f"{name!r} is not present in all datasets.")
++                var_list = [
++                    ds.variables[name] if name in ds.variables else make_dummy(name, ds)
++                    for ds in datasets
++                ]
++            else:
++                var_list = [ds[name].variable for ds in datasets]
++            vars = ensure_common_dims(var_list)
+ 
+             # Try concatenate the indexes, concatenate the variables when no index
+             # is found on all datasets.

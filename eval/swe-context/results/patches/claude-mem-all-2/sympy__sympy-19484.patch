@@ -1,0 +1,36 @@
+diff --git a/sympy/simplify/simplify.py b/sympy/simplify/simplify.py
+index b79aba3..568c748 100644
+--- a/sympy/simplify/simplify.py
++++ b/sympy/simplify/simplify.py
+@@ -15,7 +15,7 @@
+ from sympy.core.sympify import _sympify
+ from sympy.functions import gamma, exp, sqrt, log, exp_polar, re
+ from sympy.functions.combinatorial.factorials import CombinatorialFunction
+-from sympy.functions.elementary.complexes import unpolarify
++from sympy.functions.elementary.complexes import unpolarify, sign, Abs
+ from sympy.functions.elementary.exponential import ExpBase
+ from sympy.functions.elementary.hyperbolic import HyperbolicFunction
+ from sympy.functions.elementary.integers import ceiling
+@@ -599,6 +599,22 @@ def done(e):
+ 
+     expr = bottom_up(expr, lambda w: getattr(w, 'normal', lambda: w)())
+     expr = Mul(*powsimp(expr).as_content_primitive())
++    if expr.has(sign) and expr.has(Abs):
++        def _abs_sign(m):
++            # Abs(a)*sign(a) -> a
++            d = m.args_cnc()[0]
++            signs = [a for a in d if isinstance(a, sign)]
++            changed = False
++            for s in signs:
++                if Abs(s.args[0]) in d:
++                    d.remove(s)
++                    d.remove(Abs(s.args[0]))
++                    d.append(s.args[0])
++                    changed = True
++            if not changed:
++                return m
++            return Mul(*(d + m.args_cnc()[1]))
++        expr = expr.replace(lambda e: e.is_Mul, _abs_sign)
+     _e = cancel(expr)
+     expr1 = shorter(_e, _mexpand(_e).cancel())  # issue 6829
+     expr2 = shorter(together(expr, deep=True), together(expr1, deep=True))

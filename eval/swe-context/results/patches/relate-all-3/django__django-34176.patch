@@ -1,0 +1,24 @@
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index 41c5c90..468a567 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -7,7 +7,7 @@ from itertools import chain
+ from django.core.exceptions import EmptyResultSet, FieldError, FullResultSet
+ from django.db import DatabaseError, NotSupportedError
+ from django.db.models.constants import LOOKUP_SEP
+-from django.db.models.expressions import F, OrderBy, RawSQL, Ref, Value
++from django.db.models.expressions import Col, F, OrderBy, RawSQL, Ref, Value
+ from django.db.models.functions import Cast, Random
+ from django.db.models.lookups import Lookup
+ from django.db.models.query_utils import select_related_descend
+@@ -146,7 +146,9 @@ class SQLCompiler:
+             # by reference.
+             if expr in ref_sources:
+                 continue
+-            if alias:
++            # Plain columns are never referenced by alias, as the alias could
++            # clash with the name of a column of another table.
++            if alias and not isinstance(expr, Col):
+                 aliased_exprs[expr] = alias
+             expressions.extend(expr.get_group_by_cols())
+         if not self._meta_ordering:

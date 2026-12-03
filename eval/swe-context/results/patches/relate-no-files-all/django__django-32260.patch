@@ -1,0 +1,13 @@
+diff --git a/django/urls/resolvers.py b/django/urls/resolvers.py
+index 0912a82..14da2f9 100644
+--- a/django/urls/resolvers.py
++++ b/django/urls/resolvers.py
+@@ -435,7 +435,7 @@ class URLResolver:
+                 ).format(status_code=status_code, path=path)
+                 messages.append(Error(msg, hint=str(e), id='urls.E008'))
+                 continue
+-            signature = inspect.signature(handler)
++            signature = inspect.signature(handler, follow_wrapped=False)
+             args = [None] * num_parameters
+             try:
+                 signature.bind(*args)

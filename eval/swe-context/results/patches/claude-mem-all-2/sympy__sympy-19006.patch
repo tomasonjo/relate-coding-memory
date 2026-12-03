@@ -1,0 +1,33 @@
+diff --git a/sympy/core/compatibility.py b/sympy/core/compatibility.py
+index e57d25f..6d91897 100644
+--- a/sympy/core/compatibility.py
++++ b/sympy/core/compatibility.py
+@@ -527,7 +527,7 @@ def default_sort_key(item, order=None):
+     else:
+         if not isinstance(item, str):
+             try:
+-                item = sympify(item)
++                item = sympify(item, strict=True)
+             except SympifyError:
+                 # e.g. lambda x: x
+                 pass
+diff --git a/sympy/core/sympify.py b/sympy/core/sympify.py
+index e04b811..e59e655 100644
+--- a/sympy/core/sympify.py
++++ b/sympy/core/sympify.py
+@@ -384,6 +384,15 @@ def sympify(a, locals=None, convert_xor=True, strict=False, rational=False,
+     # As a last chance, we try to take "a"'s normal form via unicode()
+     # and try to parse it. If it fails, then we have no luck and
+     # return an exception
++    from sympy.utilities.exceptions import SymPyDeprecationWarning
++    SymPyDeprecationWarning(
++        feature="String fallback in sympify",
++        useinstead=("sympify(str(obj)) or "
++                    "sympy.core.sympify.converter or obj._sympy_"),
++        issue=18066,
++        deprecated_since_version='1.6'
++    ).warn()
++
+     try:
+         from .compatibility import unicode
+         a = unicode(a)

@@ -1,0 +1,22 @@
+diff --git a/django/db/models/query_utils.py b/django/db/models/query_utils.py
+index 27430ae..87e9655 100644
+--- a/django/db/models/query_utils.py
++++ b/django/db/models/query_utils.py
+@@ -63,8 +63,15 @@ class Q(tree.Node):
+             raise TypeError(other)
+         obj = type(self)()
+         obj.connector = conn
+-        obj.add(self, conn)
+-        obj.add(other, conn)
++        # An empty operand is a no-op; don't wrap the other one in a
++        # connector it doesn't need. Avoid deepcopy (values may not support it).
++        if not other:
++            obj.add(self, conn)
++        elif not self:
++            obj.add(other, conn)
++        else:
++            obj.add(self, conn)
++            obj.add(other, conn)
+         return obj
+ 
+     def __or__(self, other):

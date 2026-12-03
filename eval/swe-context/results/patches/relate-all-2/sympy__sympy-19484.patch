@@ -1,0 +1,34 @@
+diff --git a/sympy/simplify/simplify.py b/sympy/simplify/simplify.py
+index b79aba3..ed4e069 100644
+--- a/sympy/simplify/simplify.py
++++ b/sympy/simplify/simplify.py
+@@ -15,7 +15,7 @@
+ from sympy.core.sympify import _sympify
+ from sympy.functions import gamma, exp, sqrt, log, exp_polar, re
+ from sympy.functions.combinatorial.factorials import CombinatorialFunction
+-from sympy.functions.elementary.complexes import unpolarify
++from sympy.functions.elementary.complexes import unpolarify, Abs, sign
+ from sympy.functions.elementary.exponential import ExpBase
+ from sympy.functions.elementary.hyperbolic import HyperbolicFunction
+ from sympy.functions.elementary.integers import ceiling
+@@ -612,6 +612,20 @@ def done(e):
+ 
+     expr = factor_terms(expr, sign=False)
+ 
++    # sign(x)*Abs(x) -> x (valid for all x, including 0)
++    if expr.has(Abs) and expr.has(sign):
++        def _sign_abs(m):
++            signs = [a for a in m.args if isinstance(a, sign)]
++            for s in signs:
++                ab = Abs(s.args[0])
++                if ab in m.args:
++                    rest = list(m.args)
++                    rest.remove(s)
++                    rest.remove(ab)
++                    return Mul(s.args[0], *rest)
++            return m
++        expr = expr.replace(lambda w: isinstance(w, Mul), _sign_abs)
++
+     from sympy.simplify.hyperexpand import hyperexpand
+     from sympy.functions.special.bessel import BesselBase
+     from sympy import Sum, Product, Integral

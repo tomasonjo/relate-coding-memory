@@ -1,0 +1,67 @@
+diff --git a/django/db/models/query_utils.py b/django/db/models/query_utils.py
+index 7162c4f..8b7aea0 100644
+--- a/django/db/models/query_utils.py
++++ b/django/db/models/query_utils.py
+@@ -370,7 +370,7 @@ def select_related_descend(field, restricted, requested, select_mask, reverse=Fa
+         restricted
+         and select_mask
+         and field.name in requested
+-        and field not in select_mask
++        and (field.remote_field if reverse else field) not in select_mask
+     ):
+         raise FieldError(
+             f"Field {field.model._meta.object_name}.{field.name} cannot be both "
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index 676625d..aae730e 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -1253,17 +1253,17 @@ class SQLCompiler:
+ 
+         if restricted:
+             related_fields = [
+-                (o.field, o.related_model)
++                (o.field, o.related_model, o)
+                 for o in opts.related_objects
+                 if o.field.unique and not o.many_to_many
+             ]
+-            for related_field, model in related_fields:
+-                related_select_mask = select_mask.get(related_field) or {}
++            for related_field, model, related_obj in related_fields:
++                related_select_mask = select_mask.get(related_obj) or {}
+                 if not select_related_descend(
+                     related_field,
+                     restricted,
+                     requested,
+-                    related_select_mask,
++                    select_mask,
+                     reverse=True,
+                 ):
+                     continue
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index b3f130c..d303da0 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -826,7 +826,7 @@ class Query(BaseExpression):
+                 if not hasattr(reverse_rel, "field"):
+                     continue
+                 field = reverse_rel.field
+-                field_select_mask = select_mask.setdefault(field, {})
++                field_select_mask = select_mask.setdefault(reverse_rel, {})
+             related_model = field.model._meta.concrete_model
+             self._get_defer_select_mask(
+                 related_model._meta, field_mask, field_select_mask
+@@ -840,13 +840,7 @@ class Query(BaseExpression):
+         # Only include fields mentioned in the mask.
+         for field_name, field_mask in mask.items():
+             field = opts.get_field(field_name)
+-            # Retrieve the actual field associated with reverse relationships
+-            # as that's what is expected in the select mask.
+-            if field in opts.related_objects:
+-                field_key = field.field
+-            else:
+-                field_key = field
+-            field_select_mask = select_mask.setdefault(field_key, {})
++            field_select_mask = select_mask.setdefault(field, {})
+             if field_mask:
+                 if not field.is_relation:
+                     raise FieldError(next(iter(field_mask)))

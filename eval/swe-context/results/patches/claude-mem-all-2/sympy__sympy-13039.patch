@@ -1,0 +1,46 @@
+diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py
+index 09e2b00..9c7a599 100644
+--- a/sympy/printing/pretty/pretty.py
++++ b/sympy/printing/pretty/pretty.py
+@@ -917,14 +917,20 @@ def _print_BasisDependent(self, expr):
+                 else:
+                     #We always wrap the measure numbers in
+                     #parentheses
+-                    arg_str = self._print(
+-                        v).parens()[0]
+-
+-                    o1.append(arg_str + ' ' + k._pretty_form)
++                    arg_pform = self._print(v)
++                    arg_pform = prettyForm(*arg_pform.parens())
++                    arg_lines = arg_pform.render(wrap_line=False).split('\n')
++                    bl = arg_pform.baseline
++                    arg_lines[bl] += ' ' + k._pretty_form
++                    w = max(len(l) for l in arg_lines)
++                    arg_lines = [l.ljust(w) for l in arg_lines]
++                    o1.append('\n'.join(arg_lines))
+                 vectstrs.append(k._pretty_form)
+ 
+         #outstr = u("").join(o1)
+-        if o1[0].startswith(u" + "):
++        if '\n' in o1[0]:
++            pass
++        elif o1[0].startswith(u" + "):
+             o1[0] = o1[0][3:]
+         elif o1[0].startswith(" "):
+             o1[0] = o1[0][1:]
+@@ -932,14 +938,7 @@ def _print_BasisDependent(self, expr):
+         lengths = []
+         strs = ['']
+         for i, partstr in enumerate(o1):
+-            # XXX: What is this hack?
+-            if '\n' in partstr:
+-                tempstr = partstr
+-                tempstr = tempstr.replace(vectstrs[i], '')
+-                tempstr = tempstr.replace(u'\N{RIGHT PARENTHESIS UPPER HOOK}',
+-                                          u'\N{RIGHT PARENTHESIS UPPER HOOK}'
+-                                          + ' ' + vectstrs[i])
+-                o1[i] = tempstr
++            pass
+         o1 = [x.split('\n') for x in o1]
+         n_newlines = max([len(x) for x in o1])
+         for parts in o1:

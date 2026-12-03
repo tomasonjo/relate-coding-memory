@@ -27,8 +27,9 @@ moment it applies: at session start, before a file is touched, before a shell
 command runs and after a call fails. MCP tools answer when the agent asks.
 
 Status: early. It works end to end. On the 97 tasks of SWE-ContextBench it
-solved 40 against 31 without a plugin, in one run of each that has not been
-repeated; see [the benchmark](#swe-contextbench) and
+solved 40, 36 and 36 in three runs, against 34 and 37 for claude-mem and 31
+in the one run without a plugin: more than without memory in every run, not
+separated from claude-mem, and the run without a plugin was not repeated; see [the benchmark](#swe-contextbench) and
 [Limitations](#limitations).
 
 - [The plugin](#the-plugin): [install](#install), [other agents](#other-agents), [what the agent sees](#what-the-agent-sees)
@@ -528,14 +529,25 @@ task's recorded session (35 to 65 tool calls) is replayed through each plugin's
 hooks, then a fresh session solves the later task and hidden tests grade the
 patch. Full write-up: [eval/swe-context/README.md](eval/swe-context/README.md).
 
-**All 97 tasks, one run per arm (2026-12-03):** no plugin 31, claude-mem 34,
-relate-coding-memory as it is now 40, and the earlier relate-coding-memory with events and
-session notes 35. Against no plugin, relate-coding-memory now solved ten tasks that
-run did not and lost one (exact sign test p = 0.012, 0.035 corrected for three
-arms); claude-mem rescued eight and lost five, the version with events nine
-and five. It is one run of each arm; a second would say how much of the gap
-is chance. On two of the ten rescues, what memory showed at session start
-named the file of the fix, which the session without a plugin did not edit.
+**All 97 tasks (2026-12-02 and 03):**
+
+| Arm | Resolved of 97 |
+| --- | ---: |
+| No plugin (one run) | 31 |
+| claude-mem (two runs) | 34 and 37 |
+| relate-coding-memory (three runs, the last on the current code) | 40, 36 and 36 |
+| relate-coding-memory with events and session notes, the earlier version | 35 |
+
+Every run with memory solved more than the run without a plugin. The first
+relate-coding-memory run rescued ten tasks and lost one (exact sign test
+p = 0.012), and that lead did not repeat: the later runs rescued 8 and 10 and
+lost 3 and 5, and claude-mem's second run rescued 10 and lost 4. The two
+plugins are not separated, and 17 tasks changed outcome between runs of the
+same arm. Without a plugin there is one run, so how much of the 3 to 9 tasks
+is memory is not known. On two of the first run's ten rescues, what memory
+showed at session start named the file of the fix, which the session without
+a plugin did not edit. Details: [eval/RESULTS.md](eval/RESULTS.md), "All 97
+tasks, repeated".
 
 The 20-task runs below came first. Most of these runs were made before memory became knowledge only:
 relate-coding-memory then also recorded what each session did and a note for each
@@ -706,9 +718,10 @@ The two `eval/llm` scripts make about 70 small model calls in total.
 ## Limitations
 
 - Tested end to end on one small throwaway project and on replays of 97
-  recorded sessions. A benefit on task success was measured in one run of
-  SWE-ContextBench's 97 tasks (40 against 31 without a plugin) and not yet
-  repeated.
+  recorded sessions. On SWE-ContextBench's 97 tasks it solved 40, 36 and 36
+  against 31 in one run without a plugin and 34 and 37 for claude-mem: no
+  single run but the first separates from no plugin, and the run without a
+  plugin has not been repeated.
 - Since memory became knowledge only, the tests, the model evals, about a
   dozen short live sessions, the timings in this README and one benchmark arm
   (relate-coding-memory on SWE-ContextBench, two runs) have been run. The other arms

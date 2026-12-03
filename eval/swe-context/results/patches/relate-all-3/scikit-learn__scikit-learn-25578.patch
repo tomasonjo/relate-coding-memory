@@ -1,0 +1,90 @@
+diff --git a/sklearn/metrics/_classification.py b/sklearn/metrics/_classification.py
+index 0602ec7..5cb560d 100644
+--- a/sklearn/metrics/_classification.py
++++ b/sklearn/metrics/_classification.py
+@@ -39,6 +39,7 @@ from ..utils import check_consistent_length
+ from ..utils import column_or_1d
+ from ..utils.multiclass import unique_labels
+ from ..utils.multiclass import type_of_target
++from ..utils.multiclass import _convert_pandas_nullable
+ from ..utils.validation import _num_samples
+ from ..utils.sparsefuncs import count_nonzero
+ from ..utils._param_validation import StrOptions, Options, Interval, validate_params
+@@ -85,6 +86,8 @@ def _check_targets(y_true, y_pred):
+     y_pred : array or indicator matrix
+     """
+     check_consistent_length(y_true, y_pred)
++    y_true = _convert_pandas_nullable(y_true)
++    y_pred = _convert_pandas_nullable(y_pred)
+     type_true = type_of_target(y_true, input_name="y_true")
+     type_pred = type_of_target(y_pred, input_name="y_pred")
+ 
+@@ -2674,6 +2677,7 @@ def log_loss(
+             FutureWarning,
+         )
+ 
++    y_true = _convert_pandas_nullable(y_true)
+     check_consistent_length(y_pred, y_true, sample_weight)
+     lb = LabelBinarizer()
+ 
+diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py
+index 5eaef2f..cffdfdb 100644
+--- a/sklearn/utils/multiclass.py
++++ b/sklearn/utils/multiclass.py
+@@ -73,9 +73,10 @@ def unique_labels(*ys):
+     >>> unique_labels([1, 2, 10], [5, 11])
+     array([ 1,  2,  5, 10, 11])
+     """
+-    xp, is_array_api = get_namespace(*ys)
+     if not ys:
+         raise ValueError("No argument has been passed.")
++    ys = tuple(_convert_pandas_nullable(y) for y in ys)
++    xp, is_array_api = get_namespace(*ys)
+     # Check that we don't mix label format
+ 
+     ys_types = set(type_of_target(x) for x in ys)
+@@ -119,6 +120,35 @@ def unique_labels(*ys):
+     return xp.asarray(sorted(ys_labels))
+ 
+ 
++def _convert_pandas_nullable(y):
++    """Convert pandas nullable Int/Float/boolean Series to numpy dtypes."""
++    dtype_name = getattr(getattr(y, "dtype", None), "name", None)
++    if dtype_name in {
++        "Int8",
++        "Int16",
++        "Int32",
++        "Int64",
++        "UInt8",
++        "UInt16",
++        "UInt32",
++        "UInt64",
++        "Float32",
++        "Float64",
++        "boolean",
++    } and hasattr(y, "to_numpy"):
++        np_dtype = {
++            "Float32": "float32",
++            "Float64": "float64",
++            "boolean": "bool",
++        }.get(dtype_name, dtype_name.lower())
++        try:
++            return y.to_numpy(dtype=np_dtype)
++        except (ValueError, TypeError):
++            # contains missing values
++            return y.to_numpy(dtype="float64", na_value=np.nan)
++    return y
++
++
+ def _is_integral_float(y):
+     return y.dtype.kind == "f" and np.all(y.astype(int) == y)
+ 
+@@ -295,6 +325,8 @@ def type_of_target(y, input_name=""):
+     if sparse_pandas:
+         raise ValueError("y cannot be class 'SparseSeries' or 'SparseArray'")
+ 
++    y = _convert_pandas_nullable(y)
++
+     if is_multilabel(y):
+         return "multilabel-indicator"
+ 

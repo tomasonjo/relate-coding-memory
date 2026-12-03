@@ -2384,13 +2384,90 @@ than the five minutes Node's fetch waits for a reply to finish the replay.
 What this does not show:
 
 - A second run of any arm, so the size of the gain is not known. It could
-  be half of what one run shows.
+  be half of what one run shows. (Since run: "All 97 tasks, repeated", below.
+  The lead of 40 did not repeat.)
 - Why the version with events did worse here than on the 20 tasks, beyond
   chance.
 - What the independent checker would say about what each store listed;
   `verify.ts` was not run on the 77 new tasks.
 - Each store still holds one earlier session (three tasks have two), so
   retrieval among many memories is still not tested.
+
+## All 97 tasks, repeated
+
+The same 97 tasks, with the arms above run again on 2026-12-03 and two arms
+that leave one kind of link out of the store. Labels: `claude-mem-all-2`,
+`relate-all-2`, `relate-all-3`, `relate-no-entities-all` (`RELATE_MEMORY_LINKS=no-entities`)
+and `relate-no-files-all` (`no-files`). No plugin was not run again.
+
+- `relate-all-2` and the two link arms ran from the working tree that became
+  commit `332bfac`: the same code as `relate-all`.
+- `relate-all-3` ran from `d0d7d36`: after the rename, with search inside
+  RelateDB and no text index, 16 sessions at once where the others ran 3.
+- `claude-mem-all-2` is claude-mem 17.0.0 again. The usage limit stopped it
+  at 80 tasks and the session that restarted it ended at 92; the last 5 were
+  solved in a third sitting. Each task is its own store and session.
+
+| Tasks resolved | Pilot (10) | Holdout (10) | The other 77 | All 97 | Solve cost | Turns |
+|---|---:|---:|---:|---:|---:|---:|
+| No plugin (one run) | 4 | 3 | 24 | 31 | $6.84 | 826 |
+| claude-mem, run 1 | 4 | 3 | 27 | 34 | $8.33 | 774 |
+| claude-mem, run 2 | 4 | 4 | 29 | 37 | $8.58 | 791 |
+| relate-coding-memory, run 1 | 4 | 4 | 32 | 40 | $7.37 | 815 |
+| relate-coding-memory, run 2 | 4 | 4 | 28 | 36 | $7.66 | 855 |
+| relate-coding-memory, run 3 (current code) | 3 | 4 | 29 | 36 | $7.73 | 846 |
+| relate-coding-memory without entity links | 5 | 4 | 29 | 38 | $6.78 | 853 |
+| relate-coding-memory without file links | 4 | 4 | 27 | 35 | $7.68 | 854 |
+
+Against the one run without a plugin, task by task:
+
+| Run | Rescued | Lost | Exact two-sided sign test |
+|---|---:|---:|---:|
+| claude-mem, run 1 | 8 | 5 | p = 0.58 |
+| claude-mem, run 2 | 10 | 4 | p = 0.18 |
+| relate-coding-memory, run 1 | 10 | 1 | p = 0.012 |
+| relate-coding-memory, run 2 | 8 | 3 | p = 0.23 |
+| relate-coding-memory, run 3 | 10 | 5 | p = 0.30 |
+| without entity links | 9 | 2 | p = 0.065 |
+| without file links | 10 | 6 | p = 0.45 |
+
+- **The first run's lead did not repeat.** relate-coding-memory solved 40, 36
+  and 36 (mean 37.3); claude-mem 34 and 37 (mean 35.5). Run 3 against
+  claude-mem's run 2, task by task: 7 solved only by the one, 8 only by the
+  other. The two plugins are not separated, and p = 0.012 was the best of
+  three draws.
+- **Every memory run solved more than the run without a plugin**: 34 to 40
+  against 31, eight runs of three kinds of memory. No single run but the first
+  separates from it, and there is one run without a plugin to compare with,
+  whose own spread is unknown. On the 20 tasks no plugin gave 7, 6 and 7.
+- **A run of the same arm moves by about as much as the arms differ.** 17
+  tasks changed outcome among relate-coding-memory's three runs (28 solved in
+  all three, 45 in at least one), and 17 between claude-mem's two (27 and 44).
+  64 of the 97 tasks had the same outcome in all nine runs.
+- **Three tasks were solved by all seven runs with memory made of knowledge
+  or observations and not without a plugin**: `django__django-31051`,
+  `sphinx-doc__sphinx-8127`, `sympy__sympy-15059`. All three
+  relate-coding-memory runs also solved `pylint-dev__pylint-6471`. No task
+  that the run without a plugin solved was missed by all three.
+- **Leaving links out shows nothing at this size**: 38 without entity links
+  and 35 without file links, inside the 36 to 40 of the arm with all links.
+- **Search inside RelateDB did not move the result** (36 with it, 36 and 40
+  before). It is one run, and search here only picks what the judge compares
+  with: no session called a memory tool, in any relate-coding-memory run
+  (one call in claude-mem's second run).
+- **Time**: 97 solves with their replays took 22 minutes at 16 sessions at
+  once, against about three hours at 3. Grading both runs took 45 minutes at
+  8 tasks at once with Docker Desktop given 20 GB; a grading container was
+  seen at 2.0 GB.
+
+What this does not show:
+
+- Whether memory helps at all: that needs more runs without a plugin.
+- Any ranking of the two plugins.
+- Anything about the link kinds or about search inside RelateDB beyond "no
+  large effect".
+- Run 3 differs from runs 1 and 2 in code, in concurrency and in the name a
+  session is shown, so its 36 is not a pure repeat.
 
 ## Search inside RelateDB
 

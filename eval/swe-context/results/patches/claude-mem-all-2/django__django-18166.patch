@@ -1,0 +1,59 @@
+diff --git a/django/forms/formsets.py b/django/forms/formsets.py
+index eafe357..c235586 100644
+--- a/django/forms/formsets.py
++++ b/django/forms/formsets.py
+@@ -54,7 +54,7 @@ class BaseFormSet(object):
+     A collection of instances of the same Form class.
+     """
+     def __init__(self, data=None, files=None, auto_id='id_%s', prefix=None,
+-                 initial=None, error_class=ErrorList):
++                 initial=None, error_class=ErrorList, form_kwargs=None):
+         self.is_bound = data is not None or files is not None
+         self.prefix = prefix or self.get_default_prefix()
+         self.auto_id = auto_id
+@@ -62,6 +62,7 @@ class BaseFormSet(object):
+         self.files = files or {}
+         self.initial = initial
+         self.error_class = error_class
++        self.form_kwargs = form_kwargs or {}
+         self._errors = None
+         self._non_form_errors = None
+ 
+@@ -142,6 +143,15 @@ class BaseFormSet(object):
+         forms = [self._construct_form(i) for i in range(self.total_form_count())]
+         return forms
+ 
++    def get_form_kwargs(self, index):
++        """
++        Return additional keyword arguments for each individual formset form.
++
++        index will be None if the form being constructed is a new empty
++        form.
++        """
++        return self.form_kwargs.copy()
++
+     def _construct_form(self, i, **kwargs):
+         """
+         Instantiates and returns the i-th form instance in a formset.
+@@ -151,6 +161,7 @@ class BaseFormSet(object):
+             'prefix': self.add_prefix(i),
+             'error_class': self.error_class,
+         }
++        defaults.update(self.get_form_kwargs(i))
+         if self.is_bound:
+             defaults['data'] = self.data
+             defaults['files'] = self.files
+@@ -180,10 +191,13 @@ class BaseFormSet(object):
+ 
+     @property
+     def empty_form(self):
++        form_kwargs = self.get_form_kwargs(None)
++        form_kwargs.pop('empty_permitted', None)
+         form = self.form(
+             auto_id=self.auto_id,
+             prefix=self.add_prefix('__prefix__'),
+             empty_permitted=True,
++            **form_kwargs
+         )
+         self.add_fields(form, None)
+         return form

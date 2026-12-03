@@ -1,0 +1,45 @@
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index 41c5c90..8f5d28a 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -141,12 +141,23 @@ class SQLCompiler:
+         # having into the select in any case.
+         ref_sources = {expr.source for expr in expressions if isinstance(expr, Ref)}
+         aliased_exprs = {}
++        # Column names of all tables in the query, as grouping by an alias
++        # that collides with one of them would be ambiguous.
++        models = {self.query.model}
++        for join in self.query.alias_map.values():
++            if join_field := getattr(join, "join_field", None):
++                models.add(join_field.related_model)
++        column_names = {
++            field.column
++            for model in models
++            for field in model._meta.local_concrete_fields
++        }
+         for expr, _, alias in select:
+             # Skip members of the select clause that are already included
+             # by reference.
+             if expr in ref_sources:
+                 continue
+-            if alias:
++            if alias and alias not in column_names:
+                 aliased_exprs[expr] = alias
+             expressions.extend(expr.get_group_by_cols())
+         if not self._meta_ordering:
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 9e70aad..a0ff717 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -2215,8 +2215,9 @@ class Query(BaseExpression):
+             # Column names from JOINs to check collisions with aliases.
+             column_names = set()
+             seen_models = set()
+-            for join in list(self.alias_map.values())[1:]:  # Skip base table.
+-                model = join.join_field.related_model
++            for join in self.alias_map.values():
++                model = getattr(join, "join_field", None)
++                model = model.related_model if model else self.model
+                 if model not in seen_models:
+                     column_names.update(
+                         {field.column for field in model._meta.local_concrete_fields}

@@ -1,0 +1,18 @@
+diff --git a/lib/matplotlib/axes/_axes.py b/lib/matplotlib/axes/_axes.py
+index f80efdd..9dde907 100644
+--- a/lib/matplotlib/axes/_axes.py
++++ b/lib/matplotlib/axes/_axes.py
+@@ -3489,10 +3489,11 @@ class Axes(_AxesBase):
+                     # safe_first_element because getitem is index-first not
+                     # location first on pandas objects so err[0] almost always
+                     # fails.
+-                    isinstance(cbook._safe_first_finite(err), np.ndarray)
++                    isinstance(cbook._safe_first_finite(err, skip_nonfinite=False),
++                               np.ndarray)
+             ):
+                 # Get the type of the first element
+-                atype = type(cbook._safe_first_finite(err))
++                atype = type(cbook._safe_first_finite(err, skip_nonfinite=False))
+                 # Promote the outer container to match the inner container
+                 if atype is np.ndarray:
+                     # Converts using np.asarray, because data cannot

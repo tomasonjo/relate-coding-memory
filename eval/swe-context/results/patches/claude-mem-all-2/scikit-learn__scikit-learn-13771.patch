@@ -1,0 +1,66 @@
+diff --git a/sklearn/ensemble/voting.py b/sklearn/ensemble/voting.py
+index d8e14b1..d5a0365 100644
+--- a/sklearn/ensemble/voting.py
++++ b/sklearn/ensemble/voting.py
+@@ -53,8 +53,8 @@ class _BaseVoting(_BaseComposition, TransformerMixin):
+         """Get the weights of not `None` estimators"""
+         if self.weights is None:
+             return None
+-        return [w for est, w in zip(self.estimators,
+-                                    self.weights) if est[1] is not None]
++        return [w for est, w in zip(self.estimators, self.weights)
++                if est[1] not in (None, 'drop')]
+ 
+     def _predict(self, X):
+         """Collect results from clf.predict calls. """
+@@ -78,7 +78,7 @@ class _BaseVoting(_BaseComposition, TransformerMixin):
+ 
+         if sample_weight is not None:
+             for name, step in self.estimators:
+-                if step is None:
++                if step is None or step == 'drop':
+                     continue
+                 if not has_fit_parameter(step, 'sample_weight'):
+                     raise ValueError('Underlying estimator \'%s\' does not'
+@@ -87,7 +87,8 @@ class _BaseVoting(_BaseComposition, TransformerMixin):
+         names, clfs = zip(*self.estimators)
+         self._validate_names(names)
+ 
+-        n_isnone = np.sum([clf is None for _, clf in self.estimators])
++        n_isnone = np.sum([clf in (None, 'drop')
++                           for _, clf in self.estimators])
+         if n_isnone == len(self.estimators):
+             raise ValueError('All estimators are None. At least one is '
+                              'required!')
+@@ -95,10 +96,11 @@ class _BaseVoting(_BaseComposition, TransformerMixin):
+         self.estimators_ = Parallel(n_jobs=self.n_jobs)(
+                 delayed(_parallel_fit_estimator)(clone(clf), X, y,
+                                                  sample_weight=sample_weight)
+-                for clf in clfs if clf is not None)
++                for clf in clfs if clf not in (None, 'drop'))
+ 
+         self.named_estimators_ = Bunch()
+-        for k, e in zip(self.estimators, self.estimators_):
++        kept = [k for k in self.estimators if k[1] not in (None, 'drop')]
++        for k, e in zip(kept, self.estimators_):
+             self.named_estimators_[k[0]] = e
+         return self
+ 
+@@ -149,7 +151,7 @@ class VotingClassifier(_BaseVoting, ClassifierMixin):
+     estimators : list of (string, estimator) tuples
+         Invoking the ``fit`` method on the ``VotingClassifier`` will fit clones
+         of those original estimators that will be stored in the class attribute
+-        ``self.estimators_``. An estimator can be set to `None` using
++        ``self.estimators_``. An estimator can be set to `None` or `'drop'` using
+         ``set_params``.
+ 
+     voting : str, {'hard', 'soft'} (default='hard')
+@@ -383,7 +385,7 @@ class VotingRegressor(_BaseVoting, RegressorMixin):
+     estimators : list of (string, estimator) tuples
+         Invoking the ``fit`` method on the ``VotingRegressor`` will fit
+         clones of those original estimators that will be stored in the class
+-        attribute ``self.estimators_``. An estimator can be set to `None`
++        attribute ``self.estimators_``. An estimator can be set to `None` or `'drop'`
+         using ``set_params``.
+ 
+     weights : array-like, shape (n_regressors,), optional (default=`None`)

@@ -1,0 +1,165 @@
+diff --git a/lib/matplotlib/axes/_axes.py b/lib/matplotlib/axes/_axes.py
+index 84944e8..a19467c 100644
+--- a/lib/matplotlib/axes/_axes.py
++++ b/lib/matplotlib/axes/_axes.py
+@@ -2179,13 +2179,13 @@ class Axes(_AxesBase):
+             # removes the units from unit packages like `pint` that
+             # wrap numpy arrays.
+             try:
+-                x0 = cbook._safe_first_non_none(x0)
+-            except (TypeError, IndexError, KeyError):
++                x0 = cbook._safe_first_finite(x0)
++            except (TypeError, IndexError, KeyError, StopIteration):
+                 pass
+ 
+             try:
+-                x = cbook._safe_first_non_none(xconv)
+-            except (TypeError, IndexError, KeyError):
++                x = cbook._safe_first_finite(xconv)
++            except (TypeError, IndexError, KeyError, StopIteration):
+                 x = xconv
+ 
+             delist = False
+@@ -2817,11 +2817,11 @@ class Axes(_AxesBase):
+         """
+         # process the unit information
+         if len(xranges):
+-            xdata = cbook._safe_first_non_none(xranges)
++            xdata = cbook._safe_first_finite(xranges)
+         else:
+             xdata = None
+         if len(yrange):
+-            ydata = cbook._safe_first_non_none(yrange)
++            ydata = cbook._safe_first_finite(yrange)
+         else:
+             ydata = None
+         self._process_unit_info(
+@@ -3463,10 +3463,10 @@ class Axes(_AxesBase):
+                     # safe_first_element because getitem is index-first not
+                     # location first on pandas objects so err[0] almost always
+                     # fails.
+-                    isinstance(cbook._safe_first_non_none(err), np.ndarray)
++                    isinstance(cbook._safe_first_finite(err), np.ndarray)
+             ):
+                 # Get the type of the first element
+-                atype = type(cbook._safe_first_non_none(err))
++                atype = type(cbook._safe_first_finite(err))
+                 # Promote the outer container to match the inner container
+                 if atype is np.ndarray:
+                     # Converts using np.asarray, because data cannot
+@@ -4329,7 +4329,7 @@ class Axes(_AxesBase):
+         c_is_string_or_strings = (
+             isinstance(c, str)
+             or (np.iterable(c) and len(c) > 0
+-                and isinstance(cbook._safe_first_non_none(c), str)))
++                and isinstance(cbook._safe_first_finite(c), str)))
+ 
+         def invalid_shape_exception(csize, xsize):
+             return ValueError(
+diff --git a/lib/matplotlib/cbook/__init__.py b/lib/matplotlib/cbook/__init__.py
+index ccd5df0..5867d1b 100644
+--- a/lib/matplotlib/cbook/__init__.py
++++ b/lib/matplotlib/cbook/__init__.py
+@@ -1703,19 +1703,30 @@ def safe_first_element(obj):
+     This is an type-independent way of obtaining the first element,
+     supporting both index access and the iterator protocol.
+     """
+-    return _safe_first_non_none(obj, skip_none=False)
++    return _safe_first_finite(obj, skip_nonfinite=False)
+ 
+ 
+-def _safe_first_non_none(obj, skip_none=True):
++def safe_isfinite(val):
++    """Return False for None and non-finite numbers; True for anything else."""
++    if val is None:
++        return False
++    try:
++        return bool(np.isfinite(val))
++    except (TypeError, ValueError, AttributeError):
++        # Not a scalar number (e.g. str, datetime): treat as valid.
++        return True
++
++
++def _safe_first_finite(obj, skip_nonfinite=True):
+     """
+-    Return the first non-None element in *obj*.
++    Return the first finite element in *obj* (non-None and not NaN/inf).
+     This is a method for internal use.
+ 
+-    This is an type-independent way of obtaining the first non-None element,
++    This is an type-independent way of obtaining the first finite element,
+     supporting both index access and the iterator protocol.
+-    The first non-None element will be obtained when skip_none is True.
++    The first finite element will be obtained when skip_nonfinite is True.
+     """
+-    if skip_none is False:
++    if skip_nonfinite is False:
+         if isinstance(obj, collections.abc.Iterator):
+             # needed to accept `array.flat` as input.
+             # np.flatiter reports as an instance of collections.Iterator
+@@ -1735,7 +1746,7 @@ def _safe_first_non_none(obj, skip_none=True):
+         raise RuntimeError("matplotlib does not "
+                            "support generators as input")
+     else:
+-        return next(val for val in obj if val is not None)
++        return next(val for val in obj if safe_isfinite(val))
+ 
+ 
+ def sanitize_sequence(data):
+diff --git a/lib/matplotlib/dates.py b/lib/matplotlib/dates.py
+index f3a4975..ac1a7d0 100644
+--- a/lib/matplotlib/dates.py
++++ b/lib/matplotlib/dates.py
+@@ -1907,7 +1907,7 @@ class DateConverter(units.ConversionInterface):
+             x = x.ravel()
+ 
+         try:
+-            x = cbook._safe_first_non_none(x)
++            x = cbook._safe_first_finite(x)
+         except (TypeError, StopIteration):
+             pass
+ 
+diff --git a/lib/matplotlib/tests/test_cbook.py b/lib/matplotlib/tests/test_cbook.py
+index c2f7c8d..eda0c3b 100644
+--- a/lib/matplotlib/tests/test_cbook.py
++++ b/lib/matplotlib/tests/test_cbook.py
+@@ -602,7 +602,7 @@ def test_flatiter():
+     it = x.flat
+     assert 0 == next(it)
+     assert 1 == next(it)
+-    ret = cbook._safe_first_non_none(it)
++    ret = cbook._safe_first_finite(it)
+     assert ret == 0
+ 
+     assert 0 == next(it)
+@@ -758,7 +758,7 @@ def test_contiguous_regions():
+ def test_safe_first_element_pandas_series(pd):
+     # deliberately create a pandas series with index not starting from 0
+     s = pd.Series(range(5), index=range(10, 15))
+-    actual = cbook._safe_first_non_none(s)
++    actual = cbook._safe_first_finite(s)
+     assert actual == 0
+ 
+ 
+@@ -893,7 +893,7 @@ def test_format_approx():
+ def test_safe_first_element_with_none():
+     datetime_lst = [date.today() + timedelta(days=i) for i in range(10)]
+     datetime_lst[0] = None
+-    actual = cbook._safe_first_non_none(datetime_lst)
++    actual = cbook._safe_first_finite(datetime_lst)
+     assert actual is not None and actual == datetime_lst[1]
+ 
+ 
+diff --git a/lib/matplotlib/units.py b/lib/matplotlib/units.py
+index cf97303..2bcfcaf 100644
+--- a/lib/matplotlib/units.py
++++ b/lib/matplotlib/units.py
+@@ -197,7 +197,7 @@ class Registry(dict):
+             except KeyError:
+                 pass
+         try:  # If cache lookup fails, look up based on first element...
+-            first = cbook._safe_first_non_none(x)
++            first = cbook._safe_first_finite(x)
+         except (TypeError, StopIteration):
+             pass
+         else:

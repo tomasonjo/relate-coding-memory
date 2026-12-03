@@ -1,0 +1,15 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 6946c27..6a32fb1 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -629,6 +629,10 @@ class Query(object):
+                 # (if it's not a reverse relation) to the things we select.
+                 if not is_reverse_o2o(source):
+                     must_include[old_model].add(source)
++                else:
++                    # For a reverse one-to-one, the forward field lives on
++                    # the related model and must be loaded too.
++                    add_to_dict(must_include, cur_model, source.field)
+                 add_to_dict(must_include, cur_model, opts.pk)
+             field = opts.get_field(parts[-1])
+             is_reverse_object = field.auto_created and not field.concrete

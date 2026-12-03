@@ -1,0 +1,128 @@
+diff --git a/sphinx/ext/autodoc/__init__.py b/sphinx/ext/autodoc/__init__.py
+index 6ccfd9c..249f518 100644
+--- a/sphinx/ext/autodoc/__init__.py
++++ b/sphinx/ext/autodoc/__init__.py
+@@ -31,8 +31,8 @@ from sphinx.locale import _, __
+ from sphinx.pycode import ModuleAnalyzer, PycodeError
+ from sphinx.util import inspect, logging
+ from sphinx.util.docstrings import extract_metadata, prepare_docstring
+-from sphinx.util.inspect import (evaluate_signature, getdoc, object_description, safe_getattr,
+-                                 stringify_signature)
++from sphinx.util.inspect import (TypeAliasNamespace, evaluate_signature, getdoc,
++                                 object_description, safe_getattr, stringify_signature)
+ from sphinx.util.typing import OptionSpec, get_type_hints, restify
+ from sphinx.util.typing import stringify as stringify_typehint
+ 
+@@ -1857,8 +1857,7 @@ class UninitializedGlobalVariableMixin(DataDocumenterMixinBase):
+             try:
+                 with mock(self.config.autodoc_mock_imports):
+                     parent = import_module(self.modname, self.config.autodoc_warningiserror)
+-                    annotations = get_type_hints(parent, None,
+-                                                 self.config.autodoc_type_aliases)
++                    annotations = get_type_hints(parent, None, TypeAliasNamespace(self.config.autodoc_type_aliases))
+                     if self.objpath[-1] in annotations:
+                         self.object = UNINITIALIZED_ATTR
+                         self.parent = parent
+@@ -1943,7 +1942,7 @@ class DataDocumenter(GenericAliasMixin, NewTypeMixin, TypeVarMixin,
+                           sourcename)
+         else:
+             # obtain annotation for this data
+-            annotations = get_type_hints(self.parent, None, self.config.autodoc_type_aliases)
++            annotations = get_type_hints(self.parent, None, TypeAliasNamespace(self.config.autodoc_type_aliases))
+             if self.objpath[-1] in annotations:
+                 objrepr = stringify_typehint(annotations.get(self.objpath[-1]))
+                 self.add_line('   :type: ' + objrepr, sourcename)
+@@ -2325,7 +2324,7 @@ class UninitializedInstanceAttributeMixin(DataDocumenterMixinBase):
+ 
+     def is_uninitialized_instance_attribute(self, parent: Any) -> bool:
+         """Check the subject is an annotation only attribute."""
+-        annotations = get_type_hints(parent, None, self.config.autodoc_type_aliases)
++        annotations = get_type_hints(parent, None, TypeAliasNamespace(self.config.autodoc_type_aliases))
+         if self.objpath[-1] in annotations:
+             return True
+         else:
+@@ -2414,8 +2413,7 @@ class AttributeDocumenter(GenericAliasMixin, NewTypeMixin, SlotsMixin,  # type:
+                                     attrgetter=self.get_attr,
+                                     warningiserror=self.config.autodoc_warningiserror)
+                 self.parent = ret[3]
+-                annotations = get_type_hints(self.parent, None,
+-                                             self.config.autodoc_type_aliases)
++                annotations = get_type_hints(self.parent, None, TypeAliasNamespace(self.config.autodoc_type_aliases))
+                 if self.objpath[-1] in annotations:
+                     self.object = UNINITIALIZED_ATTR
+                     return True
+@@ -2480,7 +2478,7 @@ class AttributeDocumenter(GenericAliasMixin, NewTypeMixin, SlotsMixin,  # type:
+             self.add_line('   :annotation: %s' % self.options.annotation, sourcename)
+         else:
+             # obtain type annotation for this attribute
+-            annotations = get_type_hints(self.parent, None, self.config.autodoc_type_aliases)
++            annotations = get_type_hints(self.parent, None, TypeAliasNamespace(self.config.autodoc_type_aliases))
+             if self.objpath[-1] in annotations:
+                 objrepr = stringify_typehint(annotations.get(self.objpath[-1]))
+                 self.add_line('   :type: ' + objrepr, sourcename)
+diff --git a/sphinx/util/inspect.py b/sphinx/util/inspect.py
+index 7c9adb0..60c69ce 100644
+--- a/sphinx/util/inspect.py
++++ b/sphinx/util/inspect.py
+@@ -512,6 +512,52 @@ def _should_unwrap(subject: Callable) -> bool:
+     return False
+ 
+ 
++class TypeAliasNamespace(dict):
++    """Pseudo namespace to resolve type aliases, including dotted names."""
++
++    def __init__(self, mapping: Dict[str, str]) -> None:
++        super().__init__()
++        self.__mapping = mapping
++
++    def __getitem__(self, key: str) -> Any:
++        if key in self.__mapping:
++            return self.__mapping[key]
++        # support dotted names: "a" resolves to a namespace if "a.b" is an alias
++        prefix = key + '.'
++        sub = {k[len(prefix):]: v for k, v in self.__mapping.items() if k.startswith(prefix)}
++        if sub:
++            return _AliasModule(key, sub)
++        raise KeyError(key)
++
++    def __contains__(self, key: object) -> bool:
++        try:
++            self[key]  # type: ignore
++            return True
++        except KeyError:
++            return False
++
++    def get(self, key: str, default: Any = None) -> Any:
++        try:
++            return self[key]
++        except KeyError:
++            return default
++
++
++class _AliasModule:
++    def __init__(self, name: str, mapping: Dict[str, str]) -> None:
++        self._name = name
++        self._mapping = mapping
++
++    def __getattr__(self, name: str) -> Any:
++        if name in self._mapping:
++            return self._mapping[name]
++        prefix = name + '.'
++        sub = {k[len(prefix):]: v for k, v in self._mapping.items() if k.startswith(prefix)}
++        if sub:
++            return _AliasModule(name, sub)
++        raise AttributeError(name)
++
++
+ def signature(subject: Callable, bound_method: bool = False, follow_wrapped: bool = None,
+               type_aliases: Dict = {}) -> inspect.Signature:
+     """Return a Signature object for the given *subject*.
+@@ -549,7 +595,7 @@ def signature(subject: Callable, bound_method: bool = False, follow_wrapped: boo
+ 
+     try:
+         # Resolve annotations using ``get_type_hints()`` and type_aliases.
+-        annotations = typing.get_type_hints(subject, None, type_aliases)
++        annotations = typing.get_type_hints(subject, None, TypeAliasNamespace(type_aliases))
+         for i, param in enumerate(parameters):
+             if param.name in annotations:
+                 parameters[i] = param.replace(annotation=annotations[param.name])

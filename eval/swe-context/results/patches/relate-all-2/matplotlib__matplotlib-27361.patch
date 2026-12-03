@@ -1,0 +1,20 @@
+diff --git a/lib/mpl_toolkits/mplot3d/art3d.py b/lib/mpl_toolkits/mplot3d/art3d.py
+index 4aff115..ee79dc5 100644
+--- a/lib/mpl_toolkits/mplot3d/art3d.py
++++ b/lib/mpl_toolkits/mplot3d/art3d.py
+@@ -446,6 +446,7 @@ class Patch3D(Patch):
+         zs = np.broadcast_to(zs, len(verts))
+         self._segment3d = [juggle_axes(x, y, z, zdir)
+                            for ((x, y), z) in zip(verts, zs)]
++        self._path2d = mpath.Path(np.empty((0, 2)))
+ 
+     def get_path(self):
+         return self._path2d
+@@ -496,6 +497,7 @@ class PathPatch3D(Patch3D):
+         """
+         Patch3D.set_3d_properties(self, path.vertices, zs=zs, zdir=zdir)
+         self._code3d = path.codes
++        self._path2d = mpath.Path(np.empty((0, 2)))
+ 
+     def do_3d_projection(self):
+         s = self._segment3d

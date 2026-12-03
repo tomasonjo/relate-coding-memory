@@ -1,0 +1,14 @@
+diff --git a/src/flask/app.py b/src/flask/app.py
+index f0f3148..ed2ed38 100644
+--- a/src/flask/app.py
++++ b/src/flask/app.py
+@@ -2073,4 +2073,8 @@ class Flask(Scaffold):
+         if _request_ctx_stack.top.request.blueprint is None:
+             return []
+         else:
+-            return reversed(_request_ctx_stack.top.request.blueprint.split("."))
++            name = _request_ctx_stack.top.request.blueprint
++            parts = name.split(".")
++            # Most specific first: "a.b.c", "a.b", "a". Blueprint names
++            # may themselves contain dots, so yield every dotted prefix.
++            return [".".join(parts[:i]) for i in range(len(parts), 0, -1)]

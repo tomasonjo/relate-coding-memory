@@ -1,0 +1,100 @@
+diff --git a/sympy/sets/fancysets.py b/sympy/sets/fancysets.py
+index 1940d80..1795780 100644
+--- a/sympy/sets/fancysets.py
++++ b/sympy/sets/fancysets.py
+@@ -428,6 +428,10 @@ def _contains(self, other):
+                     if not dom:
+                         # there is no solution in common
+                         return False
++                if isinstance(dom, Intersection) and all(
++                        a.is_FiniteSet for a in dom.args):
++                    # symbolic candidate solutions that may coincide
++                    return True
+                 return not isinstance(dom, Intersection)
+         for soln in solns:
+             try:
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index be1900f..d4d114b 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -1379,44 +1379,50 @@ def _handle_finite_sets(args):
+ 
+         res = FiniteSet(
+             *res, evaluate=False) if res else S.EmptySet
++        dropped = set()
+         if unk:
+-            symbolic_s_list = [x for x in s if x.has(Symbol)]
+-            non_symbolic_s = s - FiniteSet(
+-                *symbolic_s_list, evaluate=False)
+-            while fs_args:
+-                v = fs_args.pop()
+-                if all(i == j for i, j in zip_longest(
+-                        symbolic_s_list,
+-                        (x for x in v if x.has(Symbol)))):
+-                    # all the symbolic elements of `v` are the same
+-                    # as in `s` so remove the non-symbol containing
+-                    # expressions from `unk`, since they cannot be
+-                    # contained
+-                    for x in non_symbolic_s:
+-                        if x in unk:
+-                            unk.remove(x)
++            # elements whose membership is undetermined stay conditional
++            # on membership in all the other sets
++            # An unknown element ``u`` can belong to a finite set ``v``
++            # only by being equal to some element of ``v``. If every such
++            # element is itself an element of ``s``, then ``u`` is
++            # redundant (it is the same element as that one whenever it
++            # is contained), so drop it.
++            s_elems = set(s)
++            kept = []
++            for u in unk:
++                redundant = any(v.contains(u) != True for v in fs_args)
++                for v in fs_args:
++                    if v.contains(u) == True:
++                        continue
++                    for e in v:
++                        if Eq(u, e) != False and (e == u or e not in s_elems
++                                or e in dropped):
++                            redundant = False
++                            break
++                    if not redundant:
++                        break
++                if redundant:
++                    dropped.add(u)
+                 else:
+-                    # if only a subset of elements in `s` are
+-                    # contained in `v` then remove them from `v`
+-                    # and add this as a new arg
+-                    contained = [x for x in symbolic_s_list
+-                        if sympify(v.contains(x)) is S.true]
+-                    if contained != symbolic_s_list:
+-                        other.append(
+-                            v - FiniteSet(
+-                            *contained, evaluate=False))
+-                    else:
+-                        pass  # for coverage
+-
+-            other_sets = Intersection(*other)
++                    kept.append(u)
++            unk = kept
++            if not unk:
++                return res
++            fs_args = [v for v in fs_args
++                if not all(v.contains(u) == True for u in unk)]
++            other_sets = Intersection(*(fs_args + other))
+             if not other_sets:
+                 return S.EmptySet  # b/c we use evaluate=False below
+             elif other_sets == S.UniversalSet:
+                 res += FiniteSet(*unk)
+             else:
++                if other_sets.is_Intersection:
++                    others = other_sets.args
++                else:
++                    others = (other_sets,)
+                 res += Intersection(
+-                    FiniteSet(*unk),
+-                    other_sets, evaluate=False)
++                    FiniteSet(*unk), *others, evaluate=False)
+         return res
+ 
+     def as_relational(self, symbol):

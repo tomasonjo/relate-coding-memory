@@ -1,0 +1,20 @@
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index bf9a455..8f33275 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -849,6 +849,15 @@ class MigrationAutodetector:
+         dependencies = []
+         if field.remote_field and field.remote_field.model:
+             dependencies.extend(self._get_dependencies_for_foreign_key(field))
++        # If a removed field uses the same column, remove it first.
++        if field.column:
++            old_model_name = self.renamed_models.get((app_label, model_name), model_name)
++            for old_key in self.old_field_keys - self.new_field_keys:
++                if old_key[:2] != (app_label, model_name):
++                    continue
++                old_field = self.old_apps.get_model(app_label, old_model_name)._meta.get_field(old_key[2])
++                if old_field.column == field.column:
++                    dependencies.append((app_label, model_name, old_key[2], False))
+         # You can't just add NOT NULL fields with no default or fields
+         # which don't allow empty strings as default.
+         time_fields = (models.DateField, models.DateTimeField, models.TimeField)

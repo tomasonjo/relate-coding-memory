@@ -1,0 +1,90 @@
+diff --git a/sphinx/util/inspect.py b/sphinx/util/inspect.py
+index 7c9adb0..bbe3234 100644
+--- a/sphinx/util/inspect.py
++++ b/sphinx/util/inspect.py
+@@ -512,6 +512,76 @@ def _should_unwrap(subject: Callable) -> bool:
+     return False
+ 
+ 
++class TypeAliasForwardRef:
++    """Pseudo typing class for autodoc_type_aliases."""
++
++    def __init__(self, name: str) -> None:
++        self.name = name
++
++    def __call__(self) -> None:
++        # Dummy method to imitate special typing classes
++        pass
++
++    def __eq__(self, other: Any) -> bool:
++        return self.name == getattr(other, 'name', other)
++
++    def __hash__(self) -> int:
++        return hash(self.name)
++
++    def __repr__(self) -> str:
++        return self.name
++
++
++class TypeAliasModule:
++    """Pseudo module class for autodoc_type_aliases."""
++
++    def __init__(self, modname: str, mapping: Dict[str, str]) -> None:
++        self.__modname = modname
++        self.__mapping = mapping
++
++    def __getattr__(self, name: str) -> Any:
++        fullname = '.'.join(filter(None, [self.__modname, name]))
++        if fullname in self.__mapping:
++            return TypeAliasForwardRef(self.__mapping[fullname])
++        nested = {k: v for k, v in self.__mapping.items() if k.startswith(fullname + '.')}
++        if nested:
++            return TypeAliasModule(fullname, nested)
++        raise AttributeError(name)
++
++
++class TypeAliasNamespace(Dict[str, Any]):
++    """Pseudo namespace class for autodoc_type_aliases.
++
++    Dotted keys (e.g. ``struct.Struct``) are resolved through pseudo modules.
++    """
++
++    def __init__(self, mapping: Dict[str, str]) -> None:
++        super().__init__()
++        self.__mapping = mapping
++
++    def __getitem__(self, key: str) -> Any:
++        if key in self.__mapping:
++            return TypeAliasForwardRef(self.__mapping[key])
++        prefix = key + '.'
++        nested = {k: v for k, v in self.__mapping.items() if k.startswith(prefix)}
++        if nested:
++            return TypeAliasModule(key, nested)
++        raise KeyError(key)
++
++    def __contains__(self, key: object) -> bool:
++        try:
++            self[key]  # type: ignore
++            return True
++        except KeyError:
++            return False
++
++    def get(self, key: str, default: Any = None) -> Any:
++        try:
++            return self[key]
++        except KeyError:
++            return default
++
++
+ def signature(subject: Callable, bound_method: bool = False, follow_wrapped: bool = None,
+               type_aliases: Dict = {}) -> inspect.Signature:
+     """Return a Signature object for the given *subject*.
+@@ -549,7 +619,7 @@ def signature(subject: Callable, bound_method: bool = False, follow_wrapped: boo
+ 
+     try:
+         # Resolve annotations using ``get_type_hints()`` and type_aliases.
+-        annotations = typing.get_type_hints(subject, None, type_aliases)
++        annotations = typing.get_type_hints(subject, None, TypeAliasNamespace(type_aliases))
+         for i, param in enumerate(parameters):
+             if param.name in annotations:
+                 parameters[i] = param.replace(annotation=annotations[param.name])

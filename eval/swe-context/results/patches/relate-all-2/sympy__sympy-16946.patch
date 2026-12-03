@@ -1,0 +1,73 @@
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index 1753122..c0fdecc 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -60,6 +60,11 @@ class Set(Basic):
+     is_Complement = None
+     is_ComplexRegion = False
+ 
++    @property
++    def is_empty(self):
++        """Return True if the set is empty, False if not, None if unknown."""
++        return None
++
+     @staticmethod
+     def _infimum_key(expr):
+         """
+@@ -644,6 +649,11 @@ class ProductSet(Set):
+     """
+     is_ProductSet = True
+ 
++    @property
++    def is_empty(self):
++        from sympy.core.logic import fuzzy_or
++        return fuzzy_or(s.is_empty for s in self.sets)
++
+     def __new__(cls, *sets, **assumptions):
+         def flatten(arg):
+             if isinstance(arg, Set):
+@@ -806,6 +816,13 @@ class Interval(Set, EvalfMixin):
+     """
+     is_Interval = True
+ 
++    @property
++    def is_empty(self):
++        a, b = self.start, self.end
++        if a == b:
++            return bool(self.left_open or self.right_open)
++        return (b - a).is_negative
++
+     def __new__(cls, start, end, left_open=False, right_open=False):
+ 
+         start = _sympify(start)
+@@ -1062,6 +1079,11 @@ def identity(self):
+     def zero(self):
+         return S.UniversalSet
+ 
++    @property
++    def is_empty(self):
++        from sympy.core.logic import fuzzy_and
++        return fuzzy_and(s.is_empty for s in self.args)
++
+     def __new__(cls, *args, **kwargs):
+         evaluate = kwargs.get('evaluate', global_evaluate[0])
+ 
+@@ -1468,6 +1490,7 @@ class EmptySet(with_metaclass(Singleton, Set)):
+     """
+     is_EmptySet = True
+     is_FiniteSet = True
++    is_empty = True
+ 
+     @property
+     def _measure(self):
+@@ -1578,6 +1601,10 @@ class FiniteSet(Set, EvalfMixin):
+     is_FiniteSet = True
+     is_iterable = True
+ 
++    @property
++    def is_empty(self):
++        return len(self.args) == 0
++
+     def __new__(cls, *args, **kwargs):
+         evaluate = kwargs.get('evaluate', global_evaluate[0])
+         if evaluate:

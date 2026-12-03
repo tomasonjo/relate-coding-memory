@@ -1,0 +1,16 @@
+diff --git a/sympy/printing/octave.py b/sympy/printing/octave.py
+index 9fa66d4..f6243cd 100644
+--- a/sympy/printing/octave.py
++++ b/sympy/printing/octave.py
+@@ -392,6 +392,11 @@ def _print_lowergamma(self, expr):
+                                               self._print(expr.args[0]))
+ 
+ 
++    def _print_sinc(self, expr):
++        #Octave's sinc is the normalized sinc: sin(pi*x)/(pi*x)
++        return "sinc(%s/pi)" % self._print(expr.args[0])
++
++
+     def _print_hankel1(self, expr):
+         return "besselh(%s, 1, %s)" % (self._print(expr.order),
+                                        self._print(expr.argument))

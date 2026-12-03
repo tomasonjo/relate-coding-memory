@@ -1,0 +1,60 @@
+diff --git a/xarray/core/concat.py b/xarray/core/concat.py
+index 2eea2ec..552fb1c 100644
+--- a/xarray/core/concat.py
++++ b/xarray/core/concat.py
+@@ -2,6 +2,7 @@ from __future__ import annotations
+ 
+ from typing import TYPE_CHECKING, Any, Hashable, Iterable, cast, overload
+ 
++import numpy as np
+ import pandas as pd
+ 
+ from xarray.core import dtypes, utils
+@@ -555,12 +556,42 @@ def _dataset_concat(
+ 
+     # stack up each variable and/or index to fill-out the dataset (in order)
+     # n.b. this loop preserves variable order, needed for groupby.
+-    for name in datasets[0].variables:
++    vars_order = list(pd.unique([k for ds in datasets for k in ds.variables]))
++    for name in vars_order:
+         if name in concat_over and name not in result_indexes:
+-            try:
+-                vars = ensure_common_dims([ds[name].variable for ds in datasets])
+-            except KeyError:
+-                raise ValueError(f"{name!r} is not present in all datasets.")
++            present = [ds.variables[name] for ds in datasets if name in ds.variables]
++            if len(present) < len(datasets):
++                if name in coord_names or name in dim_names:
++                    if name in datasets[0].variables:
++                        raise ValueError(f"{name!r} is not present in all datasets.")
++                    raise ValueError(
++                        f"Variables {name!r} are coordinates in some datasets but not others."
++                    )
++                # data variable missing in some datasets: fill with fill_value
++                template = present[0]
++                if isinstance(fill_value, dict):
++                    fv = fill_value.get(name, dtypes.NA)
++                else:
++                    fv = fill_value
++                fill_dtype, fv = dtypes.maybe_promote(
++                    np.result_type(*[v.dtype for v in present])
++                ) if fv is dtypes.NA else (np.asarray(fv).dtype, fv)
++                other_dims = tuple(d for d in template.dims if d != dim)
++                filled = []
++                for ds, dim_len in zip(datasets, concat_dim_lengths):
++                    if name in ds.variables:
++                        filled.append(ds.variables[name])
++                    else:
++                        shape = tuple(dims_sizes.get(d, 1) for d in other_dims)
++                        filled.append(
++                            Variable(
++                                (dim,) + other_dims,
++                                np.full((dim_len,) + shape, fv, dtype=fill_dtype),
++                            )
++                        )
++                vars = ensure_common_dims(filled)
++            else:
++                vars = ensure_common_dims(present)
+ 
+             # Try concatenate the indexes, concatenate the variables when no index
+             # is found on all datasets.

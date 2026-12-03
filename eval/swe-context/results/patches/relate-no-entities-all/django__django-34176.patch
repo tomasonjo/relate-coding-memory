@@ -1,0 +1,21 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 9e70aad..95828dc 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -2215,8 +2215,14 @@ class Query(BaseExpression):
+             # Column names from JOINs to check collisions with aliases.
+             column_names = set()
+             seen_models = set()
+-            for join in list(self.alias_map.values())[1:]:  # Skip base table.
+-                model = join.join_field.related_model
++            for join in list(self.alias_map.values()):
++                # The base table has no join_field; use the query's model.
++                join_field = getattr(join, "join_field", None)
++                model = (
++                    join_field.related_model
++                    if join_field is not None
++                    else self.model
++                )
+                 if model not in seen_models:
+                     column_names.update(
+                         {field.column for field in model._meta.local_concrete_fields}

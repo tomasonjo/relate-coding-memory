@@ -1,0 +1,33 @@
+diff --git a/sympy/simplify/radsimp.py b/sympy/simplify/radsimp.py
+index dd730f5..708dea4 100644
+--- a/sympy/simplify/radsimp.py
++++ b/sympy/simplify/radsimp.py
+@@ -954,7 +954,9 @@ def fraction(expr, exact=False):
+     for term in Mul.make_args(expr):
+         if term.is_commutative and (term.is_Pow or term.func is exp):
+             b, ex = term.as_base_exp()
+-            if ex.is_negative:
++            if exact and term.func is exp:
++                numer.append(term)
++            elif ex.is_negative:
+                 if ex is S.NegativeOne:
+                     denom.append(b)
+                 else:
+@@ -969,11 +971,15 @@ def fraction(expr, exact=False):
+                 numer.append(term)
+         elif term.is_Rational:
+             n, d = term.as_numer_denom()
+-            numer.append(n)
+-            denom.append(d)
++            if n is not S.One:
++                numer.append(n)
++            if d is not S.One:
++                denom.append(d)
+         else:
+             numer.append(term)
+ 
++    if exact:
++        return Mul(*numer, evaluate=False), Mul(*denom, evaluate=False)
+     return Mul(*numer), Mul(*denom)
+ 
+ 

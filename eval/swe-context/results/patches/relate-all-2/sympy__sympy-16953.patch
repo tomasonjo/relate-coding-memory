@@ -1,0 +1,17 @@
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index be1900f..a7e7dbc 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -1405,8 +1405,10 @@ def _handle_finite_sets(args):
+                         other.append(
+                             v - FiniteSet(
+                             *contained, evaluate=False))
+-                    else:
+-                        pass  # for coverage
++                    elif not contained:
++                        # nothing in `s` is known to be in `v`, but its
++                        # symbolic elements may still equal elements of `unk`
++                        other.append(v)
+ 
+             other_sets = Intersection(*other)
+             if not other_sets:

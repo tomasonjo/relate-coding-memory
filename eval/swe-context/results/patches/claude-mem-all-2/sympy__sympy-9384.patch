@@ -1,0 +1,77 @@
+diff --git a/sympy/assumptions/refine.py b/sympy/assumptions/refine.py
+index 3f39790..915bdf4 100644
+--- a/sympy/assumptions/refine.py
++++ b/sympy/assumptions/refine.py
+@@ -395,7 +395,45 @@ def refine_matrixelement(expr, assumptions):
+             return expr
+         return MatrixElement(matrix, j, i)
+ 
++def refine_Relational(expr, assumptions):
++    """
++    Handler for inequalities: decide ``lhs < rhs`` etc. by asking about the
++    sign of ``lhs - rhs``.
++
++    Examples
++    ========
++
++    >>> from sympy import Q, refine
++    >>> from sympy.abc import x
++    >>> refine(x < 0, Q.positive(x))
++    False
++    """
++    from sympy.core.relational import Lt, Le, Gt, Ge
++    if not isinstance(expr, (Lt, Le, Gt, Ge)):
++        return None
++    d = expr.lhs - expr.rhs
++    if isinstance(expr, (Gt, Lt)):
++        pos, neg = Q.positive(d), Q.negative(d)
++        nonpos, nonneg = Q.nonpositive(d), Q.nonnegative(d)
++    else:
++        pos, neg = Q.nonnegative(d), Q.nonpositive(d)
++        nonpos, nonneg = Q.negative(d), Q.positive(d)
++    if isinstance(expr, (Gt, Ge)):
++        true_q, false_q = pos, neg
++    else:
++        true_q, false_q = neg, pos
++    if ask(true_q, assumptions) is True:
++        return S.true
++    if ask(false_q, assumptions) is True:
++        return S.false
++    return None
++
++
+ handlers_dict = {
++    'StrictLessThan': refine_Relational,
++    'LessThan': refine_Relational,
++    'StrictGreaterThan': refine_Relational,
++    'GreaterThan': refine_Relational,
+     'Abs': refine_abs,
+     'Pow': refine_Pow,
+     'atan2': refine_atan2,
+diff --git a/sympy/functions/elementary/piecewise.py b/sympy/functions/elementary/piecewise.py
+index 91bfcea..38ba46d 100644
+--- a/sympy/functions/elementary/piecewise.py
++++ b/sympy/functions/elementary/piecewise.py
+@@ -323,6 +323,22 @@ def _eval_as_leading_term(self, x, cdir=0):
+             if c == True or c.subs(x, 0) == True:
+                 return e.as_leading_term(x)
+ 
++    def _eval_refine(self, assumptions):
++        from sympy.assumptions import ask
++        new_args = []
++        for e, c in self.args:
++            if c == True:
++                new_args.append((e, c))
++                break
++            v = ask(c, assumptions)
++            if v is False:
++                continue
++            if v is True:
++                new_args.append((e, S.true))
++                break
++            new_args.append((e, c))
++        return self.func(*new_args)
++
+     def _eval_adjoint(self):
+         return self.func(*[(e.adjoint(), c) for e, c in self.args])
+ 

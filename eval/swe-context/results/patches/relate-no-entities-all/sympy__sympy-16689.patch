@@ -1,0 +1,120 @@
+diff --git a/sympy/utilities/codegen.py b/sympy/utilities/codegen.py
+index f0befb2..61020fa 100644
+--- a/sympy/utilities/codegen.py
++++ b/sympy/utilities/codegen.py
+@@ -719,11 +719,15 @@ def routine(self, name, expr, argument_sequence=None, global_vars=None):
+         if argument_sequence is not None:
+             # if the user has supplied IndexedBase instances, we'll accept that
+             new_sequence = []
++            seq_arrays = {}
+             for arg in argument_sequence:
+                 if isinstance(arg, IndexedBase):
+                     new_sequence.append(arg.label)
++                    seq_arrays[arg.label] = arg
+                 else:
+                     new_sequence.append(arg)
++                    if isinstance(arg, MatrixSymbol):
++                        seq_arrays[arg] = arg
+             argument_sequence = new_sequence
+ 
+             missing = [x for x in arg_list if x.name not in argument_sequence]
+@@ -739,7 +743,11 @@ def routine(self, name, expr, argument_sequence=None, global_vars=None):
+                 try:
+                     new_args.append(name_arg_dict[symbol])
+                 except KeyError:
+-                    new_args.append(InputArgument(symbol))
++                    if symbol in seq_arrays and getattr(seq_arrays[symbol], 'shape', None) is not None:
++                        dims = [(S.Zero, dim - 1) for dim in seq_arrays[symbol].shape]
++                        new_args.append(InputArgument(symbol, dimensions=dims))
++                    else:
++                        new_args.append(InputArgument(symbol))
+             arg_list = new_args
+ 
+         return Routine(name, arg_list, return_val, local_vars, global_vars)
+@@ -1382,11 +1390,15 @@ def routine(self, name, expr, argument_sequence, global_vars):
+         if argument_sequence is not None:
+             # if the user has supplied IndexedBase instances, we'll accept that
+             new_sequence = []
++            seq_arrays = {}
+             for arg in argument_sequence:
+                 if isinstance(arg, IndexedBase):
+                     new_sequence.append(arg.label)
++                    seq_arrays[arg.label] = arg
+                 else:
+                     new_sequence.append(arg)
++                    if isinstance(arg, MatrixSymbol):
++                        seq_arrays[arg] = arg
+             argument_sequence = new_sequence
+ 
+             missing = [x for x in arg_list if x.name not in argument_sequence]
+@@ -1402,7 +1414,11 @@ def routine(self, name, expr, argument_sequence, global_vars):
+                 try:
+                     new_args.append(name_arg_dict[symbol])
+                 except KeyError:
+-                    new_args.append(InputArgument(symbol))
++                    if symbol in seq_arrays and getattr(seq_arrays[symbol], 'shape', None) is not None:
++                        dims = [(S.One, dim) for dim in seq_arrays[symbol].shape]
++                        new_args.append(InputArgument(symbol, dimensions=dims))
++                    else:
++                        new_args.append(InputArgument(symbol))
+             arg_list = new_args
+ 
+         return Routine(name, arg_list, return_vals, local_vars, global_vars)
+@@ -1590,11 +1606,15 @@ def routine(self, name, expr, argument_sequence, global_vars):
+         if argument_sequence is not None:
+             # if the user has supplied IndexedBase instances, we'll accept that
+             new_sequence = []
++            seq_arrays = {}
+             for arg in argument_sequence:
+                 if isinstance(arg, IndexedBase):
+                     new_sequence.append(arg.label)
++                    seq_arrays[arg.label] = arg
+                 else:
+                     new_sequence.append(arg)
++                    if isinstance(arg, MatrixSymbol):
++                        seq_arrays[arg] = arg
+             argument_sequence = new_sequence
+ 
+             missing = [x for x in arg_list if x.name not in argument_sequence]
+@@ -1610,7 +1630,11 @@ def routine(self, name, expr, argument_sequence, global_vars):
+                 try:
+                     new_args.append(name_arg_dict[symbol])
+                 except KeyError:
+-                    new_args.append(InputArgument(symbol))
++                    if symbol in seq_arrays and getattr(seq_arrays[symbol], 'shape', None) is not None:
++                        dims = [(S.One, dim) for dim in seq_arrays[symbol].shape]
++                        new_args.append(InputArgument(symbol, dimensions=dims))
++                    else:
++                        new_args.append(InputArgument(symbol))
+             arg_list = new_args
+ 
+         return Routine(name, arg_list, return_vals, local_vars, global_vars)
+@@ -1821,11 +1845,15 @@ def routine(self, name, expr, argument_sequence, global_vars):
+         if argument_sequence is not None:
+             # if the user has supplied IndexedBase instances, we'll accept that
+             new_sequence = []
++            seq_arrays = {}
+             for arg in argument_sequence:
+                 if isinstance(arg, IndexedBase):
+                     new_sequence.append(arg.label)
++                    seq_arrays[arg.label] = arg
+                 else:
+                     new_sequence.append(arg)
++                    if isinstance(arg, MatrixSymbol):
++                        seq_arrays[arg] = arg
+             argument_sequence = new_sequence
+ 
+             missing = [x for x in arg_list if x.name not in argument_sequence]
+@@ -1841,7 +1869,11 @@ def routine(self, name, expr, argument_sequence, global_vars):
+                 try:
+                     new_args.append(name_arg_dict[symbol])
+                 except KeyError:
+-                    new_args.append(InputArgument(symbol))
++                    if symbol in seq_arrays and getattr(seq_arrays[symbol], 'shape', None) is not None:
++                        dims = [(S.One, dim) for dim in seq_arrays[symbol].shape]
++                        new_args.append(InputArgument(symbol, dimensions=dims))
++                    else:
++                        new_args.append(InputArgument(symbol))
+             arg_list = new_args
+ 
+         return Routine(name, arg_list, return_vals, local_vars, global_vars)

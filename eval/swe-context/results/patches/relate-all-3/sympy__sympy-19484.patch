@@ -1,0 +1,26 @@
+diff --git a/sympy/simplify/simplify.py b/sympy/simplify/simplify.py
+index b79aba3..b025142 100644
+--- a/sympy/simplify/simplify.py
++++ b/sympy/simplify/simplify.py
+@@ -612,6 +612,21 @@ def done(e):
+ 
+     expr = factor_terms(expr, sign=False)
+ 
++    # Abs(x)*sign(x) -> x (valid for all complex x)
++    from sympy.functions.elementary.complexes import Abs, sign
++    if expr.has(sign) and expr.has(Abs):
++        def _abs_sign(m):
++            d = m.as_powers_dict()
++            for a in [k for k in d if isinstance(k, Abs)]:
++                s = sign(a.args[0])
++                if d.get(a) == 1 and d.get(s) == 1:
++                    d.pop(a)
++                    d.pop(s)
++                    d[a.args[0]] = d.get(a.args[0], 0) + 1
++            return Mul(*[k**v for k, v in d.items()])
++        expr = expr.replace(
++            lambda e: e.is_Mul and e.has(sign) and e.has(Abs), _abs_sign)
++
+     from sympy.simplify.hyperexpand import hyperexpand
+     from sympy.functions.special.bessel import BesselBase
+     from sympy import Sum, Product, Integral

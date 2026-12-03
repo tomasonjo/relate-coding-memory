@@ -1,0 +1,12 @@
+diff --git a/src/flask/app.py b/src/flask/app.py
+index f0f3148..36c2e7f 100644
+--- a/src/flask/app.py
++++ b/src/flask/app.py
+@@ -2073,4 +2073,6 @@ class Flask(Scaffold):
+         if _request_ctx_stack.top.request.blueprint is None:
+             return []
+         else:
+-            return reversed(_request_ctx_stack.top.request.blueprint.split("."))
++            name = _request_ctx_stack.top.request.blueprint
++            parts = name.split(".")
++            return [".".join(parts[:i]) for i in range(len(parts), 0, -1)]

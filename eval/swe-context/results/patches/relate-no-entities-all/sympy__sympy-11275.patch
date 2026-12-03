@@ -1,0 +1,43 @@
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index 076bc8a..85426ef 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -4,7 +4,7 @@
+ 
+ from __future__ import print_function, division
+ 
+-from sympy.core import S, Add, Symbol
++from sympy.core import S, Add, Symbol, Mul, Pow, Rational
+ from sympy.core.function import _coeff_isneg
+ from sympy.core.sympify import SympifyError
+ from sympy.core.alphabets import greeks
+@@ -334,8 +334,27 @@ def _print_Mul(self, expr):
+         else:
+             tex = ""
+ 
+-        from sympy.simplify import fraction
+-        numer, denom = fraction(expr, exact=True)
++        # split into numerator and denominator factor by factor, like the
++        # pretty printer does
++        a = []
++        b = []
++        for item in Mul.make_args(expr):
++            if item.is_commutative and item.is_Pow and item.exp.is_Rational \
++                    and item.exp.is_negative:
++                b.append(Pow(item.base, -item.exp, evaluate=False))
++            elif item.is_Rational and item is not S.Infinity:
++                if item.p != 1:
++                    a.append(Rational(item.p))
++                if item.q != 1:
++                    b.append(Rational(item.q))
++            else:
++                a.append(item)
++        numer = Mul._from_args(a) if a else S.One
++        denom = Mul._from_args(b) if b else S.One
++        if len(a) == 1:
++            numer = a[0]
++        if len(b) == 1:
++            denom = b[0]
+         separator = self._settings['mul_symbol_latex']
+         numbersep = self._settings['mul_symbol_latex_numbers']
+ 

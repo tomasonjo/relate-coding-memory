@@ -1,0 +1,66 @@
+diff --git a/sklearn/metrics/_classification.py b/sklearn/metrics/_classification.py
+index 0602ec7..5c4e9bf 100644
+--- a/sklearn/metrics/_classification.py
++++ b/sklearn/metrics/_classification.py
+@@ -38,7 +38,7 @@ from ..utils import check_array
+ from ..utils import check_consistent_length
+ from ..utils import column_or_1d
+ from ..utils.multiclass import unique_labels
+-from ..utils.multiclass import type_of_target
++from ..utils.multiclass import type_of_target, _convert_nullable_pandas
+ from ..utils.validation import _num_samples
+ from ..utils.sparsefuncs import count_nonzero
+ from ..utils._param_validation import StrOptions, Options, Interval, validate_params
+@@ -85,6 +85,8 @@ def _check_targets(y_true, y_pred):
+     y_pred : array or indicator matrix
+     """
+     check_consistent_length(y_true, y_pred)
++    y_true = _convert_nullable_pandas(y_true)
++    y_pred = _convert_nullable_pandas(y_pred)
+     type_true = type_of_target(y_true, input_name="y_true")
+     type_pred = type_of_target(y_pred, input_name="y_pred")
+ 
+diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py
+index 5eaef2f..363550e 100644
+--- a/sklearn/utils/multiclass.py
++++ b/sklearn/utils/multiclass.py
+@@ -41,6 +41,23 @@ _FN_UNIQUE_LABELS = {
+ }
+ 
+ 
++def _convert_nullable_pandas(y):
++    """Convert pandas nullable Int64/Float64/boolean data to numpy dtypes."""
++    dtype = getattr(y, "dtype", None)
++    name = getattr(dtype, "name", None)
++    if name in ("Int64", "Int32", "Int16", "Int8", "UInt64", "UInt32", "UInt16",
++                "UInt8", "Float64", "Float32", "boolean") and hasattr(y, "to_numpy"):
++        np_dtype = "bool" if name == "boolean" else name.lower()
++        try:
++            return y.to_numpy(dtype=np_dtype)
++        except (ValueError, TypeError):
++            # missing values present: keep them as NaN floats (or objects)
++            if name == "boolean":
++                return y.to_numpy(dtype=object)
++            return y.to_numpy(dtype="float64", na_value=np.nan)
++    return y
++
++
+ def unique_labels(*ys):
+     """Extract an ordered array of unique labels.
+ 
+@@ -73,6 +90,7 @@ def unique_labels(*ys):
+     >>> unique_labels([1, 2, 10], [5, 11])
+     array([ 1,  2,  5, 10, 11])
+     """
++    ys = tuple(_convert_nullable_pandas(y) for y in ys)
+     xp, is_array_api = get_namespace(*ys)
+     if not ys:
+         raise ValueError("No argument has been passed.")
+@@ -279,6 +297,7 @@ def type_of_target(y, input_name=""):
+     >>> type_of_target(np.array([[0, 1], [1, 1]]))
+     'multilabel-indicator'
+     """
++    y = _convert_nullable_pandas(y)
+     xp, is_array_api = get_namespace(y)
+     valid = (
+         (isinstance(y, Sequence) or issparse(y) or hasattr(y, "__array__"))

@@ -1,0 +1,55 @@
+diff --git a/lib/matplotlib/axes/_axes.py b/lib/matplotlib/axes/_axes.py
+index 84944e8..376ed86 100644
+--- a/lib/matplotlib/axes/_axes.py
++++ b/lib/matplotlib/axes/_axes.py
+@@ -2179,12 +2179,12 @@ class Axes(_AxesBase):
+             # removes the units from unit packages like `pint` that
+             # wrap numpy arrays.
+             try:
+-                x0 = cbook._safe_first_non_none(x0)
++                x0 = cbook._safe_first_finite(x0)
+             except (TypeError, IndexError, KeyError):
+                 pass
+ 
+             try:
+-                x = cbook._safe_first_non_none(xconv)
++                x = cbook._safe_first_finite(xconv)
+             except (TypeError, IndexError, KeyError):
+                 x = xconv
+ 
+diff --git a/lib/matplotlib/cbook/__init__.py b/lib/matplotlib/cbook/__init__.py
+index ccd5df0..df14f3b 100644
+--- a/lib/matplotlib/cbook/__init__.py
++++ b/lib/matplotlib/cbook/__init__.py
+@@ -1738,6 +1738,31 @@ def _safe_first_non_none(obj, skip_none=True):
+         return next(val for val in obj if val is not None)
+ 
+ 
++def _safe_first_finite(obj, *, skip_nonfinite=True):
++    """
++    Return the first finite element in *obj* if one is available and skip_nonfinite is
++    True. Otherwise return the first element.  Internal use.
++    """
++    def safe_isfinite(val):
++        if val is None:
++            return False
++        try:
++            return np.isfinite(val) if np.isscalar(val) else True
++        except TypeError:
++            return True
++
++    if skip_nonfinite is False:
++        return safe_first_element(obj)
++    if isinstance(obj, np.flatiter):
++        return obj[0]
++    if isinstance(obj, collections.abc.Iterator):
++        raise RuntimeError("matplotlib does not support generators as input")
++    for val in obj:
++        if safe_isfinite(val):
++            return val
++    return safe_first_element(obj)
++
++
+ def sanitize_sequence(data):
+     """
+     Convert dictview objects to list. Other inputs are returned unchanged.

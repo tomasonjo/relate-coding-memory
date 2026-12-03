@@ -1,0 +1,54 @@
+diff --git a/sympy/assumptions/refine.py b/sympy/assumptions/refine.py
+index 3f39790..aaf0c00 100644
+--- a/sympy/assumptions/refine.py
++++ b/sympy/assumptions/refine.py
+@@ -395,7 +395,49 @@ def refine_matrixelement(expr, assumptions):
+             return expr
+         return MatrixElement(matrix, j, i)
+ 
++def _ask_condition(cond, assumptions):
++    """Ask a condition, handling simple relationals via sign queries."""
++    from sympy.core.relational import Lt, Le, Gt, Ge, Eq, Ne
++    val = ask(cond, assumptions)
++    if val is not None or not isinstance(cond, (Lt, Le, Gt, Ge, Eq, Ne)):
++        return val
++    d = cond.lhs - cond.rhs
++    table = {Gt: (Q.positive, Q.nonpositive), Ge: (Q.nonnegative, Q.negative),
++             Lt: (Q.negative, Q.nonnegative), Le: (Q.nonpositive, Q.positive),
++             Eq: (Q.zero, Q.nonzero), Ne: (Q.nonzero, Q.zero)}
++    t, f = table[type(cond)]
++    if ask(t(d), assumptions):
++        return True
++    if ask(f(d), assumptions):
++        return False
++    return None
++
++
++def refine_Piecewise(expr, assumptions):
++    """
++    Handler for Piecewise: drop branches whose condition is known false and
++    stop at the first branch whose condition is known true.
++    """
++    from sympy.functions.elementary.piecewise import Piecewise
++    new_args = []
++    for e, c in expr.args:
++        if c == True:
++            val = True
++        else:
++            val = _ask_condition(c, assumptions)
++        if val is False:
++            continue
++        if val is True:
++            new_args.append((e, True))
++            break
++        new_args.append((e, c))
++    if not new_args:
++        return expr
++    return Piecewise(*new_args)
++
++
+ handlers_dict = {
++    'Piecewise': refine_Piecewise,
+     'Abs': refine_abs,
+     'Pow': refine_Pow,
+     'atan2': refine_atan2,

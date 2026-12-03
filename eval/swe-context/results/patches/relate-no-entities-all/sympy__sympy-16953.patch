@@ -1,0 +1,22 @@
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index be1900f..7b5a8f2 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -1393,7 +1393,7 @@ def _handle_finite_sets(args):
+                     # expressions from `unk`, since they cannot be
+                     # contained
+                     for x in non_symbolic_s:
+-                        if x in unk:
++                        if x in unk and v.contains(x) is not S.true:
+                             unk.remove(x)
+                 else:
+                     # if only a subset of elements in `s` are
+@@ -1401,7 +1401,7 @@ def _handle_finite_sets(args):
+                     # and add this as a new arg
+                     contained = [x for x in symbolic_s_list
+                         if sympify(v.contains(x)) is S.true]
+-                    if contained != symbolic_s_list:
++                    if contained != symbolic_s_list or not symbolic_s_list:
+                         other.append(
+                             v - FiniteSet(
+                             *contained, evaluate=False))

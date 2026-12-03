@@ -1,0 +1,13 @@
+diff --git a/sklearn/utils/validation.py b/sklearn/utils/validation.py
+index 4b953cd..31bfbe8 100644
+--- a/sklearn/utils/validation.py
++++ b/sklearn/utils/validation.py
+@@ -453,6 +453,8 @@ def check_array(array, accept_sparse=False, accept_large_sparse=True,
+     dtypes_orig = None
+     if hasattr(array, "dtypes") and hasattr(array.dtypes, '__array__'):
+         dtypes_orig = np.array(array.dtypes)
++        if all(isinstance(dt, np.dtype) for dt in dtypes_orig):
++            dtype_orig = np.result_type(*dtypes_orig)
+ 
+     if dtype_numeric:
+         if dtype_orig is not None and dtype_orig.kind == "O":

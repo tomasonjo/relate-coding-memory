@@ -1,0 +1,67 @@
+diff --git a/sympy/assumptions/refine.py b/sympy/assumptions/refine.py
+index 3f39790..9db7a99 100644
+--- a/sympy/assumptions/refine.py
++++ b/sympy/assumptions/refine.py
+@@ -2,6 +2,7 @@
+ 
+ from sympy.core import S, Add, Expr, Basic, Mul
+ from sympy.logic.boolalg import Boolean
++from sympy.core.relational import Relational
+ 
+ from sympy.assumptions import ask, Q  # type: ignore
+ 
+@@ -395,7 +396,54 @@ def refine_matrixelement(expr, assumptions):
+             return expr
+         return MatrixElement(matrix, j, i)
+ 
++def _ask_relational(rel, assumptions):
++    """Decide an inequality from the sign of ``lhs - rhs``."""
++    d = rel.lhs - rel.rhs
++    pos = ask(Q.positive(d), assumptions)
++    neg = ask(Q.negative(d), assumptions)
++    zero = ask(Q.zero(d), assumptions)
++    op = rel.rel_op
++    if op == '<':
++        return True if neg else False if (pos or zero) else None
++    if op == '<=':
++        return True if (neg or zero) else False if pos else None
++    if op == '>':
++        return True if pos else False if (neg or zero) else None
++    return True if (pos or zero) else False if neg else None
++
++
++def refine_Piecewise(expr, assumptions):
++    """
++    Handler for Piecewise: drop branches whose condition is known to be
++    false and truncate at the first condition known to be true.
++
++    >>> from sympy import Piecewise, Q, refine
++    >>> from sympy.abc import x
++    >>> refine(Piecewise((1, x < 0), (0, True)), Q.positive(x))
++    0
++    """
++    from sympy.functions.elementary.piecewise import Piecewise
++    new_args = []
++    for e, c in expr.args:
++        if c != True and c != False:
++            val = ask(c, assumptions)
++            if val is None and isinstance(c, Relational) and \
++                    c.rel_op in ('<', '<=', '>', '>='):
++                val = _ask_relational(c, assumptions)
++            if val is not None:
++                c = S.true if val else S.false
++        if c == False:
++            continue
++        new_args.append((e, c))
++        if c == True:
++            break
++    if new_args == list(expr.args):
++        return None
++    return Piecewise(*new_args)
++
++
+ handlers_dict = {
++    'Piecewise': refine_Piecewise,
+     'Abs': refine_abs,
+     'Pow': refine_Pow,
+     'atan2': refine_atan2,

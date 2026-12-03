@@ -1,0 +1,153 @@
+diff --git a/sympy/assumptions/wrapper.py b/sympy/assumptions/wrapper.py
+index 440b9f4..33e2e48 100644
+--- a/sympy/assumptions/wrapper.py
++++ b/sympy/assumptions/wrapper.py
+@@ -139,3 +139,21 @@ def is_extended_real(obj, assumptions=None):
+     if assumptions is None:
+         return obj.is_extended_real
+     return ask(Q.extended_real(obj), assumptions)
++
++
++def is_extended_positive(obj, assumptions=None):
++    if assumptions is None:
++        return obj.is_extended_positive
++    return ask(Q.extended_positive(obj), assumptions)
++
++
++def is_extended_negative(obj, assumptions=None):
++    if assumptions is None:
++        return obj.is_extended_negative
++    return ask(Q.extended_negative(obj), assumptions)
++
++
++def is_extended_nonnegative(obj, assumptions=None):
++    if assumptions is None:
++        return obj.is_extended_nonnegative
++    return ask(Q.extended_nonnegative(obj), assumptions)
+diff --git a/sympy/core/relational.py b/sympy/core/relational.py
+index 7bdbab1..0eadadd 100644
+--- a/sympy/core/relational.py
++++ b/sympy/core/relational.py
+@@ -994,8 +994,8 @@ class GreaterThan(_Greater):
+     rel_op = '>='
+ 
+     @classmethod
+-    def _eval_fuzzy_relation(cls, lhs, rhs):
+-        return is_ge(lhs, rhs)
++    def _eval_fuzzy_relation(cls, lhs, rhs, assumptions=None):
++        return is_ge(lhs, rhs, assumptions)
+ 
+ 
+ Ge = GreaterThan
+@@ -1008,8 +1008,8 @@ class LessThan(_Less):
+     rel_op = '<='
+ 
+     @classmethod
+-    def _eval_fuzzy_relation(cls, lhs, rhs):
+-        return is_le(lhs, rhs)
++    def _eval_fuzzy_relation(cls, lhs, rhs, assumptions=None):
++        return is_le(lhs, rhs, assumptions)
+ 
+ 
+ Le = LessThan
+@@ -1022,8 +1022,8 @@ class StrictGreaterThan(_Greater):
+     rel_op = '>'
+ 
+     @classmethod
+-    def _eval_fuzzy_relation(cls, lhs, rhs):
+-        return is_gt(lhs, rhs)
++    def _eval_fuzzy_relation(cls, lhs, rhs, assumptions=None):
++        return is_gt(lhs, rhs, assumptions)
+ 
+ 
+ Gt = StrictGreaterThan
+@@ -1036,8 +1036,8 @@ class StrictLessThan(_Less):
+     rel_op = '<'
+ 
+     @classmethod
+-    def _eval_fuzzy_relation(cls, lhs, rhs):
+-        return is_lt(lhs, rhs)
++    def _eval_fuzzy_relation(cls, lhs, rhs, assumptions=None):
++        return is_lt(lhs, rhs, assumptions)
+ 
+ 
+ Lt = StrictLessThan
+@@ -1108,31 +1108,31 @@ def _eval_is_eq(lhs, rhs):  # noqa:F811
+     return fuzzy_and(fuzzy_bool(is_eq(s, o)) for s, o in zip(lhs, rhs))
+ 
+ 
+-def is_lt(lhs, rhs):
++def is_lt(lhs, rhs, assumptions=None):
+     """Fuzzy bool for lhs is strictly less than rhs.
+ 
+     See the docstring for :func:`~.is_ge` for more.
+     """
+-    return fuzzy_not(is_ge(lhs, rhs))
++    return fuzzy_not(is_ge(lhs, rhs, assumptions))
+ 
+ 
+-def is_gt(lhs, rhs):
++def is_gt(lhs, rhs, assumptions=None):
+     """Fuzzy bool for lhs is strictly greater than rhs.
+ 
+     See the docstring for :func:`~.is_ge` for more.
+     """
+-    return fuzzy_not(is_le(lhs, rhs))
++    return fuzzy_not(is_le(lhs, rhs, assumptions))
+ 
+ 
+-def is_le(lhs, rhs):
++def is_le(lhs, rhs, assumptions=None):
+     """Fuzzy bool for lhs is less than or equal to rhs.
+ 
+     See the docstring for :func:`~.is_ge` for more.
+     """
+-    return is_ge(rhs, lhs)
++    return is_ge(rhs, lhs, assumptions)
+ 
+ 
+-def is_ge(lhs, rhs):
++def is_ge(lhs, rhs, assumptions=None):
+     """
+     Fuzzy bool for *lhs* is greater than or equal to *rhs*.
+ 
+@@ -1209,6 +1209,12 @@ def is_ge(lhs, rhs):
+     False
+     >>> is_ge(S(0), x)
+ 
++    Assumptions can be passed to decide an otherwise indeterminate comparison.
++
++    >>> from sympy import Q
++    >>> is_ge(x, S(0), Q.positive(x))
++    True
++
+     >>> is_gt(S(2), S(0))
+     True
+     >>> is_gt(S(0), S(2))
+@@ -1219,6 +1225,9 @@ def is_ge(lhs, rhs):
+     False
+ 
+    """
++    from sympy.assumptions.wrapper import (is_infinite, is_extended_real,
++        is_extended_positive, is_extended_negative, is_extended_nonnegative)
++
+     if not (isinstance(lhs, Expr) and isinstance(rhs, Expr)):
+         raise TypeError("Can only compare inequalities with Expr")
+ 
+@@ -1234,12 +1243,13 @@ def is_ge(lhs, rhs):
+             if n2 in (S.Infinity, S.NegativeInfinity):
+                 n2 = float(n2)
+             return _sympify(n2 >= 0)
+-        if lhs.is_extended_real and rhs.is_extended_real:
+-            if (lhs.is_infinite and lhs.is_extended_positive) or (rhs.is_infinite and rhs.is_extended_negative):
++        if is_extended_real(lhs, assumptions) and is_extended_real(rhs, assumptions):
++            if (is_infinite(lhs, assumptions) and is_extended_positive(lhs, assumptions)) or \
++                    (is_infinite(rhs, assumptions) and is_extended_negative(rhs, assumptions)):
+                 return True
+             diff = lhs - rhs
+             if diff is not S.NaN:
+-                rv = diff.is_extended_nonnegative
++                rv = is_extended_nonnegative(diff, assumptions)
+                 if rv is not None:
+                     return rv
+ 

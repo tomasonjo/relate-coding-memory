@@ -1,0 +1,63 @@
+diff --git a/sphinx/util/inspect.py b/sphinx/util/inspect.py
+index 7c9adb0..1bd534a 100644
+--- a/sphinx/util/inspect.py
++++ b/sphinx/util/inspect.py
+@@ -512,6 +512,48 @@ def _should_unwrap(subject: Callable) -> bool:
+     return False
+ 
+ 
++class _AliasModule:
++    """Namespace resolving dotted names of autodoc_type_aliases."""
++
++    def __init__(self, real: Any = None) -> None:
++        self._real = real
++        self._aliases = {}  # type: Dict[str, Any]
++
++    def __getattr__(self, name: str) -> Any:
++        if name.startswith('__'):
++            raise AttributeError(name)
++        if name in self._aliases:
++            return self._aliases[name]
++        if self._real is not None:
++            return getattr(self._real, name)
++        raise AttributeError(name)
++
++
++def _make_type_aliases_namespace(subject: Any, type_aliases: Dict) -> Dict:
++    """Expand dotted keys of *type_aliases* into nested attribute namespaces."""
++    if not any('.' in str(key) for key in type_aliases):
++        return type_aliases
++
++    globalns = getglobals(subject)
++    namespace = {}  # type: Dict[str, Any]
++    for key, value in type_aliases.items():
++        if '.' not in key:
++            namespace[key] = value
++            continue
++        parts = key.split('.')
++        if parts[0] not in namespace or not isinstance(namespace[parts[0]], _AliasModule):
++            namespace[parts[0]] = _AliasModule(globalns.get(parts[0]))
++        node = namespace[parts[0]]
++        for part in parts[1:-1]:
++            child = node._aliases.get(part)
++            if not isinstance(child, _AliasModule):
++                child = _AliasModule(getattr(node._real, part, None))
++                node._aliases[part] = child
++            node = child
++        node._aliases[parts[-1]] = value
++    return namespace
++
++
+ def signature(subject: Callable, bound_method: bool = False, follow_wrapped: bool = None,
+               type_aliases: Dict = {}) -> inspect.Signature:
+     """Return a Signature object for the given *subject*.
+@@ -549,7 +591,8 @@ def signature(subject: Callable, bound_method: bool = False, follow_wrapped: boo
+ 
+     try:
+         # Resolve annotations using ``get_type_hints()`` and type_aliases.
+-        annotations = typing.get_type_hints(subject, None, type_aliases)
++        annotations = typing.get_type_hints(subject, None,
++                                            _make_type_aliases_namespace(subject, type_aliases))
+         for i, param in enumerate(parameters):
+             if param.name in annotations:
+                 parameters[i] = param.replace(annotation=annotations[param.name])

@@ -1,0 +1,28 @@
+diff --git a/django/views/generic/base.py b/django/views/generic/base.py
+index ab800eb..1b870fb 100644
+--- a/django/views/generic/base.py
++++ b/django/views/generic/base.py
+@@ -1,5 +1,4 @@
+ import logging
+-from functools import update_wrapper
+ 
+ from django.core.exceptions import ImproperlyConfigured
+ from django.http import (
+@@ -72,11 +71,14 @@ class View:
+         view.view_initkwargs = initkwargs
+ 
+         # take name and docstring from class
+-        update_wrapper(view, cls, updated=())
+-
++        view.__name__ = cls.__name__
++        view.__qualname__ = cls.__qualname__
++        view.__doc__ = cls.__doc__
++        view.__module__ = cls.__module__
++        view.__annotations__ = cls.dispatch.__annotations__
+         # and possible attributes set by decorators
+         # like csrf_exempt from dispatch
+-        update_wrapper(view, cls.dispatch, assigned=())
++        view.__dict__.update(cls.dispatch.__dict__)
+         return view
+ 
+     def setup(self, request, *args, **kwargs):

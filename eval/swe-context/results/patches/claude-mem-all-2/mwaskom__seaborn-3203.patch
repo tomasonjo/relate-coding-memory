@@ -1,0 +1,82 @@
+diff --git a/seaborn/_core/exceptions.py b/seaborn/_core/exceptions.py
+new file mode 100644
+index 0000000..92f81bf
+--- /dev/null
++++ b/seaborn/_core/exceptions.py
+@@ -0,0 +1,29 @@
++"""
++Custom exceptions for the seaborn.objects interface.
++
++This is very experimental, and the contents will likely change.
++"""
++from __future__ import annotations
++
++
++class PlotSpecError(RuntimeError):
++    """
++    Error class raised from seaborn.objects.Plot for compile-time failures.
++
++    In the declarative Plot interface, exceptions may not be triggered immediately
++    by bad user input (and validating at input time requires careful operation
++    sequencing). But try to be helpful and raise an exception that explicitly
++    states the error and the source of the problem where possible.
++    """
++    @classmethod
++    def _during(cls, step: str, var: str = "") -> PlotSpecError:
++        """
++        Initialize the class to report the failure of a specific operation.
++        """
++        message = []
++        if var:
++            message.append(f"{step} failed for the `{var}` variable.")
++        else:
++            message.append(f"{step} failed.")
++        message.append("See the traceback above for more information.")
++        return cls(" ".join(message))
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+index 64f59cb..d789130 100644
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -28,6 +28,7 @@ from seaborn._core.moves import Move
+ from seaborn._core.scales import Scale, Nominal
+ from seaborn._core.subplots import Subplots
+ from seaborn._core.groupby import GroupBy
++from seaborn._core.exceptions import PlotSpecError
+ from seaborn._core.properties import PROPERTIES, Property
+ from seaborn._core.typing import (
+     DataSource,
+@@ -1249,7 +1250,10 @@ class Plotter:
+             if scale is None:
+                 self._scales[var] = Scale._identity()
+             else:
+-                self._scales[var] = scale._setup(var_df[var], prop)
++                try:
++                    self._scales[var] = scale._setup(var_df[var], prop)
++                except Exception as err:
++                    raise PlotSpecError._during("Scale setup", var) from err
+ 
+             # Everything below here applies only to coordinate variables
+             # We additionally skip it when we're working with a value
+@@ -1271,14 +1275,20 @@ class Plotter:
+ 
+                 axis_obj = getattr(view["ax"], f"{axis}axis")
+                 seed_values = self._get_subplot_data(var_df, var, view, share_state)
+-                view_scale = scale._setup(seed_values, prop, axis=axis_obj)
++                try:
++                    view_scale = scale._setup(seed_values, prop, axis=axis_obj)
++                except Exception as err:
++                    raise PlotSpecError._during("Scale setup", var) from err
+                 set_scale_obj(view["ax"], axis, view_scale._matplotlib_scale)
+ 
+                 for layer, new_series in zip(layers, transformed_data):
+                     layer_df = layer["data"].frame
+                     if var in layer_df:
+                         idx = self._get_subplot_index(layer_df, view)
+-                        new_series.loc[idx] = view_scale(layer_df.loc[idx, var])
++                        try:
++                            new_series.loc[idx] = view_scale(layer_df.loc[idx, var])
++                        except Exception as err:
++                            raise PlotSpecError._during("Scaling operation", var) from err
+ 
+             # Now the transformed data series are complete, set update the layer data
+             for layer, new_series in zip(layers, transformed_data):

@@ -1,0 +1,62 @@
+diff --git a/sympy/functions/elementary/piecewise.py b/sympy/functions/elementary/piecewise.py
+index 91bfcea..3553c97 100644
+--- a/sympy/functions/elementary/piecewise.py
++++ b/sympy/functions/elementary/piecewise.py
+@@ -2,7 +2,7 @@
+ from sympy.core.basic import as_Basic
+ from sympy.core.numbers import Rational, NumberSymbol
+ from sympy.core.relational import (Equality, Unequality, Relational,
+-    _canonical)
++    StrictLessThan, LessThan, StrictGreaterThan, GreaterThan, _canonical)
+ from sympy.functions.elementary.miscellaneous import Max, Min
+ from sympy.logic.boolalg import (And, Boolean, distribute_and_over_or,
+     true, false, Or, ITE, simplify_logic)
+@@ -299,6 +299,48 @@ def eval(cls, *_args):
+         if missing or not same:
+             return cls(*newargs)
+ 
++    @staticmethod
++    def _ask_relational(c, assumptions):
++        from sympy.assumptions import ask, Q
++        d = c.lhs - c.rhs
++        if isinstance(c, StrictLessThan):
++            pos, neg = Q.negative(d), Q.nonnegative(d)
++        elif isinstance(c, LessThan):
++            pos, neg = Q.nonpositive(d), Q.positive(d)
++        elif isinstance(c, StrictGreaterThan):
++            pos, neg = Q.positive(d), Q.nonpositive(d)
++        elif isinstance(c, GreaterThan):
++            pos, neg = Q.nonnegative(d), Q.negative(d)
++        elif isinstance(c, Equality):
++            pos, neg = Q.zero(d), Q.nonzero(d)
++        elif isinstance(c, Unequality):
++            pos, neg = Q.nonzero(d), Q.zero(d)
++        else:
++            return None
++        if ask(pos, assumptions):
++            return True
++        if ask(neg, assumptions):
++            return False
++        return None
++
++    def _eval_refine(self, assumptions):
++        from sympy.assumptions import ask
++        new_args = []
++        for e, c in self.args:
++            if c is S.true:
++                new_args.append((e, c))
++                break
++            v = ask(c, assumptions)
++            if v is None and isinstance(c, Relational):
++                v = self._ask_relational(c, assumptions)
++            if v is False:
++                continue
++            if v is True:
++                new_args.append((e, S.true))
++                break
++            new_args.append((e, c))
++        return self.func(*new_args)
++
+     def doit(self, **hints):
+         """
+         Evaluate this piecewise function.

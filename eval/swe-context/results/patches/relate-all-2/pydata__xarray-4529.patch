@@ -1,0 +1,15 @@
+diff --git a/xarray/core/variable.py b/xarray/core/variable.py
+index 64c1895..024ad34 100644
+--- a/xarray/core/variable.py
++++ b/xarray/core/variable.py
+@@ -201,7 +201,9 @@ def as_compatible_data(data, fastpath=False):
+         # can't use fastpath (yet) for scalars
+         return _maybe_wrap_data(data)
+ 
+-    if isinstance(data, Variable):
++    from .dataarray import DataArray
++
++    if isinstance(data, (Variable, DataArray)):
+         return data.data
+ 
+     if isinstance(data, NON_NUMPY_SUPPORTED_ARRAY_TYPES):

@@ -1,0 +1,46 @@
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index 076bc8a..7eb167a 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -4,7 +4,7 @@
+ 
+ from __future__ import print_function, division
+ 
+-from sympy.core import S, Add, Symbol
++from sympy.core import S, Add, Symbol, Integer
+ from sympy.core.function import _coeff_isneg
+ from sympy.core.sympify import SympifyError
+ from sympy.core.alphabets import greeks
+@@ -334,8 +334,30 @@ def _print_Mul(self, expr):
+         else:
+             tex = ""
+ 
+-        from sympy.simplify import fraction
+-        numer, denom = fraction(expr, exact=True)
++        # split into numerator and denominator the same way as the pretty
++        # printer does, without altering the factors
++        n, d = [], []
++        for item in expr.as_ordered_factors() \
++                if self.order not in ('old', 'none') else expr.args:
++            if item.is_commutative and item.is_Pow and \
++                    item.exp.is_Rational and item.exp.is_negative:
++                d.append(item.base if item.exp is S.NegativeOne
++                         else item.base**(-item.exp))
++            elif item.is_Rational and item is not S.One:
++                if item.p != 1:
++                    n.append(Integer(item.p))
++                if item.q != 1:
++                    d.append(Integer(item.q))
++            else:
++                n.append(item)
++
++        def _mk(lst):
++            if not lst:
++                return S.One
++            if len(lst) == 1:
++                return lst[0]
++            return expr.func(*lst, evaluate=False)
++        numer, denom = _mk(n), _mk(d)
+         separator = self._settings['mul_symbol_latex']
+         numbersep = self._settings['mul_symbol_latex_numbers']
+ 

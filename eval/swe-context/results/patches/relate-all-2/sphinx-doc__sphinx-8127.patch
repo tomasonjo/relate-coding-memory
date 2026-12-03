@@ -1,0 +1,24 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index d0c5f71..2f3af26 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -81,6 +81,9 @@ class ModuleEntry(NamedTuple):
+ 
+ def type_to_xref(text: str, env: BuildEnvironment = None) -> addnodes.pending_xref:
+     """Convert a type string to a cross reference node."""
++    if text == '...':
++        return nodes.Text(text)
++
+     if text == 'None':
+         reftype = 'obj'
+     else:
+@@ -285,6 +288,9 @@ class PyXrefMixin:
+     def make_xref(self, rolename: str, domain: str, target: str,
+                   innernode: Type[TextlikeNode] = nodes.emphasis,
+                   contnode: Node = None, env: BuildEnvironment = None) -> Node:
++        if target == '...':
++            # Ellipsis is not a reference target
++            return contnode or innernode(target, target)
+         result = super().make_xref(rolename, domain, target,  # type: ignore
+                                    innernode, contnode, env)
+         result['refspecific'] = True

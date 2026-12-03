@@ -1,0 +1,86 @@
+diff --git a/lib/matplotlib/legend.py b/lib/matplotlib/legend.py
+index 60b6075..c6030e3 100644
+--- a/lib/matplotlib/legend.py
++++ b/lib/matplotlib/legend.py
+@@ -29,6 +29,7 @@ import warnings
+ import numpy as np
+ 
+ from matplotlib import rcParams
++from matplotlib import cbook
+ from matplotlib import docstring
+ from matplotlib.artist import Artist, allow_rasterization
+ from matplotlib.cbook import silent_list, is_hashable
+@@ -1110,42 +1111,52 @@ class Legend(Artist):
+     def contains(self, event):
+         return self.legendPatch.contains(event)
+ 
++    @cbook.deprecated("3.0", alternative="`set_draggable()` or "
++                      "`get_draggable()`")
+     def draggable(self, state=None, use_blit=False, update="loc"):
+         """
+-        Set the draggable state -- if state is
++        Set the draggable state -- if state is None, toggle it.
+ 
+-          * None : toggle the current state
+-
+-          * True : turn draggable on
+-
+-          * False : turn draggable off
+-
+-        If draggable is on, you can drag the legend on the canvas with
+-        the mouse. The `.DraggableLegend` helper instance is returned if
+-        draggable is on.
+-
+-        The update parameter control which parameter of the legend changes
+-        when dragged. If update is "loc", the *loc* parameter of the legend
+-        is changed. If "bbox", the *bbox_to_anchor* parameter is changed.
++        Returns the `.DraggableLegend` helper instance if draggable is on.
+         """
+-        is_draggable = self._draggable is not None
+-
+-        # if state is None we'll toggle
+         if state is None:
+-            state = not is_draggable
++            state = not self.get_draggable()
++        self.set_draggable(state, use_blit, update)
++        return self._draggable
+ 
++    def set_draggable(self, state, use_blit=False, update='loc'):
++        """
++        Enable or disable mouse dragging support of the legend.
++
++        Parameters
++        ----------
++        state : bool
++            True to enable, False to disable dragging.
++        use_blit : bool, optional
++            Use blitting for faster image composition. Default is False.
++        update : {'loc', 'bbox'}, optional
++            If "loc", the *loc* parameter of the legend is changed when
++            dragged. If "bbox", the *bbox_to_anchor* parameter is changed.
++
++        Returns
++        -------
++        If *state* is True, the `.DraggableLegend` helper instance;
++        otherwise None.
++        """
+         if state:
+             if self._draggable is None:
+-                self._draggable = DraggableLegend(self,
+-                                                  use_blit,
++                self._draggable = DraggableLegend(self, use_blit,
+                                                   update=update)
+         else:
+             if self._draggable is not None:
+                 self._draggable.disconnect()
+             self._draggable = None
+-
+         return self._draggable
+ 
++    def get_draggable(self):
++        """Return True if the legend is draggable, False otherwise."""
++        return self._draggable is not None
++
+ 
+ # Helper functions to parse legend arguments for both `figure.legend` and
+ # `axes.legend`:

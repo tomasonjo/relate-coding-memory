@@ -1,0 +1,33 @@
+diff --git a/django/db/models/query_utils.py b/django/db/models/query_utils.py
+index 88d3dc9..14a77da 100644
+--- a/django/db/models/query_utils.py
++++ b/django/db/models/query_utils.py
+@@ -249,7 +249,7 @@ def select_related_descend(field, restricted, requested, load_fields, reverse=Fa
+             return False
+     if not restricted and field.null:
+         return False
+-    if load_fields:
++    if load_fields and not reverse:
+         if field.attname not in load_fields:
+             if restricted and field.name in requested:
+                 raise InvalidQuery("Field %s.%s cannot be both deferred"
+diff --git a/tests/select_related_onetoone/tests.py b/tests/select_related_onetoone/tests.py
+index b047168..923c7a1 100644
+--- a/tests/select_related_onetoone/tests.py
++++ b/tests/select_related_onetoone/tests.py
+@@ -175,7 +175,6 @@ class ReverseSelectRelatedTestCase(TestCase):
+             self.assertEqual(p.child1.child4.value, p.child1.value)
+             self.assertEqual(p.child1.child4.value4, 4)
+ 
+-    @unittest.expectedFailure
+     def test_inheritance_deferred(self):
+         c = Child4.objects.create(name1='n1', name2='n2', value=1, value4=4)
+         with self.assertNumQueries(1):
+@@ -192,7 +191,6 @@ class ReverseSelectRelatedTestCase(TestCase):
+         with self.assertNumQueries(1):
+             self.assertEqual(p.child1.name2, 'n2')
+ 
+-    @unittest.expectedFailure
+     def test_inheritance_deferred2(self):
+         c = Child4.objects.create(name1='n1', name2='n2', value=1, value4=4)
+         qs = Parent2.objects.select_related('child1', 'child4').only(

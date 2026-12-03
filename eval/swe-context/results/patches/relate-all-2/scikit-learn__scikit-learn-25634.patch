@@ -1,0 +1,32 @@
+diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py
+index 5eaef2f..88f8e10 100644
+--- a/sklearn/utils/multiclass.py
++++ b/sklearn/utils/multiclass.py
+@@ -280,6 +280,27 @@ def type_of_target(y, input_name=""):
+     'multilabel-indicator'
+     """
+     xp, is_array_api = get_namespace(y)
++    y_dtype = getattr(y, "dtype", None)
++    if y_dtype is not None and str(y_dtype) in {
++        "Int8",
++        "Int16",
++        "Int32",
++        "Int64",
++        "UInt8",
++        "UInt16",
++        "UInt32",
++        "UInt64",
++        "Float32",
++        "Float64",
++        "boolean",
++    }:
++        # pandas nullable dtypes would otherwise become object arrays
++        try:
++            y = y.to_numpy(dtype=str(y_dtype).lower().replace("boolean", "bool"))
++        except (AttributeError, TypeError, ValueError):
++            pass
++        else:
++            xp, is_array_api = get_namespace(y)
+     valid = (
+         (isinstance(y, Sequence) or issparse(y) or hasattr(y, "__array__"))
+         and not isinstance(y, str)

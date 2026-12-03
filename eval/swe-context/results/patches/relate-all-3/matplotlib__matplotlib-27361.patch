@@ -1,0 +1,17 @@
+diff --git a/lib/mpl_toolkits/mplot3d/art3d.py b/lib/mpl_toolkits/mplot3d/art3d.py
+index 4aff115..47cf5a9 100644
+--- a/lib/mpl_toolkits/mplot3d/art3d.py
++++ b/lib/mpl_toolkits/mplot3d/art3d.py
+@@ -448,6 +448,12 @@ class Patch3D(Patch):
+                            for ((x, y), z) in zip(verts, zs)]
+ 
+     def get_path(self):
++        # docstring inherited
++        # Project lazily if get_path is called before drawing (e.g. layout).
++        if not hasattr(self, '_path2d'):
++            if getattr(self.axes, 'M', None) is None:
++                self.axes.M = self.axes.get_proj()
++            self.do_3d_projection()
+         return self._path2d
+ 
+     def do_3d_projection(self):

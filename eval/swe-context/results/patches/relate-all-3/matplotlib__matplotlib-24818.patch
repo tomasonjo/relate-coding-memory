@@ -1,0 +1,17 @@
+diff --git a/lib/matplotlib/cbook.py b/lib/matplotlib/cbook.py
+index 483039e..36ea0bd 100644
+--- a/lib/matplotlib/cbook.py
++++ b/lib/matplotlib/cbook.py
+@@ -1657,7 +1657,11 @@ def _safe_first_finite(obj, *, skip_nonfinite=True):
+         raise RuntimeError("matplotlib does not "
+                            "support generators as input")
+     else:
+-        return next(val for val in obj if safe_isfinite(val))
++        for val in obj:
++            if safe_isfinite(val):
++                return val
++        # No finite element: fall back to the first element.
++        return safe_first_element(obj)
+ 
+ 
+ def sanitize_sequence(data):
