@@ -1,0 +1,20 @@
+diff --git a/sympy/core/sympify.py b/sympy/core/sympify.py
+index e04b811..e0b2b49 100644
+--- a/sympy/core/sympify.py
++++ b/sympy/core/sympify.py
+@@ -386,6 +386,15 @@ def sympify(a, locals=None, convert_xor=True, strict=False, rational=False,
+     # return an exception
+     try:
+         from .compatibility import unicode
++        if not isinstance(a, (str, unicode)):
++            from sympy.utilities.exceptions import SymPyDeprecationWarning
++            SymPyDeprecationWarning(
++                feature="String fallback in sympify",
++                useinstead=("sympify(str(obj)) or "
++                            "sympy.core.sympify.converter or obj._sympy_"),
++                issue=18066,
++                deprecated_since_version="1.6"
++            ).warn()
+         a = unicode(a)
+     except Exception as exc:
+         raise SympifyError(a, exc)

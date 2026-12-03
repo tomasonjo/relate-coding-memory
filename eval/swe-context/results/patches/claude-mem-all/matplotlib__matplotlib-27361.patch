@@ -1,0 +1,15 @@
+diff --git a/lib/mpl_toolkits/mplot3d/art3d.py b/lib/mpl_toolkits/mplot3d/art3d.py
+index 4aff115..ab75c8e 100644
+--- a/lib/mpl_toolkits/mplot3d/art3d.py
++++ b/lib/mpl_toolkits/mplot3d/art3d.py
+@@ -448,6 +448,10 @@ class Patch3D(Patch):
+                            for ((x, y), z) in zip(verts, zs)]
+ 
+     def get_path(self):
++        # The 2D path is only computed during projection; compute it lazily
++        # if it is requested earlier (e.g. by the layout engines).
++        if not hasattr(self, '_path2d'):
++            self.do_3d_projection()
+         return self._path2d
+ 
+     def do_3d_projection(self):

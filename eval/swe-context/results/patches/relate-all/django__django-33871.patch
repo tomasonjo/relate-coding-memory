@@ -1,0 +1,22 @@
+diff --git a/django/forms/boundfield.py b/django/forms/boundfield.py
+index 9f2ae59..ec44e49 100644
+--- a/django/forms/boundfield.py
++++ b/django/forms/boundfield.py
+@@ -96,9 +96,16 @@ class BoundField:
+             attrs.setdefault(
+                 "id", self.html_initial_id if only_initial else self.auto_id
+             )
++        if only_initial:
++            # The hidden initial input must keep the original initial value,
++            # not the submitted data, so changes are still detected when the
++            # form is redisplayed after a validation error.
++            value = self.field.prepare_value(self.initial)
++        else:
++            value = self.value()
+         return widget.render(
+             name=self.html_initial_name if only_initial else self.html_name,
+-            value=self.value(),
++            value=value,
+             attrs=attrs,
+             renderer=self.form.renderer,
+         )

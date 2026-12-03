@@ -1,0 +1,139 @@
+diff --git a/sphinx/util/inspect.py b/sphinx/util/inspect.py
+index 7c9adb0..e8ab31c 100644
+--- a/sphinx/util/inspect.py
++++ b/sphinx/util/inspect.py
+@@ -17,6 +17,7 @@ import sys
+ import types
+ import typing
+ import warnings
++from importlib import import_module
+ from functools import partial, partialmethod
+ from inspect import Parameter, isclass, ismethod, ismethoddescriptor, ismodule  # NOQA
+ from io import StringIO
+@@ -501,6 +502,96 @@ class DefaultValue:
+         return self.value
+ 
+ 
++class TypeAliasForwardRef:
++    """Pseudo typing class for autodoc_type_aliases.
++
++    This avoids the error on evaluating the type inside `get_type_hints()`.
++    """
++    def __init__(self, name: str) -> None:
++        self.name = name
++
++    def __call__(self) -> None:
++        # Dummy method to imitate special typing classes
++        pass
++
++    def __eq__(self, other: Any) -> bool:
++        return self.name == other
++
++    def __hash__(self) -> int:
++        return hash(self.name)
++
++    def __repr__(self) -> str:
++        return self.name
++
++
++class TypeAliasModule:
++    """Pseudo module class for autodoc_type_aliases."""
++
++    def __init__(self, modname: str, mapping: Dict[str, str]) -> None:
++        self.__modname = modname
++        self.__mapping = mapping
++
++        self.__module: Optional[Any] = None
++
++    def __getattr__(self, name: str) -> Any:
++        fullname = '.'.join(filter(None, [self.__modname, name]))
++        if fullname in self.__mapping:
++            # exactly matched
++            return TypeAliasForwardRef(self.__mapping[fullname])
++        else:
++            prefix = fullname + '.'
++            nested = {k: v for k, v in self.__mapping.items() if k.startswith(prefix)}
++            if nested:
++                # sub modules or classes found
++                return TypeAliasModule(fullname, nested)
++            else:
++                # no sub modules or classes found.
++                try:
++                    # return the real submodule if it exists
++                    return import_module(fullname)
++                except ImportError:
++                    # return the real object of the parent module
++                    if self.__module is None:
++                        self.__module = import_module(self.__modname)
++                    return getattr(self.__module, name)
++
++
++class TypeAliasNamespace(Dict[str, Any]):
++    """Pseudo namespace class for autodoc_type_aliases.
++
++    This enables to look up nested modules and classes like `mod1.mod2.Class`.
++    """
++
++    def __init__(self, mapping: Dict[str, str]) -> None:
++        self.__mapping = mapping
++
++    def __getitem__(self, key: str) -> Any:
++        if key in self.__mapping:
++            # exactly matched
++            return TypeAliasForwardRef(self.__mapping[key])
++        else:
++            prefix = key + '.'
++            nested = {k: v for k, v in self.__mapping.items() if k.startswith(prefix)}
++            if nested:
++                # sub modules or classes found
++                return TypeAliasModule(key, nested)
++            else:
++                raise KeyError(key)
++
++    def __contains__(self, key: object) -> bool:
++        try:
++            self[key]  # type: ignore
++            return True
++        except KeyError:
++            return False
++
++    def get(self, key: str, default: Any = None) -> Any:  # type: ignore
++        try:
++            return self[key]
++        except KeyError:
++            return default
++
++
+ def _should_unwrap(subject: Callable) -> bool:
+     """Check the function should be unwrapped on getting signature."""
+     __globals__ = getglobals(subject)
+@@ -549,7 +640,11 @@ def signature(subject: Callable, bound_method: bool = False, follow_wrapped: boo
+ 
+     try:
+         # Resolve annotations using ``get_type_hints()`` and type_aliases.
+-        annotations = typing.get_type_hints(subject, None, type_aliases)
++        if type_aliases:
++            localns = TypeAliasNamespace(type_aliases)
++        else:
++            localns = type_aliases
++        annotations = typing.get_type_hints(subject, None, localns)
+         for i, param in enumerate(parameters):
+             if param.name in annotations:
+                 parameters[i] = param.replace(annotation=annotations[param.name])
+diff --git a/sphinx/util/typing.py b/sphinx/util/typing.py
+index 957f8a3..f02b9fa 100644
+--- a/sphinx/util/typing.py
++++ b/sphinx/util/typing.py
+@@ -81,6 +81,12 @@ def get_type_hints(obj: Any, globalns: Dict = None, localns: Dict = None) -> Dic
+     """
+     from sphinx.util.inspect import safe_getattr  # lazy loading
+ 
++    from sphinx.util.inspect import TypeAliasNamespace
++
++    if localns and not isinstance(localns, TypeAliasNamespace) and \
++            all(isinstance(v, str) for v in localns.values()):
++        localns = TypeAliasNamespace(localns)
++
+     try:
+         return typing.get_type_hints(obj, globalns, localns)
+     except NameError:

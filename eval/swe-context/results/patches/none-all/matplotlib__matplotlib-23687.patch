@@ -1,0 +1,57 @@
+diff --git a/lib/matplotlib/axes/_axes.py b/lib/matplotlib/axes/_axes.py
+index 84944e8..376ed86 100644
+--- a/lib/matplotlib/axes/_axes.py
++++ b/lib/matplotlib/axes/_axes.py
+@@ -2179,12 +2179,12 @@ class Axes(_AxesBase):
+             # removes the units from unit packages like `pint` that
+             # wrap numpy arrays.
+             try:
+-                x0 = cbook._safe_first_non_none(x0)
++                x0 = cbook._safe_first_finite(x0)
+             except (TypeError, IndexError, KeyError):
+                 pass
+ 
+             try:
+-                x = cbook._safe_first_non_none(xconv)
++                x = cbook._safe_first_finite(xconv)
+             except (TypeError, IndexError, KeyError):
+                 x = xconv
+ 
+diff --git a/lib/matplotlib/cbook/__init__.py b/lib/matplotlib/cbook/__init__.py
+index ccd5df0..f36b670 100644
+--- a/lib/matplotlib/cbook/__init__.py
++++ b/lib/matplotlib/cbook/__init__.py
+@@ -1706,6 +1706,33 @@ def safe_first_element(obj):
+     return _safe_first_non_none(obj, skip_none=False)
+ 
+ 
++def _safe_first_finite(obj, *, skip_nonfinite=True):
++    """
++    Return the first non-None (and finite, if possible) element in *obj*.
++
++    If no finite element exists, the first non-None element is returned.
++    """
++    if not skip_nonfinite:
++        return _safe_first_non_none(obj)
++    if isinstance(obj, np.flatiter):
++        obj = obj.base.ravel() if obj.base is not None else list(obj)
++    elif isinstance(obj, collections.abc.Iterator):
++        raise RuntimeError("matplotlib does not support generators "
++                           "as input")
++    try:
++        for val in obj:
++            if val is None:
++                continue
++            try:
++                if np.isfinite(val):
++                    return val
++            except TypeError:
++                return val
++    except TypeError:
++        return _safe_first_non_none(obj)
++    return _safe_first_non_none(obj)
++
++
+ def _safe_first_non_none(obj, skip_none=True):
+     """
+     Return the first non-None element in *obj*.

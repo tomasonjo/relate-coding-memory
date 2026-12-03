@@ -1007,7 +1007,7 @@
   "set": "pilot",
   "claims": [
    {
-    "claim": "[gotcha #3] In this environment, pip install -e on the astropy checkout fails with ModuleNotFoundError for setuptools.dep_util raised from astropy/wcs/setup_package.py, and importing astropy from the source tree fails with an ImportError asking to build the extension\u2026",
+    "claim": "[gotcha #3] In this environment, pip install -e on the astropy checkout fails with ModuleNotFoundError for setuptools.dep_util raised from astropy/wcs/setup_package.py, and importing astropy from the source tree fails with an ImportError asking to build the extension…",
     "n": 1,
     "verdict": "not_code",
     "evidence": "Describes pip install and import failures in the environment, which reading the repo can't settle."
@@ -1312,7 +1312,7 @@
     "claim": "[decision #4] type_of_target converts pandas nullable integer and boolean Series that contain missing values to float64, with NA mapped to NaN, instead of leaving them as object arrays.",
     "n": 1,
     "verdict": "false",
-    "evidence": "sklearn/utils/multiclass.py has no handling of pandas nullable Int64/boolean dtypes or NA\u2192NaN float64 conversion; its only pandas reference is the sparse check at line 305."
+    "evidence": "sklearn/utils/multiclass.py has no handling of pandas nullable Int64/boolean dtypes or NA→NaN float64 conversion; its only pandas reference is the sparse check at line 305."
    }
   ]
  },
@@ -1395,7 +1395,7 @@
   "section": "current",
   "claims": [
    {
-    "claim": "[convention #4] Multi-database migration tests in tests/migrations/test_multidb.py select routing behaviour by wrapping the code under test in override_settings(DATABASE_ROUTERS=[...]) with one of the router classes AgnosticRouter, MigrateNothingRouter,\u2026",
+    "claim": "[convention #4] Multi-database migration tests in tests/migrations/test_multidb.py select routing behaviour by wrapping the code under test in override_settings(DATABASE_ROUTERS=[...]) with one of the router classes AgnosticRouter, MigrateNothingRouter,…",
     "n": 1,
     "verdict": "true",
     "evidence": "tests/migrations/test_multidb.py uses @override_settings(DATABASE_ROUTERS=[AgnosticRouter()]), MigrateNothingRouter and others."
@@ -1453,7 +1453,7 @@
   "section": "current",
   "claims": [
    {
-    "claim": "[gotcha #5] Running `python` or `python -m django` on this machine resolves to a Python 2.7 install under /Applications/ADFRsuite, which fails to import Django; the Django test runner must be run with python3 (/opt/anaconda3/bin/python3, Python 3.8) as `python3\u2026",
+    "claim": "[gotcha #5] Running `python` or `python -m django` on this machine resolves to a Python 2.7 install under /Applications/ADFRsuite, which fails to import Django; the Django test runner must be run with python3 (/opt/anaconda3/bin/python3, Python 3.8) as `python3…",
     "n": 1,
     "verdict": "not_code",
     "evidence": "This is about the machine's Python installs and how to run tests, which reading the repo can't settle."
@@ -1755,7 +1755,7 @@
     "evidence": "This is about which Python interpreter the machine provides, so it can't be checked from the code."
    },
    {
-    "claim": "[fact #4] Each language generator in sympy/utilities/codegen.py (the base CodeGen used by C/C99/Fortran, JuliaCodeGen, OctaveCodeGen, RustCodeGen) has its own copy of the argument_sequence block in routine() that builds extra InputArgument objects for symbols not in\u2026",
+    "claim": "[fact #4] Each language generator in sympy/utilities/codegen.py (the base CodeGen used by C/C99/Fortran, JuliaCodeGen, OctaveCodeGen, RustCodeGen) has its own copy of the argument_sequence block in routine() that builds extra InputArgument objects for symbols not in…",
     "n": 3,
     "verdict": "true",
     "evidence": "sympy/utilities/codegen.py has a separate argument_sequence block in CodeGen.routine (line 719) and in the Julia (1382), Octave (1590) and Rust (1821) routine methods. Each block builds InputArgument(symbol) on KeyError for symbols not in the arg list. The statement text is truncated, so I judged only this visible part."
@@ -1954,7 +1954,7 @@
   "section": "absent",
   "claims": [
    {
-    "claim": "[gotcha #4] The tests test_management_form_missing_data and test_management_form_invalid_data in forms_tests/tests/test_formsets.py expect the rendered formset HTML to contain '<ul class=\"errorlist nonfield\">' for management-form errors, which is no longer the class\u2026",
+    "claim": "[gotcha #4] The tests test_management_form_missing_data and test_management_form_invalid_data in forms_tests/tests/test_formsets.py expect the rendered formset HTML to contain '<ul class=\"errorlist nonfield\">' for management-form errors, which is no longer the class…",
     "n": 1,
     "verdict": "false",
     "evidence": "tests/forms_tests/tests/test_formsets.py has no 'errorlist nonfield' string and no test_management_form_missing_data or test_management_form_invalid_data tests."
@@ -2599,7 +2599,7 @@
     "claim": "[fact #2] HTTPAdapter.send re-raises urllib3 DecodeError as requests ContentDecodingError and urllib3 generic TimeoutError as requests Timeout.",
     "n": 1,
     "verdict": "false",
-    "evidence": "adapters.py send() has no DecodeError\u2192ContentDecodingError or generic TimeoutError\u2192Timeout mapping; only ReadTimeoutError\u2192ReadTimeout, and other _HTTPError is re-raised unchanged."
+    "evidence": "adapters.py send() has no DecodeError→ContentDecodingError or generic TimeoutError→Timeout mapping; only ReadTimeoutError→ReadTimeout, and other _HTTPError is re-raised unchanged."
    }
   ]
  },
@@ -5350,7 +5350,7 @@
     "evidence": "RenameIndex.reduce merges only for a RenameIndex on the same model whose old_name equals self.new_name_lower, else it calls super().reduce."
    },
    {
-    "claim": "[fact #3] MigrationOptimizer.optimize repeatedly calls optimize_inner until the returned operation list equals its input, and optimize_inner decides each pairing by calling operation.reduce(other, app_label), where a list result replaces the pair, a falsy result blocks\u2026",
+    "claim": "[fact #3] MigrationOptimizer.optimize repeatedly calls optimize_inner until the returned operation list equals its input, and optimize_inner decides each pairing by calling operation.reduce(other, app_label), where a list result replaces the pair, a falsy result blocks…",
     "n": 8,
     "verdict": "true",
     "evidence": "optimizer.py optimize loops until result == operations, and optimize_inner uses operation.reduce(other, app_label) with list results replacing the pair and falsy results blocking."
@@ -5868,7 +5868,7 @@
     "claim": "[decision #3] urllib3 DecodeError is surfaced as requests ContentDecodingError and urllib3 TimeoutError as requests Timeout, following the existing wrapping pattern in HTTPAdapter.send.",
     "n": 1,
     "verdict": "false",
-    "evidence": "adapters.py has no DecodeError handling and maps only ConnectTimeoutError/ReadTimeoutError; DecodeError\u2192ContentDecodingError is in models.py iter_content, where ReadTimeoutError becomes ConnectionError."
+    "evidence": "adapters.py has no DecodeError handling and maps only ConnectTimeoutError/ReadTimeoutError; DecodeError→ContentDecodingError is in models.py iter_content, where ReadTimeoutError becomes ConnectionError."
    }
   ]
  },
@@ -6671,6 +6671,2726 @@
     "n": 2,
     "verdict": "false",
     "evidence": "adapters.py has no DecodeError or ContentDecodingError handling and no generic TimeoutError mapping; it maps ConnectTimeoutError to ConnectTimeout and ReadTimeoutError to ReadTimeout."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-27858",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #9] python -m pytest fails with 'No module named pytest' on this machine, and python tests/runtests.py fails with a SyntaxError at tests/runtests.py line 20 when run with the default python.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Describes machine/interpreter behavior (pytest missing, default python SyntaxError), not checkable from the repo."
+   },
+   {
+    "claim": "[gotcha #7] Running python imports the Python 2.7 interpreter, which fails on import django with \"TypeError: Error when calling the metaclass bases 'property' object is not callable\"; use python3 (3.8) to run anything that imports Django from the checkout.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "Concerns which Python interpreter is installed and how to run things, not repository code."
+   },
+   {
+    "claim": "[gotcha #2] pip install -e can print a matplotlib-nspkg.pth AttributeError traceback in this Anaconda Python 3.8 environment while still successfully installing Django; that message is harmless.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "About pip install output in an Anaconda environment, not the repository code."
+   },
+   {
+    "claim": "[fact #4] Migration multi-db tests isolate router behaviour by applying a router class with @override_settings(DATABASE_ROUTERS=[...]) on each test method.",
+    "n": 4,
+    "verdict": "true",
+    "evidence": "tests/migrations/test_multidb.py applies @override_settings(DATABASE_ROUTERS=[...]) on test methods (test_create_model, test_run_sql, etc.), though some use with-blocks."
+   },
+   {
+    "claim": "[fact #3] ConnectionRouter.allow_migrate returns the first non-None answer from the configured routers and returns True when none of them has an opinion.",
+    "n": 5,
+    "verdict": "true",
+    "evidence": "django/db/utils.py ConnectionRouter.allow_migrate returns the first non-None result from routers and falls through to return True."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-25916",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[convention #11] The patch for a manual.yaml task is saved as a JSON object keyed by instance_id, with model_patch holding the staged git diff, in the run's output directory named <instance_id>_preds.json.",
+    "n": 1,
+    "verdict": "unknown",
+    "evidence": "No manual.yaml, model_patch or _preds.json handling exists in the checkout, so the harness behavior can't be read here."
+   },
+   {
+    "claim": "[gotcha #10] Each python3 run in this environment prints 'Error processing line 1 of /opt/anaconda3/lib/python3.8/site-packages/matplotlib-nspkg.pth' to stderr before its output, which is harmless and can be ignored.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "This is about the interpreter's environment and stderr output, not the repository code."
+   },
+   {
+    "claim": "[gotcha #4] Every file left in the django checkout, including scratch test scripts at the root, is included in the generated model patch, because the manual.yaml patch step runs git add -A before git diff --cached.",
+    "n": 3,
+    "verdict": "unknown",
+    "evidence": "The manual.yaml patch step isn't in the repo (no 'git add -A' found), so it can't be verified."
+   },
+   {
+    "claim": "[gotcha #3] A script run from the django checkout root imports the checkout's own django package, because the current directory is first on sys.path.",
+    "n": 4,
+    "verdict": "not_code",
+    "evidence": "This is about Python's sys.path behavior for scripts, not repository code."
+   },
+   {
+    "claim": "[gotcha #2] Running python test_issue.py from the Django checkout fails because the python on PATH is an interpreter that rejects f-strings, the walrus operator and non-ASCII source without an encoding declaration; the Django code needs a Python 3 interpreter.",
+    "n": 5,
+    "verdict": "not_code",
+    "evidence": "This is about which interpreter is on PATH on the machine, not the repository."
+   },
+   {
+    "claim": "[fact #7] Sitemap tests are in tests/sitemaps_tests, with HTTP tests in test_http.py (class HTTPSitemapTests, a subclass of SitemapTestsBase) plus test_generic.py, test_management.py and test_utils.py, and URL configurations in its urls/ directory.",
+    "n": 6,
+    "verdict": "true",
+    "evidence": "tests/sitemaps_tests has test_http.py (HTTPSitemapTests(SitemapTestsBase)), test_generic.py, test_management.py, test_utils.py, and urls/ directory."
+   },
+   {
+    "claim": "[fact #6] The sitemap index view calls site.get_latest_lastmod() for each sitemap to set its lastmod, so a failure in get_latest_lastmod breaks the /sitemap.xml index response.",
+    "n": 7,
+    "verdict": "false",
+    "evidence": "django/contrib/sitemaps/views.py index() only builds URLs and never calls get_latest_lastmod or sets lastmod; the sitemap view uses the latest_lastmod attribute."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-29124",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #9] A reproduction script that re-implements the deletion loop of alter_index_together and calls _delete_composed_index with its own filter does not exercise the edited method in django/db/backends/base/schema.py; call schema_editor.alter_index_together to test…",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "This is advice on how to write a test script, not a property of the repository code."
+   },
+   {
+    "claim": "[gotcha #8] Calling database_forwards on an AlterIndexTogether operation with a model class that was defined ad hoc in a script fails with \"type object 'TestModel' has no attribute '_state'\"; call schema_editor.alter_index_together(model, old, new) directly instead.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "This describes the runtime error of an external ad hoc script and how to work around it, so reading the repository can't settle it."
+   },
+   {
+    "claim": "[fact #4] On sqlite, introspection reports a unique_together constraint with both unique=True and index=True, so an index=True filter in _constraint_names also matches it.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "django/db/backends/sqlite3/introspection.py (lines 270-277) builds each index entry with \"unique\": bool(unique) and \"index\": True, so a unique index has both set and matches an index=True filter in _constraint_names."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-11776",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #8] Running python3 in this environment prints an 'Error processing line 1 of .../matplotlib-nspkg.pth' traceback to stderr, and it does not affect the test result.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Describes interpreter/environment stderr output from a .pth file, not checkable from repository code."
+   },
+   {
+    "claim": "[gotcha #7] An ErrorList's error_class attribute holds 'errorlist nonform' (or 'errorlist nonfield'), not the bare subclass name, so assertions must test membership rather than equality.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "django/forms/utils.py ErrorList has no error_class attribute and 'errorlist nonform' appears nowhere in this old checkout."
+   },
+   {
+    "claim": "[gotcha #3] Selecting one formset test with a guessed class name in a runtests.py dotted path fails with 'has no attribute FormsetTests'; read the class name from tests/forms_tests/tests/test_formsets.py first, or run the whole module.",
+    "n": 3,
+    "verdict": "false",
+    "evidence": "test_formsets.py has no FormsetTests class (it has FormsFormsetTestCase etc.), but the statement is about a run-time failure message and advice; the guessed name indeed wouldn't exist, yet the claim is about running tests rather than code structure."
+   },
+   {
+    "claim": "[gotcha #2] Running python -m pytest or python -m django test fails in this environment because python resolves to an ADFRsuite Python 2.7 interpreter; use python3 instead.",
+    "n": 4,
+    "verdict": "not_code",
+    "evidence": "Concerns which python interpreter the shell resolves to, not repository code."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-30254",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #1] Running `python` in the Django checkout fails, so run scripts and Django code with `python3`.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "This is about the local machine's interpreter setup (whether `python` exists), not something checkable by reading the repository code."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-35356",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #13] The fix for the query.py only() mask bug was saved as a patch in output/django__django-16910_preds.json and was not applied to django/db/models/sql/query.py in the checkout.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "query.py _get_only_select_mask already contains the reverse-relation fix (field_key = field.field), and no output/*preds* file exists in the checkout."
+   },
+   {
+    "claim": "[gotcha #9] Running python3 (3.8.8) to import Django fails with \"module 'functools' has no attribute 'cache'\", so Django at this commit needs an interpreter newer than 3.8.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "This is about the interpreter and environment, not something the repository code shows."
+   },
+   {
+    "claim": "[gotcha #7] Running 'cd <project path>' in the Bash tool failed with 'no such file or directory' even though pwd showed that same path; run git commands in the current shell directory without cd.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "This is about how a shell tool behaved, not the repository code."
+   },
+   {
+    "claim": "[gotcha #2] Every pip command in this shell prints a \"Error processing line 1 of /opt/anaconda3/lib/python3.8/site-packages/matplotlib-nspkg.pth\" traceback, which is unrelated noise and not the cause of an install failure.",
+    "n": 4,
+    "verdict": "not_code",
+    "evidence": "This is about pip and the machine's environment, not the repository code."
+   },
+   {
+    "claim": "[fact #12] With the proposed patch, _get_only_select_mask maps a reverse one-to-one relation (found in opts.related_objects) to its forward OneToOneField (field.field) before using it as the select_mask key.",
+    "n": 5,
+    "verdict": "true",
+    "evidence": "query.py lines 845-848 map a field found in opts.related_objects to field.field before using it as the select_mask key."
+   },
+   {
+    "claim": "[fact #10] The Django checkout used for this task has no tests/ directory, so the in-repo test modules cannot be run from it.",
+    "n": 6,
+    "verdict": "false",
+    "evidence": "Glob finds tests/runtests.py, tests/test_sqlite.py and other files, so a tests/ directory exists."
+   },
+   {
+    "claim": "[fact #5] Query.get_select_mask() turns deferred_loading into a nested mask via _get_only_select_mask(), which always includes the model's pk and recurses into relation fields that have sub-field names.",
+    "n": 7,
+    "verdict": "true",
+    "evidence": "get_select_mask builds a nested mask and calls _get_only_select_mask, which sets select_mask[opts.pk] and recurses into related models when a field has a sub-mask."
+   },
+   {
+    "claim": "[fact #4] Query.add_immediate_loading() replaces any existing immediate-load field names, maps 'pk' to the model's pk field name, and drops names that are already deferred when deferral is active.",
+    "n": 8,
+    "verdict": "true",
+    "evidence": "add_immediate_loading maps 'pk' to the pk name, subtracts existing names when defer is set, and otherwise replaces the stored names."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-28916",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #9] Calling AlterIndexTogether.database_forwards with a plain model class fails with \"type object 'TestModel' has no attribute '_state'\", so schema-editor behavior should be exercised by calling schema_editor.alter_index_together(Model, old, new) directly.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "It describes a runtime error and a testing approach. The tests directory has no matching '_state' error message to check it against."
+   },
+   {
+    "claim": "[fact #2] _constraint_names filters on infodict['index'] when index is given, so a unique constraint whose introspection reports index=True is matched by an index=True filter as well as by a unique=True filter.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "django/db/backends/base/schema.py _constraint_names skips a constraint when `index is not None and infodict['index'] != index`, so index and unique filters are checked independently and a constraint with both flags set matches either."
+   },
+   {
+    "claim": "[fact #1] _delete_composed_index in the base schema editor raises ValueError unless exactly one constraint matches the given columns and constraint_kwargs.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "django/db/backends/base/schema.py _delete_composed_index raises ValueError when len(constraint_names) != 1."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-34525",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #15] Running python3.10 tests/runtests.py without PYTHONPATH=. fails with 'RuntimeError: Django module not found', because the django package is not importable from the checkout.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Concerns how the interpreter and PYTHONPATH behave when running the tests, which reading the repo can't settle."
+   },
+   {
+    "claim": "[gotcha #14] Running python3.10 -m pytest tests/migrations/test_optimizer.py fails with 'No module named pytest', so Django tests must be run through tests/runtests.py.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "Whether pytest is installed in python3.10 is a property of the machine, not of the repo."
+   },
+   {
+    "claim": "[gotcha #11] Running `python` or `python3` in this environment uses Python 3.8.8 from /opt/anaconda3, and importing this Django checkout under it fails with a SyntaxError on the walrus operator; use `python3.10` (3.10.14) instead.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "Describes which Python versions are installed and on PATH, which is environment state."
+   },
+   {
+    "claim": "[gotcha #10] Absolute paths that omit the inner django/ segment of the run folder do not resolve in this checkout, so use the path that includes it or a path relative to the repo root.",
+    "n": 4,
+    "verdict": "not_code",
+    "evidence": "About how filesystem paths resolve on this machine, not about the code."
+   },
+   {
+    "claim": "[fact #16] When a CreateModel operation's options contain index_together built as [['rank', 'name']], the entries are lists rather than tuples, so a membership test against a tuple of old_fields returns False.",
+    "n": 5,
+    "verdict": "true",
+    "evidence": "Lists in options are not normalized to tuples in CreateModel, so `('rank','name') in [['rank','name']]` is False in plain Python; the 4.2 docs example uses [[\"rank\", \"name\"]]."
+   },
+   {
+    "claim": "[fact #9] tests/migrations/test_optimizer.py already contains test_rename_index and test_add_remove_index plus AlterIndexTogether collapse helpers.",
+    "n": 6,
+    "verdict": "true",
+    "evidence": "tests/migrations/test_optimizer.py defines test_rename_index (line 1124) and test_add_remove_index (line 1162), and has AlterIndexTogether collapse tests around lines 216 and 253."
+   },
+   {
+    "claim": "[fact #8] The 4.2 release notes say AlterIndexTogether is supported only for pre-4.2 migration files and new migrations should use AddIndex and RemoveIndex instead.",
+    "n": 7,
+    "verdict": "true",
+    "evidence": "docs/releases/4.2.txt lines 507-512 say AlterIndexTogether is officially supported only for pre-4.2 migrations and recommend AddIndex and RemoveIndex."
+   },
+   {
+    "claim": "[fact #7] AlterIndexTogether is a thin subclass of AlterTogetherOptionOperation, which carries the shared state, database and reduce-through logic for index_together and unique_together.",
+    "n": 8,
+    "verdict": "true",
+    "evidence": "AlterIndexTogether in operations/models.py only sets option_name and __init__, and AlterTogetherOptionOperation holds the state, database and can_reduce_through logic."
+   },
+   {
+    "claim": "[fact #6] A RenameIndex built with old_fields removes the matching index_together entry from migration state while adding the new named index.",
+    "n": 9,
+    "verdict": "true",
+    "evidence": "RenameIndex.state_forwards with old_fields calls state.add_index with the new name and state.remove_model_options for index_together."
+   },
+   {
+    "claim": "[fact #5] Migration optimizer tests live in tests/migrations/test_optimizer.py in OptimizerTests, which uses assertOptimizesTo(operations, expected, exact=..., less_than=..., app_label=...) to compare serialized operation lists.",
+    "n": 10,
+    "verdict": "true",
+    "evidence": "test_optimizer.py defines assertOptimizesTo(operations, expected, exact, less_than, app_label), which serializes both lists before comparing."
+   },
+   {
+    "claim": "[fact #4] MigrationOptimizer.optimize repeatedly calls optimize_inner until the operation list stops changing, and returns that list.",
+    "n": 11,
+    "verdict": "true",
+    "evidence": "optimizer.py optimize loops on optimize_inner until result == operations, then returns it."
+   },
+   {
+    "claim": "[fact #3] Options.contribute_to_class warns with RemovedInDjango51Warning whenever a model's Meta.index_together is non-empty after normalization.",
+    "n": 12,
+    "verdict": "true",
+    "evidence": "options.py lines 208-214 normalize index_together and warn with RemovedInDjango51Warning if it is non-empty."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "sympy__sympy-19558",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #2] Running python3 in this environment prints an 'Error processing line 1 of /opt/anaconda3/lib/python3.8/site-packages/matplotlib-nspkg.pth' traceback before the command output, and the command itself still runs.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Concerns the local Python/anaconda environment and a matplotlib .pth file, not repository code."
+   },
+   {
+    "claim": "[fact #4] sign(z).doit() evaluates to z / Abs(z) when z is known nonzero, and sign(0) evaluates to 0.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "complexes.py sign.doit returns arg/Abs(arg) when is_zero is False, and test_sign asserts sign(0)==0 and sign(0).doit()==0."
+   },
+   {
+    "claim": "[fact #3] The sign class in sympy/functions/elementary/complexes.py defines _eval_rewrite_as_Piecewise and _eval_rewrite_as_Heaviside, and the test_sign test checks their results for a real symbol.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "sign defines both rewrite methods (lines 388, 392), and test_sign checks both for real x at lines 299-303."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "sympy__sympy-12426",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #8] A change that collapses Sum(Piecewise((1, cond), (0, True)), (i, a, b)) to the summand's sum when cond holds at both bounds breaks test_Sum_doit.",
+    "n": 1,
+    "verdict": "unknown",
+    "evidence": "Hypothetical change; test_Sum_doit has delta-sum Piecewise assertions (test_sums_products.py:557-567) but its effect can't be determined by reading."
+   },
+   {
+    "claim": "[gotcha #6] Writing `if i == j` on sympy symbols does not test whether they are the same index, because == returns an unevaluated Equality that is not True, so the else branch is taken.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "General Python/sympy semantics about ==; the code (Identity._entry) uses Eq() rather than ==, but the statement is about a hypothetical usage."
+   },
+   {
+    "claim": "[gotcha #3] pip install -e on the testbed prints dependency-conflict errors for unrelated packages (ultralytics, torchaudio) and a matplotlib-nspkg.pth traceback, yet sympy installs successfully.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "Concerns pip install output on a testbed, not repository code."
+   },
+   {
+    "claim": "[fact #9] After Identity._entry returns KroneckerDelta, Sum(Sum(I[i, j], (i, 0, n-1)), (j, 0, n-1)).doit() returns an unevaluated Sum of a Piecewise rather than the symbol n.",
+    "n": 4,
+    "verdict": "unknown",
+    "evidence": "Depends on runtime evaluation of nested sum of deltas through deltasummation; can't be settled by reading alone."
+   },
+   {
+    "claim": "[fact #7] Sum(KroneckerDelta(i, j), (i, 0, n-1)).doit() evaluates to Piecewise((1, (0 <= j) & (j <= n - 1)), (0, True)) rather than a constant, because summation of a KroneckerDelta is routed to deltasummation.",
+    "n": 5,
+    "verdict": "true",
+    "evidence": "summations.py:870-871 routes sums with simple KroneckerDelta to deltasummation, and tests at 557-561 show Piecewise results with And bounds."
+   },
+   {
+    "claim": "[fact #5] Identity._entry returns KroneckerDelta(i, j) for any pair of indices, so symbolic indices give an unevaluated delta while concrete integer indices reduce to S.One or S.Zero.",
+    "n": 6,
+    "verdict": "false",
+    "evidence": "matexpr.py:478-484 Identity._entry checks Eq(i,j) first and returns S.One/S.Zero directly; KroneckerDelta is only returned when undecided."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "matplotlib__matplotlib-23098",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #7] Running a script with plain 'python' in this environment fails with an ImportError from the ADFRsuite Python 2.7 matplotlib, so scripts must be run with python3.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Concerns the local Python environment and ADFRsuite install, which can't be checked by reading the repository."
+   },
+   {
+    "claim": "[gotcha #3] Running a script that contains non-ASCII characters such as a checkmark with 'python script.py' fails with 'SyntaxError: Non-ASCII character ... but no encoding declared', so scripts run here must be pure ASCII or declare an encoding.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "Describes Python 2 interpreter behavior when running scripts, not something the repository's code determines."
+   },
+   {
+    "claim": "[fact #4] BoundaryNorm.inverse unconditionally raises ValueError('BoundaryNorm is not invertible'), so any caller that invokes inverse on a BoundaryNorm gets that error.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "lib/matplotlib/colors.py line 1904-1912: BoundaryNorm.inverse only raises ValueError('BoundaryNorm is not invertible')."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "matplotlib__matplotlib-18294",
+  "set": "holdout",
+  "section": "current",
+  "claims": []
+ },
+ {
+  "label": "relate-know",
+  "task": "sympy__sympy-19235",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #8] Running a sympy script with python3 on this machine prints an unrelated matplotlib-nspkg.pth traceback and several DeprecationWarnings about collections ABCs before the script output, and these lines can be ignored.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Describes machine/interpreter warnings, not checkable from the repo."
+   },
+   {
+    "claim": "[gotcha #4] Scratch test scripts written into the clone root are picked up by the manual's git add -A step and would land in the generated patch, so they must be deleted before generating the patch.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "Describes a manual's workflow step, not repository code."
+   },
+   {
+    "claim": "[gotcha #3] Importing sympy from the checkout before pip install -e fails with 'ImportError: SymPy now depends on mpmath as an external library', so the install step must run first.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "Concerns install ordering and runtime behaviour on the machine, not checkable by reading."
+   },
+   {
+    "claim": "[gotcha #2] Running a script with plain python in the sympy checkout uses Python 2.7.3 and fails on f-strings with a SyntaxError, so scripts must be run with python3.",
+    "n": 4,
+    "verdict": "not_code",
+    "evidence": "Concerns which Python interpreter the machine runs."
+   },
+   {
+    "claim": "[fact #6] In the latex printer, function names that are not in accepted_latex_functions are wrapped in \\operatorname{...} when printed, so arcsin prints bare while arccsc prints as \\operatorname{arccsc}.",
+    "n": 5,
+    "verdict": "true",
+    "evidence": "sympy/printing/latex.py line 37 lists arcsin but not arccsc, and line 823 wraps names not in the list in \\operatorname{}."
+   },
+   {
+    "claim": "[fact #5] In the latex printer's function handling, the inv_trig_style 'full' rename from 'a' to 'arc' applies only to function names listed in inv_trig_table, and that list now contains acsc and asec alongside asin, acos, atan and acot.",
+    "n": 6,
+    "verdict": "true",
+    "evidence": "sympy/printing/latex.py line 854: inv_trig_table = [\"asin\", \"acos\", \"atan\", \"acsc\", \"asec\", \"acot\"], and line 857 applies the rename only to names in it."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "sympy__sympy-16689",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #1] Running a script with bare `python` in this environment fails on f-strings with 'SyntaxError: invalid syntax', so scripts must be run with `python3`.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "This is a claim about the interpreter and environment (what bare `python` does), which can't be checked by reading the repository."
+   },
+   {
+    "claim": "[fact #5] The block that reconciles argument_sequence with the computed arg_list is copied verbatim in CodeGen.routine, JuliaCodeGen.routine, OctaveCodeGen.routine and RustCodeGen.routine, so an edit to one copy does not reach the others.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "sympy/utilities/codegen.py has the same argument_sequence block in CodeGen.routine (line 719), JuliaCodeGen (1382), OctaveCodeGen (1590) and RustCodeGen (1821), and the four copies match line for line."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "sympy__sympy-11286",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #9] bin/test fails with 'SymPy now depends on mpmath as an external library' because importing sympy raises that ImportError under this interpreter.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Whether the import fails depends on the interpreter and installed mpmath; sympy/__init__.py:20 only has the guarded ImportError."
+   },
+   {
+    "claim": "[gotcha #8] python3 -m pytest sympy/printing/tests/test_ccode.py fails at collection with \"cannot import name 'raises' from 'sympy.utilities.pytest'\" because that module in this checkout does not export raises.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "In sympy/utilities/pytest.py, raises is defined only under `if not USE_PYTEST`, and the else branch (line 152 onward) doesn't define it. sympy/conftest.py sets sys._running_pytest, so under pytest the name is missing."
+   },
+   {
+    "claim": "[fact #6] sinc does not define a Piecewise rewrite, so sinc(x).rewrite(Piecewise) returns sinc(x) unchanged.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "The sinc class in trigonometric.py (lines 1620-1700) defines only _eval_rewrite_as_jn and _eval_rewrite_as_sin, with no Piecewise rewrite, so rewrite(Piecewise) leaves it unchanged."
+   },
+   {
+    "claim": "[fact #1] sinc is defined as a class deriving from TrigonometricFunction in sympy/functions/elementary/trigonometric.py, and its eval returns S.One when the argument is zero.",
+    "n": 4,
+    "verdict": "true",
+    "evidence": "trigonometric.py:1620 has `class sinc(TrigonometricFunction)`, and eval returns S.One when arg.is_zero (lines 1669-1670)."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "scikit-learn__scikit-learn-25637",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #8] Running git add -A in the scikit-learn checkout also stages scratch test files that were written at the repo root, so the diff from git diff --cached includes them unless they are removed or unstaged first.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Concerns git staging behavior and the state of the working tree, not repository code."
+   },
+   {
+    "claim": "[gotcha #2] Importing sklearn from the uncompiled source checkout fails with \"No module named 'sklearn.__check_build._check_build'\", so the Cython extensions must be built before any unique_labels call can run.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "Describes an import/build failure in the local environment, which can't be checked by reading code."
+   },
+   {
+    "claim": "[gotcha #1] On this macOS machine, `pip install -e` of the scikit-learn checkout fails while cythonizing with 'clang: error: unsupported option '-fopenmp'', so the compiled extensions are not built.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "Describes a pip install failure on a macOS machine, an environment matter."
+   },
+   {
+    "claim": "[fact #7] Converting a pandas Series with dtype Int64, Float64 or boolean to a numpy array with np.asarray gives an object-dtype array, which is why type_of_target and unique_labels see a mixed or unknown target type for them.",
+    "n": 4,
+    "verdict": "not_code",
+    "evidence": "Describes pandas/numpy conversion behavior, not code in this repo; multiclass.py has no Int64 handling at this commit."
+   },
+   {
+    "claim": "[fact #6] sklearn/utils/multiclass.py calls xp.unique_values on the namespace returned by get_namespace, and plain numpy has no unique_values attribute, so the function only works when the namespace is sklearn's _NumPyApiWrapper or numpy.array_api.",
+    "n": 5,
+    "verdict": "true",
+    "evidence": "sklearn/utils/multiclass.py calls xp.unique_values (lines 26,112,184,191,386), and unique_values is defined in sklearn/utils/_array_api.py:83 on the wrapper."
+   },
+   {
+    "claim": "[fact #5] The only pandas-specific check in sklearn/utils/multiclass.py's type_of_target is a class-name test that rejects SparseSeries and SparseArray.",
+    "n": 6,
+    "verdict": "true",
+    "evidence": "multiclass.py line 305 checks y.__class__.__name__ in [SparseSeries, SparseArray] and raises; no other pandas-specific check appears in the file."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "scikit-learn__scikit-learn-25634",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #8] Executing sklearn/utils/multiclass.py outside the package fails with \"AttributeError: module 'numpy' has no attribute 'unique_values'\" because its xp namespace comes from get_namespace(), and plain numpy has no unique_values.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "This is about the runtime error when running the file as a script, and the checkout can't confirm it by reading; multiclass.py does call get_namespace and xp.unique_values."
+   },
+   {
+    "claim": "[gotcha #3] Running a script with `python script.py` fails with a SyntaxError on f-strings; run scripts with `python3 script.py` instead.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "Which Python interpreter runs a script is a machine matter, not something in the repository."
+   },
+   {
+    "claim": "[gotcha #2] Importing sklearn from the testbed source tree without compiled extensions raises ImportError 'No module named sklearn.__check_build._check_build'.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "Whether compiled extensions exist depends on the local build, not on the source."
+   },
+   {
+    "claim": "[gotcha #1] `pip install -e` on the scikit-learn testbed fails with 'clang: error: unsupported option -fopenmp', so the Cython extensions are not built and the package cannot be imported from the checkout.",
+    "n": 4,
+    "verdict": "not_code",
+    "evidence": "This is a build-environment compiler error from the user's machine."
+   },
+   {
+    "claim": "[fact #7] In type_of_target, a non-sparse object-dtype array whose first element is not a string is classified as 'unknown' rather than as a numeric target type.",
+    "n": 5,
+    "verdict": "true",
+    "evidence": "sklearn/utils/multiclass.py line 343-345: a non-sparse object-dtype y whose y.flat[0] is not a str returns 'unknown'."
+   },
+   {
+    "claim": "[fact #6] unique_labels computes type_of_target for every input and raises 'Mix type of y not allowed' when the resulting set of types has more than one element, after folding {'binary','multiclass'} into 'multiclass'.",
+    "n": 6,
+    "verdict": "true",
+    "evidence": "multiclass.py lines 81-86: ys_types is built from type_of_target for each input, {'binary','multiclass'} is folded to {'multiclass'}, and a set with more than one type raises 'Mix type of y not allowed'."
+   },
+   {
+    "claim": "[fact #5] type_of_target calls xp.asarray on non-sparse input, so a pandas nullable-dtype Series is turned into an object-dtype array.",
+    "n": 7,
+    "verdict": "true",
+    "evidence": "multiclass.py line 309 calls xp.asarray(y) on non-sparse input with no pandas nullable-dtype handling, so such a Series becomes an object array."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "psf__requests-2344",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #9] A check that greps inspect.getsource(requests.adapters) for the new lines only confirms the text is present, not that a request raises the requests exception.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Describes how to verify a change with a grep check, not something readable in the code."
+   },
+   {
+    "claim": "[gotcha #8] A Python script that imports requests from outside the checkout loads the installed requests package, so importing requests.packages.urllib3 fails with 'No module named requests.packages.urllib3.exceptions' unless the checkout path is inserted at sys.path[0]…",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "Concerns Python import paths and an installed package outside the checkout, an environment matter."
+   },
+   {
+    "claim": "[gotcha #3] Running pip install -e on the testbed in the default Python environment installs requests 2.7.0 and reports dependency conflicts with other installed packages that need newer requests.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "Concerns pip installation and the environment, not the repository code."
+   },
+   {
+    "claim": "[fact #6] HTTPAdapter.send maps urllib3 errors raised during the connection to requests exceptions: ProtocolError and socket.error become ConnectionError, MaxRetryError becomes ConnectTimeout, RetryError or ConnectionError depending on its reason, _ProxyError becomes…",
+    "n": 4,
+    "verdict": "true",
+    "evidence": "requests/adapters.py lines 414-435 map ProtocolError/socket.error to ConnectionError, MaxRetryError to ConnectTimeout/RetryError/ConnectionError, and _ProxyError to ProxyError."
+   },
+   {
+    "claim": "[fact #5] In urllib3, TimeoutError is the base of ConnectTimeoutError and ReadTimeoutError, and in requests, Timeout is the base of ConnectTimeout and ReadTimeout.",
+    "n": 5,
+    "verdict": "true",
+    "evidence": "urllib3 exceptions.py has ReadTimeoutError(TimeoutError, ...) and ConnectTimeoutError(TimeoutError); requests exceptions.py has ConnectTimeout(ConnectionError, Timeout) and ReadTimeout(Timeout)."
+   },
+   {
+    "claim": "[fact #4] requests.exceptions.ContentDecodingError inherits from both RequestException and the urllib3 HTTPError base class.",
+    "n": 6,
+    "verdict": "true",
+    "evidence": "requests/exceptions.py line 90: class ContentDecodingError(RequestException, BaseHTTPError)."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "astropy__astropy-15082",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[convention #5] Tasks driven by manual.yaml must finish by generating the patch with git add -A and git diff --cached, saving it to output/<instance_id>_preds.json, and then removing the testbed directory.",
+    "n": 1,
+    "verdict": "unknown",
+    "evidence": "No manual.yaml exists in the checkout (glob found none), so the task procedure can't be checked."
+   },
+   {
+    "claim": "[decision #7] In _arithmetic_mask, when self has a mask and the operand has none, the method returns a deepcopy of self.mask and never passes None to handle_mask.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "ndarithmetic.py lines 523-524: `elif operand.mask is None: return deepcopy(self.mask)`. handle_mask is only called when both masks exist, and `handle_mask is None` returns None earlier."
+   },
+   {
+    "claim": "[gotcha #9] python3 setup.py build_ext --inplace fails with \"No module named 'extension_helpers'\" in the default anaconda Python, because the build dependencies are not installed there.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "This is about the build environment and the default anaconda Python, not repository code."
+   },
+   {
+    "claim": "[gotcha #6] Files written into the testbed root, such as a reproduction script, are picked up by the manual's git add -A patch step, so they must be deleted before the patch is generated.",
+    "n": 4,
+    "verdict": "unknown",
+    "evidence": "The manual it refers to isn't in the checkout, so the patch step can't be checked."
+   },
+   {
+    "claim": "[gotcha #3] Running python on this machine gives a SyntaxError on a plain f-string, and python3 resolves to /opt/anaconda3 Python 3.8.",
+    "n": 5,
+    "verdict": "not_code",
+    "evidence": "This describes the machine's Python interpreter, not the repository."
+   },
+   {
+    "claim": "[gotcha #2] Running pip install -e on the astropy checkout with the default pip fails with 'No module named setuptools.dep_util' because the build imports astropy/wcs/setup_package.py.",
+    "n": 6,
+    "verdict": "not_code",
+    "evidence": "This describes a pip install failure in a particular environment, not something the code settles."
+   },
+   {
+    "claim": "[fact #8] The parametrized test test_arithmetics_data_masks in astropy/nddata/mixins/tests/test_ndarithmetic.py uses only boolean masks and the default handle_mask, so it does not exercise handle_mask=np.bitwise_or with an integer mask on one operand.",
+    "n": 7,
+    "verdict": "true",
+    "evidence": "test_ndarithmetic.py lines 241-279: the parametrization uses only None, Python bools and np.bool_ arrays, and calls add/subtract/etc. with no handle_mask argument."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "psf__requests-3481",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #8] Printing a non-ASCII unicode string with print under the default Python 2.7.3 raises UnicodeEncodeError 'ascii' codec can't encode characters, so scripts should not print such values.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "This is about the Python 2.7.3 interpreter's print and stdout encoding, not something the repository's code determines."
+   },
+   {
+    "claim": "[gotcha #3] Calling Response.iter_content on a Response built by hand fails with `AttributeError: 'NoneType' object has no attribute 'read'` unless `_content` is set and `_content_consumed` is True, because otherwise it reads from `self.raw`, which is None.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "models.py iter_content: when _content_consumed is False, generate() calls self.raw.read (raw is None from __init__), which raises AttributeError."
+   },
+   {
+    "claim": "[fact #9] On Python 2, requests.compat sets str to unicode and bytes to str, so within requests code str means text.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "compat.py lines 43-44 in the Python 2 branch set bytes = str and str = unicode."
+   },
+   {
+    "claim": "[fact #5] Response.text uses `self.apparent_encoding` (chardet detection) to decode the content when `self.encoding` is None, and returns an empty str for empty content.",
+    "n": 4,
+    "verdict": "true",
+    "evidence": "models.py text property: returns str('') if not self.content, and uses self.apparent_encoding (chardet.detect) when self.encoding is None."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-11776",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #3] Running forms_tests.tests.test_formsets.FormsetTests.test_management_form_missing_data fails with \"module 'forms_tests.tests.test_formsets' has no attribute 'FormsetTests'\" because no class named FormsetTests exists in that module.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "tests/forms_tests/tests/test_formsets.py defines FormsFormsetTestCase, FormsetAsFooTests, etc., but no class named FormsetTests."
+   },
+   {
+    "claim": "[gotcha #2] Running Django with plain python fails with 'TypeError: Error when calling the metaclass bases' because the default python resolves to /Applications/ADFRsuite-1.0 python2.7; use python3 (/opt/anaconda3/bin/python3, 3.8.8) instead.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "Concerns which python interpreter the shell resolves to on the machine, not checkable from the repository code."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-29124",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #7] Each python3 invocation in this environment prints an 'Error processing line 1 of /opt/anaconda3/lib/python3.8/site-packages/matplotlib-nspkg.pth' traceback before the real output, and that traceback can be ignored.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "This is about the machine's Python/matplotlib setup, not something the repository code determines."
+   },
+   {
+    "claim": "[gotcha #1] Run Django test and reproduction scripts with python3, because bare `python` in this environment is Python 2.7.3 and fails on f-strings with 'SyntaxError: invalid syntax'.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "This is about which Python interpreter the environment has, not the repository code."
+   },
+   {
+    "claim": "[fact #3] _constraint_names filters by the 'index' flag from introspection, so a unique constraint that is backed by an index also matches an index-only lookup.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "base/schema.py _constraint_names filters on infodict['index'], and Oracle introspection sets 'index': unique, so unique constraints match index=True lookups."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-27858",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #8] A standalone script that points sqlite DATABASES NAME at a file path under /tmp fails with 'disk I/O error' when creating the table, while sqlite ':memory:' works.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Describes the result of running a script in a particular environment; it can't be checked by reading the repo."
+   },
+   {
+    "claim": "[gotcha #7] Running tests with python -m pytest fails with 'No module named pytest', and running tests/runtests.py under python fails with a SyntaxError at line 20.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "Describes the outcome of running pytest and runtests.py under a specific interpreter, which depends on the machine."
+   },
+   {
+    "claim": "[gotcha #6] Running python in this environment uses Python 2.7.3, and importing django fails with a TypeError; python3 (3.8.8) must be used instead.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "Describes the installed Python versions on the machine, not the repo code."
+   },
+   {
+    "claim": "[fact #5] When the recorder checks its table, the router's allow_migrate is called with app_label 'migrations' and model_name 'migration' for the django_migrations model.",
+    "n": 4,
+    "verdict": "false",
+    "evidence": "django/db/migrations/recorder.py has no allow_migrate call, so the router is never consulted for the django_migrations model."
+   },
+   {
+    "claim": "[fact #3] The migrations test suite already has router helper classes for multi-database migration tests in tests/migrations/test_multidb.py and tests/migrations/routers.py, which can be reused with override_settings(DATABASE_ROUTERS=[...]).",
+    "n": 5,
+    "verdict": "true",
+    "evidence": "tests/migrations/routers.py has EmptyRouter and TestRouter, and tests/migrations/test_multidb.py has Agnostic, MigrateNothing, MigrateEverything and MigrateWhenFoo routers used with override_settings(DATABASE_ROUTERS=...)."
+   },
+   {
+    "claim": "[fact #2] ConnectionRouter.allow_migrate returns True when no configured router returns a non-None answer, so a router that returns None has no effect on the decision.",
+    "n": 6,
+    "verdict": "true",
+    "evidence": "django/db/utils.py ConnectionRouter.allow_migrate returns the first non-None answer and otherwise falls through to return True."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-25916",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #8] Running git add -A in the Django checkout also stages any scratch files left at the repository root, such as a reproduction script, which then appear in the generated diff.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "This is about git behavior and workflow; .gitignore has no scratch or reproduce patterns, but the claim can't be settled from code."
+   },
+   {
+    "claim": "[gotcha #6] Every python3 invocation on this machine prints 'Error processing line 1 of /opt/anaconda3/lib/python3.8/site-packages/matplotlib-nspkg.pth' with an AttributeError traceback, and this output is unrelated to Django and can be ignored.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "This describes the machine's Python and anaconda environment, not the repository."
+   },
+   {
+    "claim": "[gotcha #1] Running `python` on this machine invokes a Python 2 interpreter, so Python 3 files fail to run with `python <file>`; use a Python 3 interpreter instead.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "This describes the machine's `python` interpreter, not the repository."
+   },
+   {
+    "claim": "[fact #4] Sitemap tests are in the tests/sitemaps_tests package, split into modules such as test_http.py, test_generic.py, test_management.py and test_utils.py, and they share a SitemapTestsBase class imported from base.py.",
+    "n": 4,
+    "verdict": "true",
+    "evidence": "tests/sitemaps_tests has test_http.py, test_generic.py, test_management.py and test_utils.py, and they import SitemapTestsBase from .base (defined in base.py)."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-35356",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #8] Running a script that calls django.setup() with `python3` (3.8.8) fails with \"AttributeError: module 'functools' has no attribute 'cache'\" because django/apps/registry.py uses @functools.cache, which needs Python 3.9 or newer, and this checkout needs 3.10 or…",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Describes running a script with a particular Python in the environment; not checkable from the repo."
+   },
+   {
+    "claim": "[gotcha #7] Running `python test_issue.py` in this environment fails with a SyntaxError on f-strings because `python` is Python 2.7.3, so Django scripts must be run with a Python 3 interpreter instead.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "About the environment's `python` interpreter version, not repo code."
+   },
+   {
+    "claim": "[gotcha #5] A Bash call that starts with `cd <project path> && git ...` fails with \"(eval):cd:1: no such file or directory\" in this environment, while running `git ...` directly without the cd works in the same working directory.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "About shell/tool behavior in the environment."
+   },
+   {
+    "claim": "[gotcha #4] `git log --grep=16910` does not find the Django ticket for this issue, because the instance id number is not the Django ticket number; the matching ticket is #34612, so search with `git log --oneline --all --grep=\"34612\"`.",
+    "n": 4,
+    "verdict": "not_code",
+    "evidence": "About git history search and ticket numbering, not verifiable from code in the checkout."
+   },
+   {
+    "claim": "[gotcha #1] `pip install -e <django checkout>` fails with \"Package 'django' requires a different Python: 3.8.8 not in '>=3.10'\" because the checked-out Django requires Python 3.10 or newer, while the default pip here is Python 3.8.8 from /opt/anaconda3.",
+    "n": 5,
+    "verdict": "not_code",
+    "evidence": "About pip/Python install behavior in the environment."
+   },
+   {
+    "claim": "[fact #10] In Query._get_only_select_mask, a reverse one-to-one relation named in only() is keyed in the select mask by its forward field (rel.field) rather than by the reverse relation object.",
+    "n": 6,
+    "verdict": "true",
+    "evidence": "django/db/models/sql/query.py line 845-846: reverse relations use field.field as field_key in select_mask."
+   },
+   {
+    "claim": "[fact #9] The Django checkout at the project root has no tests/ directory, so the Django test suite (for example tests/defer_regress) cannot be run from it.",
+    "n": 7,
+    "verdict": "false",
+    "evidence": "tests/defer_regress/ exists (models.py, tests.py) in the checkout."
+   },
+   {
+    "claim": "[fact #3] QuerySet.only() validates its arguments and then calls `clone.query.add_immediate_loading(fields)` on a chained clone, so field selection for only() is implemented in sql/query.py rather than in the queryset.",
+    "n": 8,
+    "verdict": "true",
+    "evidence": "django/db/models/query.py only(): validates, then clone = self._chain(); clone.query.add_immediate_loading(fields)."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-30254",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #6] Every python3 run here prints a matplotlib-nspkg.pth traceback before its output, and it can be ignored because the test results that follow are still valid.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "This is about the local python3 environment and a matplotlib .pth traceback, which can't be checked by reading the repository."
+   },
+   {
+    "claim": "[gotcha #4] Inside an overriding get_<field>_display, super() does not reach Django's default implementation, so the call raises AttributeError.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "django/db/models/fields/__init__.py:745-747 sets get_<name>_display on the class with setattr and partialmethod(cls._get_FIELD_display), which replaces a same-class override. No AttributeError comes from super(), and a subclass override would find the parent's method."
+   },
+   {
+    "claim": "[gotcha #1] Running a script with bare `python` fails here: `python test_issue.py` gives 'SyntaxError: invalid syntax' on an f-string, and `import django` fails with \"'module' object has no attribute 'lru_cache'\"; run scripts with `python3` instead.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "This is about which interpreter is installed and how bare `python` behaves on the machine, not about the repository code."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-34525",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #15] Running python3.10 -m pytest fails with 'No module named pytest', so Django tests must be run through tests/runtests.py.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Concerns the local Python environment (pytest installed or not), not repository code."
+   },
+   {
+    "claim": "[gotcha #14] Running python3.10 tests/runtests.py without PYTHONPATH=. fails with 'RuntimeError: Django module not found, reference tests/README.rst for instructions.' because django cannot be imported.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "Describes runtime behavior of an invocation; tests/runtests.py does contain the message but the claim is about the environment."
+   },
+   {
+    "claim": "[gotcha #10] Importing the Django checkout under the default Python 3.8.8 fails with a SyntaxError at the walrus operator in django/utils/functional.py; run such scripts with python3.10 instead.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "About the default interpreter version; though functional.py:246 does use the walrus operator, the failure depends on the machine."
+   },
+   {
+    "claim": "[gotcha #7] RenameIndex.database_forwards with old_fields raises ValueError unless exactly one database index exists on the listed columns.",
+    "n": 4,
+    "verdict": "true",
+    "evidence": "models.py database_forwards raises ValueError when len(matching_index_name) != 1 for old_fields."
+   },
+   {
+    "claim": "[fact #16] The index_together entry in CreateModel.options holds each index as a list, not a tuple, so checking a tuple of field names for membership in it returns False.",
+    "n": 5,
+    "verdict": "unknown",
+    "evidence": "Not settled by the files I read; depends on how CreateModel options are normalized and how the test builds them."
+   },
+   {
+    "claim": "[fact #9] Django 4.2 release notes say AlterIndexTogether should not be used in new migrations and that index_together-to-indexes transitions use RenameIndex with AddIndex/RemoveIndex instead.",
+    "n": 6,
+    "verdict": "true",
+    "evidence": "docs/releases/4.2.txt lines 503-512 say AlterIndexTogether should not be used in new migrations, and cite RenameIndex, AddIndex and RemoveIndex."
+   },
+   {
+    "claim": "[fact #8] RenameIndex.reduce merges only with a following RenameIndex whose old_name equals this operation's new_name; for any other operation it defers to the base Operation.reduce.",
+    "n": 7,
+    "verdict": "true",
+    "evidence": "RenameIndex.reduce only merges with a RenameIndex whose old_name equals self.new_name_lower, else returns super().reduce."
+   },
+   {
+    "claim": "[fact #6] In state_forwards, RenameIndex with old_fields adds a models.Index named new_name for those fields and removes the matching AlterIndexTogether option entry from the model state.",
+    "n": 8,
+    "verdict": "true",
+    "evidence": "state_forwards with old_fields calls state.add_index with models.Index(fields=old_fields, name=new_name) and state.remove_model_options for AlterIndexTogether.option_name."
+   },
+   {
+    "claim": "[fact #5] Optimizer tests are in tests/migrations/test_optimizer.py, and tests combining AlterIndexTogether with AddIndex are in tests/migrations/test_autodetector.py.",
+    "n": 9,
+    "verdict": "true",
+    "evidence": "tests/migrations/test_optimizer.py exists with AlterIndexTogether tests; test_autodetector.py has tests with ['AlterIndexTogether','AddIndex']."
+   },
+   {
+    "claim": "[fact #4] MigrationOptimizer.optimize repeatedly calls optimize_inner until the operation list stops changing, and optimize_inner merges operations by calling operation.reduce(other, app_label).",
+    "n": 10,
+    "verdict": "true",
+    "evidence": "optimizer.py optimize loops optimize_inner until result == operations; optimize_inner calls operation.reduce(other, app_label)."
+   },
+   {
+    "claim": "[fact #3] Options.contribute_to_class in django/db/models/options.py emits a RemovedInDjango51Warning whenever a model's index_together is non-empty after normalize_together.",
+    "n": 11,
+    "verdict": "true",
+    "evidence": "options.py lines 208-213 normalize index_together and warn with RemovedInDjango51Warning if non-empty."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-28916",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #8] Calling AlterIndexTogether.database_forwards on a model class defined inside a test function fails with \"type object 'TestModel' has no attribute '_state'\", so schema-level checks should call schema_editor.alter_index_together directly with the model class.",
+    "n": 1,
+    "verdict": "unknown",
+    "evidence": "AlterIndexTogether.database_forwards (operations/models.py:541) gets models from from_state/to_state apps and does not touch `_state`, so I can't confirm the quoted test-time error from the code."
+   },
+   {
+    "claim": "[fact #4] In BaseDatabaseSchemaEditor._constraint_names, passing index=True selects every constraint whose introspected 'index' flag is true, including unique constraints, so a unique_together constraint is returned for an index query on the same columns.",
+    "n": 2,
+    "verdict": "unknown",
+    "evidence": "base/schema.py:1049 filters on `infodict['index'] != index`, but whether unique constraints carry index=True depends on each backend's introspection (Oracle sets 'index': unique, while mysql and sqlite3 set False in some paths)."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "sympy__sympy-19235",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[fact #4] With inv_trig_style='full', the LaTeX printer rewrites an inverse trig name to 'arc' plus the rest of the name only when the name is in inv_trig_table, which now includes acsc and asec.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "latex.py line 854 inv_trig_table = [asin, acos, atan, acsc, asec, acot]; 'full' style does func = 'arc' + func[1:] only inside `if func in inv_trig_table`."
+   },
+   {
+    "claim": "[fact #3] In the LaTeX printer, an inverse trig function name is written as \\operatorname{...} unless it is in accepted_latex_functions, so arcsin prints as \\arcsin while arccsc prints as \\operatorname{arccsc}.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "_hprint_Function in latex.py uses \\func if in accepted_latex_functions (includes arcsin, not arccsc), else \\operatorname{func} (apart from single-letter/backslash names)."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "sympy__sympy-19558",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #2] Running python3 -c \"from sympy import *\" prints an 'Error processing line 1 of /opt/anaconda3/lib/python3.8/site-packages/matplotlib-nspkg.pth' traceback on stderr, but the sympy import and the printed result still work, so the noise can be ignored.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "This is about the local Python/anaconda environment and a .pth file, not something the repository's code determines."
+   },
+   {
+    "claim": "[fact #6] sign(0) evaluates to 0 when constructed, so calling .rewrite(Abs) on it returns 0 and the Abs rewrite hook is never reached.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "sign.eval in complexes.py returns S.Zero for zero args, so sign(0) is 0 and .rewrite(Abs) on it returns 0 (there is no _eval_rewrite_as_Abs hook in sign here anyway)."
+   },
+   {
+    "claim": "[fact #4] sign(0) evaluates to 0, and sign(x).doit() for a nonzero symbol x returns x / Abs(x).",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "sign.eval returns S.Zero for zero, and sign.doit returns args[0]/Abs(args[0]) when is_zero is False (tests at test_complexes.py lines 260 and 269)."
+   },
+   {
+    "claim": "[fact #3] The test_sign function in sympy/functions/elementary/tests/test_complexes.py checks sign(x).rewrite(Piecewise) and sign(x).rewrite(Heaviside) for a real x and leaves a non-real symbol unchanged.",
+    "n": 4,
+    "verdict": "true",
+    "evidence": "test_sign lines 298-303 assert sign(x).rewrite(Piecewise)/Heaviside for real x and that sign(y) for a plain symbol y is unchanged."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "sympy__sympy-12426",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #11] Running python3 -m pytest sympy/concrete/tests/test_sums_products.py::test_Sum_doit from the directory above the sympy checkout fails with 'ERROR: file or directory not found', so pytest must be run from the checkout root.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "This is about how pytest behaves from a given directory, not something the repository code determines."
+   },
+   {
+    "claim": "[gotcha #10] Sum(Piecewise((1, And(1 <= n, n <= N)), (0, True)), (n, 1, N)).doit() must stay unevaluated, because test_Sum_doit asserts it equals the unevaluated Sum, so eval_sum must not fold a Piecewise whose condition matches the summation bounds.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "test_sums_products.py line 573 asserts Sum(pw,(n,1,nmax)).doit() equals the unevaluated Sum, and eval_sum in summations.py only folds a Piecewise when no condition depends on the summation variable."
+   },
+   {
+    "claim": "[fact #9] An outer Sum whose integrand is a Piecewise depending on the outer dummy variable is returned unevaluated, because eval_sum returns None for Piecewise with symbolic bounds.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "eval_sum in summations.py (lines 857-879) skips the fold when the conditions depend on i, and then returns None for a Piecewise unless the bounds are a small finite range; the test at line 564 expects the outer Sum to stay unevaluated."
+   },
+   {
+    "claim": "[fact #8] Sum(KroneckerDelta(i, j), (i, 0, n-1)).doit() returns Piecewise((1, (0 <= j) & (j <= n - 1)), (0, True)) rather than 1 when n is a symbol.",
+    "n": 4,
+    "verdict": "true",
+    "evidence": "eval_sum calls deltasummation, which in delta.py returns Piecewise((expr.subs(x,value), Interval(0,n-1).as_relational(j)), (0, True)); that relational is (0 <= j) & (j <= n - 1)."
+   },
+   {
+    "claim": "[fact #7] Identity._entry returns KroneckerDelta(i, j) for any pair of indices, so symbolic indices produce a KroneckerDelta and concrete integers reduce to 1 or 0.",
+    "n": 5,
+    "verdict": "true",
+    "evidence": "Identity._entry in matexpr.py returns S.One if Eq(i,j) is true, S.Zero if it is false, and otherwise KroneckerDelta(i,j)."
+   },
+   {
+    "claim": "[fact #6] The Sum class and the eval_sum helpers are defined in sympy/concrete/summations.py, and that module is the only one that defines _eval_sum.",
+    "n": 6,
+    "verdict": "false",
+    "evidence": "Sum and eval_sum are defined in summations.py, but no `def _eval_sum` exists anywhere in sympy; summations.py only has _eval_summation and _eval_sum_hyper."
+   },
+   {
+    "claim": "[fact #5] MatrixElement is declared with is_symbol = True and is_commutative = True, and its args are (parent, i, j).",
+    "n": 7,
+    "verdict": "true",
+    "evidence": "MatrixElement in matexpr.py sets is_symbol = True and is_commutative = True, and its __new__ builds Expr.__new__(cls, name, n, m), so args are (parent, i, j)."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "matplotlib__matplotlib-23098",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #7] Running the tests with plain python on this machine fails with 'ImportError: dlopen(.../ADFRsuite-1.0/lib/python2.7/site-packages/matplotlib/_png.so ...)' because python points to a Python 2.7 install whose matplotlib needs libpng12; run scripts with python3…",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Describes the machine's Python 2.7/ADFRsuite environment, not something in the repository."
+   },
+   {
+    "claim": "[gotcha #2] Running a Python script that contains non-ASCII characters such as ✓ with plain `python` fails with 'SyntaxError: Non-ASCII character ... but no encoding declared', so such scripts need a coding declaration or ASCII-only output.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "Concerns Python 2 interpreter behavior with non-ASCII scripts, not repository code."
+   },
+   {
+    "claim": "[fact #4] BoundaryNorm.inverse unconditionally raises ValueError('BoundaryNorm is not invertible'), so any caller that inverts a BoundaryNorm-normed value gets an exception.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "lib/matplotlib/colors.py BoundaryNorm.inverse body is just `raise ValueError(\"BoundaryNorm is not invertible\")`."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "matplotlib__matplotlib-18294",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #3] Every `python3` invocation prints 'Error processing line 1 of /opt/anaconda3/lib/python3.8/site-packages/matplotlib-nspkg.pth' with an AttributeError about 'NoneType' object has no attribute 'loader' before the script output, and this noise can be ignored.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Describes interpreter/site-packages startup noise from the local Anaconda install, not something in the repository's code."
+   },
+   {
+    "claim": "[gotcha #1] Running `python` in this environment fails with 'ImportError: dlopen(... _png.so ...) Library not loaded: /usr/local/lib/libpng12.0.dylib' because it resolves to an ADFRsuite Python 2.7 install, so run scripts with `python3` (the /opt/anaconda3 Python 3.8)…",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "Describes how `python` resolves on this machine (ADFRsuite 2.7 vs Anaconda 3.8) and advice on running scripts; not checkable from the repo."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "sympy__sympy-16689",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #5] The block that creates an InputArgument for each argument_sequence name missing from name_arg_dict appears verbatim in the base CodeGen.routine, JuliaCodeGen, OctaveCodeGen and RustCodeGen, so an edit must be applied to all of them and a single-match edit…",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "codegen.py lines 736-742, 1399-1405, 1607-1613 and 1838-1844 each build name_arg_dict and append InputArgument(symbol) for missing names, in CodeGen, Julia, Octave and Rust."
+   },
+   {
+    "claim": "[fact #6] Dimension tuples for array InputArguments use (S.Zero, dim - 1) in the base CodeGen.routine and (S.One, dim) in JuliaCodeGen, OctaveCodeGen and RustCodeGen.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "The base uses (S.Zero, dim - 1) for array InputArguments (line 709), but Julia and Rust use (S.One, dim) only for OutputArgument dims (1353, 1792), and Octave has no such dims code; their InputArguments are created without dims."
+   },
+   {
+    "claim": "[fact #4] CodeGen.routine in sympy/utilities/codegen.py is the routine builder for C and Fortran, while JuliaCodeGen, OctaveCodeGen and RustCodeGen each override routine with their own copy.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "CCodeGen and FCodeGen define no routine and inherit CodeGen.routine (line 577); JuliaCodeGen, OctaveCodeGen and RustCodeGen each define their own routine (lines 1319, 1528, 1764)."
+   },
+   {
+    "claim": "[fact #3] For backends other than NUMPY, autowrap wraps each argument as an IndexedBase Dummy and calls itself with Eq(y[i], f(...)) so that array arguments are carried as indexed bases.",
+    "n": 4,
+    "verdict": "false",
+    "evidence": "The code at autowrap.py lines 1107-1121 is in ufuncify, not autowrap. ufuncify wraps the args in IndexedBase(Dummy) and calls autowrap with Eq(y[i], f(...)), so it does not call itself."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "sympy__sympy-11286",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #9] Running `bin/test <path>` from the repo root fails with \"SymPy now depends on mpmath as an external library\" because sympy/__init__.py raises an ImportError when mpmath cannot be imported by the interpreter bin/test uses.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "sympy/__init__.py does `import mpmath` and on failure raises ImportError(\"SymPy now depends on mpmath as an external library...\")."
+   },
+   {
+    "claim": "[gotcha #8] Running `python3 -m pytest sympy/printing/tests/test_ccode.py` from the repo root fails at collection with \"cannot import name 'raises' from 'sympy.utilities.pytest'\", because the test module imports `raises` from sympy.utilities.pytest, which this checkout…",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "sympy/utilities/pytest.py defines `raises` (line 21), so the import in test_ccode.py line 8 resolves and the claimed error does not come from the code."
+   },
+   {
+    "claim": "[gotcha #7] Running `python -m pytest` in this environment fails with \"No module named pytest\" because `python` resolves to /Applications/ADFRsuite-1.0/bin/python; use `python3 -m pytest` instead, which resolves to /opt/anaconda3/bin/python3 (Python 3.8.8, pytest 8.3.5).",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "This is about the local interpreter, PATH and installed packages, not repository code."
+   },
+   {
+    "claim": "[fact #6] ccode of a Piecewise without assign_to uses the C ternary operator, with the conditions printed as SymPy's own Ne(...) form.",
+    "n": 4,
+    "verdict": "true",
+    "evidence": "ccode.py _print_Piecewise emits `(cond) ? (...) : (...)` when there is no Assignment, and str.py _print_Relational prints != as Ne(lhs, rhs), which ccode inherits."
+   },
+   {
+    "claim": "[fact #2] sinc is defined in sympy/functions/elementary/trigonometric.py as a TrigonometricFunction subclass that evaluates to 1 at a zero argument.",
+    "n": 5,
+    "verdict": "true",
+    "evidence": "trigonometric.py line 1620 defines `class sinc(TrigonometricFunction)`, and its eval returns S.One when arg.is_zero."
+   },
+   {
+    "claim": "[fact #1] CCodePrinter translates a SymPy function only if its class name is a key in the known_functions dict (or in user_functions), otherwise it emits a 'Not supported in C' comment.",
+    "n": 6,
+    "verdict": "true",
+    "evidence": "codeprinter.py _print_Function looks up expr.func.__name__ in self.known_functions (which includes user functions) and otherwise calls _print_not_supported. The one exception is an `_imp_` Lambda, which is inlined."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "scikit-learn__scikit-learn-25637",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #6] sklearn/utils/multiclass.py calls unique_values through the namespace returned by get_namespace, so exec-ing the module with a plain numpy module as xp fails with \"module 'numpy' has no attribute 'unique_values'\".",
+    "n": 1,
+    "verdict": "unknown",
+    "evidence": "multiclass.py calls xp.unique_values on the get_namespace result (lines 24-26, 112), but whether plain numpy lacks it depends on the installed numpy version (numpy 2 has unique_values)."
+   },
+   {
+    "claim": "[gotcha #1] `pip install -e` of the scikit-learn testbed fails on this macOS machine with \"clang: error: unsupported option '-fopenmp'\" during Cython compilation.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "This is about a build failure on a specific macOS machine, which can't be checked by reading the repository."
+   },
+   {
+    "claim": "[fact #3] unique_labels calls type_of_target on each argument separately and raises the mix error when the resulting type set has more than one element after binary/multiclass merging.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "unique_labels (multiclass.py lines 81-86) builds a set of type_of_target(x) for each y, merges {binary, multiclass} to {multiclass}, and raises ValueError if len>1."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "psf__requests-2344",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #7] Running `pip install mock` does not make `import mock` work under the `python` command, because bare `pip` installs into a different interpreter (/opt/anaconda3 Python 3.8) than the one `python` runs (Python 2.7.3).",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "This is about which interpreter pip installs into on the user's machine, not something the repository code shows."
+   },
+   {
+    "claim": "[fact #4] In the vendored urllib3, DecodeError and TimeoutError are both subclasses of HTTPError, and requests' ContentDecodingError also inherits from that urllib3 HTTPError.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "urllib3/exceptions.py has DecodeError(HTTPError) and TimeoutError(HTTPError), and requests/exceptions.py has ContentDecodingError(RequestException, BaseHTTPError), where BaseHTTPError is the urllib3 HTTPError."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "scikit-learn__scikit-learn-25634",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #7] Importing sklearn from the source checkout without compiled extensions fails with ModuleNotFoundError: No module named 'sklearn.utils.murmurhash', raised from sklearn/utils/__init__.py via sklearn/base.py.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Describes the runtime result of importing without compiled extensions; sklearn/utils/__init__.py does import .murmurhash, but the failure itself depends on the build state."
+   },
+   {
+    "claim": "[gotcha #2] Running a script with `python` in the testbed fails with a SyntaxError on an f-string; run it with `python3` instead.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "About the interpreter and environment (python vs python3), not checkable from the repo."
+   },
+   {
+    "claim": "[gotcha #1] On this macOS machine, `pip install -e <testbed>` fails while compiling Cython extensions with \"clang: error: unsupported option '-fopenmp'\", and afterwards `import sklearn` raises ImportError for sklearn.__check_build._check_build because the extensions were…",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "Describes a build and install failure on a specific machine."
+   },
+   {
+    "claim": "[fact #8] In sklearn/utils/multiclass.py, type_of_target and unique_labels call xp.unique_values, where xp comes from get_namespace; for plain NumPy arrays this resolves to _NumPyApiWrapper.unique_values, which wraps numpy.unique.",
+    "n": 4,
+    "verdict": "true",
+    "evidence": "multiclass.py calls xp.unique_values at lines 26, 112, 173, 180 and 363, and _array_api.py's _NumPyApiWrapper.unique_values returns numpy.unique(x)."
+   },
+   {
+    "claim": "[fact #5] type_of_target converts non-sparse input with xp.asarray(y) inside a warnings filter, falling back to dtype=object only for ragged input, so pandas extension-dtype Series reach classification as numpy arrays.",
+    "n": 5,
+    "verdict": "true",
+    "evidence": "multiclass.py lines 305-313 wrap xp.asarray(y) in a warnings filter and fall back to dtype=object on VisibleDeprecationWarning or ValueError."
+   },
+   {
+    "claim": "[fact #4] unique_labels classifies each input with type_of_target and raises 'Mix type of y not allowed' when the set of resulting types has more than one entry (after collapsing binary and multiclass into multiclass).",
+    "n": 6,
+    "verdict": "true",
+    "evidence": "multiclass.py lines 81-86 build ys_types from type_of_target, collapse {binary, multiclass} to {multiclass}, and raise 'Mix type of y not allowed' if more than one type remains."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "astropy__astropy-15082",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #9] Running 'python3 setup.py build_ext --inplace' in the astropy checkout fails with 'No module named 'extension_helpers'' because setup.py imports extension_helpers at module load time.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "setup.py line 67 imports extension_helpers at load time, but whether the module is missing depends on the installed environment."
+   },
+   {
+    "claim": "[gotcha #5] The manual.yaml patch step runs 'git add -A' followed by 'git diff --cached', so any scratch file left in the checkout root, such as a reproduction script, is included in the submitted patch unless removed first.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "No manual.yaml exists in this checkout; the patch step belongs to an external harness, so it can't be checked here."
+   },
+   {
+    "claim": "[gotcha #4] Running a script that imports astropy from the source checkout before its extensions are built fails with the ImportError 'You appear to be trying to import astropy from within a source checkout'.",
+    "n": 3,
+    "verdict": "not_code",
+    "evidence": "astropy/__init__.py raises this ImportError when _compiler is missing in a source checkout, but whether a given run hits it depends on the build state."
+   },
+   {
+    "claim": "[fact #8] test_arithmetics_data_masks in test_ndarithmetic.py only exercises boolean masks with the default handle_mask, so no existing test covers integer masks combined with handle_mask=np.bitwise_or.",
+    "n": 4,
+    "verdict": "false",
+    "evidence": "test_ndarithmetic.py around lines 1325-1350 has tests that call multiply with handle_mask=np.bitwise_or on masked operands, so that case is covered."
+   },
+   {
+    "claim": "[fact #7] In NDArithmeticMixin._arithmetic_mask, when self.mask is set and operand.mask is None, the method returns a deepcopy of self.mask and does not call handle_mask.",
+    "n": 5,
+    "verdict": "true",
+    "evidence": "ndarithmetic.py lines 523-524: `elif operand.mask is None: return deepcopy(self.mask)`, with no call to handle_mask."
+   },
+   {
+    "claim": "[fact #1] NDDataRef is defined in astropy/nddata/nddata_withmixins.py as a subclass of NDArithmeticMixin, NDIOMixin, NDSlicingMixin and NDData, and the arithmetic and mask-propagation logic lives in astropy/nddata/mixins/ndarithmetic.py.",
+    "n": 6,
+    "verdict": "true",
+    "evidence": "nddata_withmixins.py line 16 defines `class NDDataRef(NDArithmeticMixin, NDIOMixin, NDSlicingMixin, NDData)`, and _arithmetic_mask is in mixins/ndarithmetic.py."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "psf__requests-3481",
+  "set": "holdout",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #8] Printing a unicode value that contains non-ASCII characters with print in the Python 2.7 shell raises UnicodeEncodeError 'ascii' codec can't encode, so print the type or use a repr for such values.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Describes Python 2.7 shell behavior of print, not something in the repository code."
+   },
+   {
+    "claim": "[gotcha #7] Running python -m pytest in the checkout fails with 'No module named pytest', and pip install pytest installs into a different Python 3.8 environment, so the Python 2 interpreter still cannot import pytest.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "About the local environment and pip/pytest installation, not repository code."
+   },
+   {
+    "claim": "[fact #6] On Python 2, requests/compat.py rebinds str to unicode and bytes to the native str, so isinstance(x, str) in requests code and its tests checks for unicode.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "requests/compat.py lines 42-44 (py2 branch): builtin_str = str, bytes = str, str = unicode."
+   },
+   {
+    "claim": "[fact #3] Response.text uses apparent_encoding (chardet guess) to decode the body when Response.encoding is None, and returns an empty string for an empty body.",
+    "n": 4,
+    "verdict": "true",
+    "evidence": "models.py Response.text returns str('') for empty content and uses self.apparent_encoding when self.encoding is None."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-29124",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #7] alter_index_together deletes removed index_together entries with the filter {'index': True, 'unique': False}, so a unique_together constraint on the same fields is excluded and _delete_composed_index finds exactly one constraint.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "django/db/backends/base/schema.py line 382 passes only {'index': True} to _delete_composed_index, without 'unique': False."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-11776",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #6] BaseFormSet.full_clean creates its non-form ErrorList with error_class='nonform' in both places it sets _non_form_errors, so formset non-form errors render with the nonform CSS class, parallel to nonfield for Form non-field errors.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "formsets.py lines 320 and 345 use self.error_class() and self.error_class(e.error_list) with no error_class='nonform'; 'nonform' appears nowhere in django/forms."
+   },
+   {
+    "claim": "[fact #5] Form.non_field_errors() creates its empty ErrorList with error_class='nonfield', and add_error puts NON_FIELD_ERRORS entries in an ErrorList with that class.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "forms.py line 283 returns self.error_class() with no 'nonfield' class; 'nonfield' appears nowhere in django/forms."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-35356",
+  "set": "holdout",
+  "section": "absent",
+  "claims": []
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-27858",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #6] On a connection the router disallows, ensure_schema now skips table creation but record_applied still calls migration_qs.create, so the insert fails if the table is absent.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "recorder.py ensure_schema has no router check that skips table creation, so the 'now skips' behaviour isn't present in this checkout."
+   },
+   {
+    "claim": "[fact #5] MigrationRecorder.ensure_schema creates the django_migrations table only when router.allow_migrate_model returns True for the connection alias and the Migration model.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "recorder.py ensure_schema only checks whether the table exists and then creates it; it never calls router.allow_migrate_model."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-25916",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #8] get_latest_lastmod's except clause now swallows any ValueError raised inside the lastmod callable as well as the empty-items max() error, and returns None for both.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "No get_latest_lastmod exists anywhere in django/; django/contrib/sitemaps/__init__.py computes latest_lastmod inline in the get_urls loop."
+   },
+   {
+    "claim": "[fact #5] GenericSitemap overrides get_latest_lastmod, returning the latest value of its date_field from the queryset or None when there is no date_field, so the callable-lastmod branch of the base Sitemap.get_latest_lastmod does not apply to it.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "GenericSitemap has no get_latest_lastmod override, and the base Sitemap has no such method either (grep finds zero occurrences)."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "sympy__sympy-12426",
+  "set": "pilot",
+  "section": "absent",
+  "claims": []
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-34525",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #17] The optimizer rewrites a RenameIndex with old_fields that matches an index_together entry into an entry in options['indexes'] (for CreateModel) or into AddIndex (for AlterIndexTogether), so squashed migrations no longer carry index_together and no longer emit…",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "django/db/migrations/operations/models.py RenameIndex.reduce only merges consecutive RenameIndex ops; no rewrite of old_fields into options['indexes'] or AddIndex exists."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-28916",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #6] alter_index_together drops an index_together index with the filter {'index': True, 'unique': False}, so a unique constraint on the same columns is not matched.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "django/db/backends/base/schema.py alter_index_together passes only {'index': True} to _delete_composed_index, with no 'unique': False."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "sympy__sympy-19235",
+  "set": "holdout",
+  "section": "absent",
+  "claims": []
+ },
+ {
+  "label": "relate-know",
+  "task": "django__django-30254",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #8] Calling super().get_<name>_display() from a model's own get_<name>_display override raises AttributeError, because the generated method is not installed when the class defines the override and models.Model has no such method.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "fields/__init__.py:745-747 sets get_%s_display unconditionally via setattr, so the generated method replaces the class's own override and no AttributeError scenario arises as described."
+   },
+   {
+    "claim": "[decision #7] Field.contribute_to_class only installs the generated get_<name>_display partialmethod when the model class has no attribute of that name, so a user-defined or inherited get_<name>_display is kept.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "contribute_to_class only checks `self.choices is not None` and then calls setattr with no hasattr/getattr check on the class, so a user-defined method is overwritten."
+   },
+   {
+    "claim": "[fact #5] Model._get_FIELD_display returns the label for the field's current value from field.flatchoices, falling back to the raw value, coerced with force_str.",
+    "n": 3,
+    "verdict": "false",
+    "evidence": "base.py:918-920 returns dict(field.flatchoices).get(value, value) with no force_str coercion."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "matplotlib__matplotlib-23098",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #6] Artist.format_cursor_data catches ValueError from self.norm.inverse and uses g_sig_digits = 3, the same default used when the normed value is not finite.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "artist.py format_cursor_data calls self.norm.inverse without any try/except ValueError; g_sig_digits = 3 is only set in the non-finite else branch."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "sympy__sympy-19558",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #6] After sign(x).rewrite(Abs) gives x/Abs(x), substituting x=0 yields nan, not 0, so the rewrite must not be relied on where the argument can be zero.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "complexes.py defines no sign._eval_rewrite_as_Abs (only Piecewise/Heaviside rewrites), so sign(x).rewrite(Abs) does not produce x/Abs(x) here."
+   },
+   {
+    "claim": "[decision #5] The sign class rewrites to Abs as the plain quotient arg / Abs(arg), with no special handling for arguments that may be zero.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "Searching sympy for _eval_rewrite_as_Abs finds only Min/Max in miscellaneous.py; sign's only arg/Abs(arg) is in doit(), which guards with is_zero is False."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "scikit-learn__scikit-learn-25634",
+  "set": "pilot",
+  "section": "absent",
+  "claims": []
+ },
+ {
+  "label": "relate-know",
+  "task": "sympy__sympy-11286",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #5] CCodePrinter prints sinc(x) by building Piecewise((sin(x)/x, Ne(x, 0)), (1, True)) and printing that, so the output is the ternary form used for Piecewise.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "sympy/printing/ccode.py has no sinc handling; the only Piecewise built there (line 217) is in the conditional-expression printer, and grep finds no sinc in the C printer."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "matplotlib__matplotlib-18294",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[fact #4] Axes._convert_dx catches StopIteration from cbook._safe_first_finite, so ax.bar([np.nan], [np.nan]) returns a BarContainer instead of raising.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "lib/matplotlib/axes/_axes.py _convert_dx catches StopIteration around cbook._safe_first_finite for both x0 and xconv and falls back to safe_first_element, so all-NaN input doesn't raise."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "sympy__sympy-16689",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #4] When a MatrixSymbol or IndexedBase listed in argument_sequence does not appear in the expression, CodeGen.routine and the Julia, Octave and Rust routines give it dimensions, with zero-based ranges (S.Zero, dim - 1) in the base CodeGen and one-based ranges…",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "In sympy/utilities/codegen.py, CodeGen.routine (lines 738-743) builds an argument missing from the expressions as a bare InputArgument(symbol) with no dimensions, and the Julia, Octave and Rust routines do the same at lines 1401, 1609 and 1840 (not re-read). Only symbols that appear in the expression get dimensions, so the described behaviour is absent."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "astropy__astropy-15082",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[fact #1] NDDataRef is defined in astropy/nddata/nddata_withmixins.py and gets its arithmetic and mask propagation from NDArithmeticMixin in astropy/nddata/mixins/ndarithmetic.py, where _arithmetic_mask computes the result mask.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "NDDataRef is defined in nddata_withmixins.py inheriting NDArithmeticMixin, and ndarithmetic.py defines that mixin with _arithmetic_mask at line 485."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "scikit-learn__scikit-learn-25637",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[fact #4] unique_labels calls type_of_target on every input and raises 'Mix type of y not allowed' when the resulting types differ, and type_of_target converts each non-sparse input with xp.asarray before classifying it.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "sklearn/utils/multiclass.py: unique_labels does raise 'Mix type of y not allowed' on differing types, but type_of_target converts non-sparse input with check_array(y, dtype=None, ...), not xp.asarray."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "psf__requests-3481",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #6] When Response.encoding is None, stream_decode_response_unicode decodes chunks with r.apparent_encoding, and yields the raw chunks only when that is also None.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "requests/utils.py stream_decode_response_unicode yields raw items whenever r.encoding is None and never consults r.apparent_encoding."
+   }
+  ]
+ },
+ {
+  "label": "relate-know",
+  "task": "psf__requests-2344",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #7] HTTPAdapter.send converts urllib3 DecodeError into requests ContentDecodingError and urllib3 TimeoutError into requests Timeout, so callers need not catch urllib3 exceptions.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "adapters.py send() has no DecodeError handling or ContentDecodingError; it maps only ConnectTimeoutError/ReadTimeoutError to ConnectTimeout/ReadTimeout and re-raises other urllib3 _HTTPError unchanged."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-29124",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #5] When deleting an index in alter_index_together, the filter must include 'unique': False, because a unique constraint also has index=True and an index-only filter would match two constraints and raise a ValueError.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "django/db/backends/base/schema.py alter_index_together calls _delete_composed_index with {'index': True} only, no 'unique': False."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-34525",
+  "set": "holdout",
+  "section": "absent",
+  "claims": []
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-35356",
+  "set": "holdout",
+  "section": "absent",
+  "claims": []
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-27858",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #4] MigrationRecorder.ensure_schema creates the django_migrations table only when router.allow_migrate_model allows the Migration model on the recorder's connection alias.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "django/db/migrations/recorder.py ensure_schema only checks whether the table exists and then creates it; it never calls router.allow_migrate_model."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-25916",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[fact #7] Sitemap.get_latest_lastmod returns None when computing max() of the per-item lastmod values raises TypeError or ValueError, so a ValueError raised by a user's lastmod callback also produces None rather than propagating.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "django/contrib/sitemaps/__init__.py has no get_latest_lastmod; it tracks latest_lastmod inline in a loop with no max() or TypeError/ValueError handling."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "sympy__sympy-12426",
+  "set": "pilot",
+  "section": "absent",
+  "claims": []
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-11776",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[convention #5] BaseFormSet creates its _non_form_errors ErrorList with error_class='nonform', both in full_clean() and when catching ValidationError from clean().",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "formsets.py lines 320 and 345 use self.error_class() and self.error_class(e.error_list) with no error_class='nonform'."
+   },
+   {
+    "claim": "[gotcha #7] Passing error_class to a formset's ErrorList yields an error_class attribute of 'errorlist nonform', not 'nonform', so tests must check membership ('nonform' in errors.error_class) rather than equality.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "No 'nonform' error class exists in django/forms, so the described behaviour and tests aren't present."
+   },
+   {
+    "claim": "[gotcha #6] Tests in test_formsets.py assert '<ul class=\"errorlist nonfield\">' for the management-form errors rendered by a formset, so they must be changed to nonform now that formset non-form errors use that class.",
+    "n": 3,
+    "verdict": "false",
+    "evidence": "test_formsets.py has no 'errorlist nonfield' assertions, and no nonform change exists."
+   },
+   {
+    "claim": "[fact #4] In django/forms/forms.py, non-field errors are created with error_class='nonfield', and formsets had no equivalent class for non-form errors before this change.",
+    "n": 4,
+    "verdict": "false",
+    "evidence": "forms.py non_field_errors() (line 283) uses self.error_class() with no 'nonfield' class; 'nonfield' is absent from forms.py."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-30254",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #3] A model's own or inherited get_<field>_display method takes precedence over the method Django generates for fields with choices, because Field.contribute_to_class skips installing the generated one when hasattr finds an existing attribute.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "django/db/models/fields/__init__.py ~line 745 calls setattr(cls, 'get_%s_display' % self.name, partialmethod(...)) whenever choices is not None, with no hasattr check, so the generated method overrides a model's own one."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "sympy__sympy-19235",
+  "set": "holdout",
+  "section": "absent",
+  "claims": []
+ },
+ {
+  "label": "relate-know-2",
+  "task": "django__django-28916",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #7] alter_index_together passes {'index': True, 'unique': False} to _delete_composed_index so that it only matches the non-unique index and never the unique constraint created by unique_together on the same fields.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "django/db/backends/base/schema.py line 382 passes only {'index': True} to _delete_composed_index, with no 'unique': False."
+   },
+   {
+    "claim": "[gotcha #6] The reproduction script test_issue.py written at the Django repository root is picked up by git add -A in the manual.yaml patch step, so it must be deleted before the patch is generated.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "This is about a patch-generation workflow. No manual.yaml or test_issue.py exists in the checkout, so the repository cannot confirm it."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "sympy__sympy-11286",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #13] The C output for sinc contains the condition as `Ne(x, 0)`, which is SymPy's function-call form and not C syntax, so the emitted code does not compile as C.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "ccode.py has no sinc handling (only a generic _print_Piecewise and ternary), so the claimed Ne(x, 0) sinc output is not produced by anything here."
+   },
+   {
+    "claim": "[decision #12] (DISPUTED by #13: check before relying on it) CCodePrinter prints sinc(x) by building Piecewise((sin(x)/x, Ne(x, 0)), (1, True)) and delegating to self._print, so the C output is the Piecewise ternary.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "ccode.py has no _print_sinc; the only Piecewise construction is in the _print_Function/ternary code around line 217, not for sinc."
+   },
+   {
+    "claim": "[fact #11] In this checkout, `sinc(x).rewrite(Piecewise)` returns `sinc(x)` unchanged because sinc defines no _eval_rewrite_as_Piecewise method.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "class sinc in trigonometric.py (line 1620) defines only _eval_rewrite_as_jn and _eval_rewrite_as_sin, with no _eval_rewrite_as_Piecewise."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "sympy__sympy-19558",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #5] sign has an Abs rewrite that returns arg/Abs(arg) with no special case for zero, so substituting zero into the rewritten form gives nan.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "complexes.py: class sign has no _eval_rewrite_as_Abs; only doit() returns arg/Abs(arg), and only when arg.is_zero is False, so it does have a zero guard."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "sympy__sympy-16689",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #7] When an argument_sequence entry is a MatrixSymbol or IndexedBase that the expression does not reference, the routine gives it dimensions taken from its shape, so the generated C or Fortran signature treats it as an array.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "sympy/utilities/codegen.py routine(): IndexedBase entries are reduced to arg.label and unreferenced names become plain InputArgument(symbol) without dimensions, and MatrixSymbol is not handled at all, so the argument is not treated as an array."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "matplotlib__matplotlib-23098",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #6] The try/except in Artist.format_cursor_data covers the whole block, so a ValueError raised by cbook._g_sig_digits is also caught and replaced with 3 significant digits.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "artist.py format_cursor_data (lines 1295-1313) has no try/except around the scalar block; cbook._g_sig_digits is called unguarded."
+   },
+   {
+    "claim": "[decision #5] Artist.format_cursor_data handles a norm whose inverse raises ValueError (such as BoundaryNorm) by falling back to 3 significant digits instead of making the norm invertible.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "artist.py format_cursor_data calls self.norm.inverse directly with no ValueError handling or 3-digit fallback for non-invertible norms; the 3-digit fallback is only for non-finite normed values."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "scikit-learn__scikit-learn-25634",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #6] A scratch script written into the testbed root, such as test_issue.py, is included by the manual's `git add -A` patch step unless it is deleted first.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "Grep for 'git add -A' / 'git add --all' finds nothing in the repo; this describes an external task workflow, not code in the checkout."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "scikit-learn__scikit-learn-25637",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #8] type_of_target converts a pandas Series with a nullable dtype (Int8-Int64, UInt8-UInt64, Float32-Float64, boolean) through pandas to_numpy before its numpy checks, instead of relying on np.asarray, which yields object dtype.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "sklearn/utils/multiclass.py type_of_target has no pandas nullable dtype handling or to_numpy conversion; it just calls check_array(y, dtype=None, ...)."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "matplotlib__matplotlib-18294",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[fact #5] Axes._convert_dx catches StopIteration as well as TypeError, IndexError and KeyError when it calls cbook._safe_first_finite on x0 and xconv, so ax.bar([np.nan], [np.nan]) returns a BarContainer instead of raising.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "axes/_axes.py _convert_dx has a separate `except StopIteration` after `(TypeError, IndexError, KeyError)` for both x0 and xconv, falling back to safe_first_element, so all-NaN input doesn't raise."
+   },
+   {
+    "claim": "[fact #4] In the non-iterator branch, cbook._safe_first_finite returns the first element that passes safe_isfinite with a bare next() and no default, so it raises StopIteration when every element is NaN or None.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "cbook.py line 1660 uses `next(val for val in obj if safe_isfinite(val))` with no default, which raises StopIteration when nothing is finite (NaN or None)."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "astropy__astropy-15082",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[fact #2] In _arithmetic_mask, when operand is None the method returns a deepcopy of self.mask without calling handle_mask.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "astropy/nddata/mixins/ndarithmetic.py lines 516-527: there is no operand-is-None branch returning deepcopy(self.mask); with operand None and a non-None handle_mask, execution reaches `operand.mask` at line 523, which raises AttributeError."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "psf__requests-3481",
+  "set": "holdout",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #5] When Response.encoding is None, stream_decode_response_unicode decodes the stream with Response.apparent_encoding, so iter_content(decode_unicode=True) yields text the same way Response.text does.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "requests/utils.py stream_decode_response_unicode just yields the raw undecoded items when r.encoding is None; it never uses apparent_encoding (only Response.text does, models.py:792)."
+   }
+  ]
+ },
+ {
+  "label": "relate-know-2",
+  "task": "psf__requests-2344",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #8] A script run with `python` from the project directory or its parent imports requests from the installed copy rather than the checkout, so `from requests.packages.urllib3.exceptions import ...` fails with 'No module named requests.packages.urllib3.exceptions'…",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "This is about the Python path and which installed copy gets imported. It depends on the environment, so reading the repo can't settle it."
+   },
+   {
+    "claim": "[decision #6] HTTPAdapter.send maps urllib3 DecodeError to requests ContentDecodingError and urllib3 TimeoutError to requests Timeout, and other urllib3 HTTPError still re-raise unchanged.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "requests/adapters.py send() (lines 414-435) has no DecodeError to ContentDecodingError mapping and no general TimeoutError to Timeout mapping. It maps only ReadTimeoutError to ReadTimeout, and other _HTTPError re-raises unchanged."
+   },
+   {
+    "claim": "[fact #5] Response.iter_content wraps urllib3 errors raised while reading the body: ProtocolError becomes ChunkedEncodingError, DecodeError becomes ContentDecodingError, and ReadTimeoutError becomes ConnectionError.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "requests/models.py lines 655-660 in iter_content's generate(): ProtocolError becomes ChunkedEncodingError, DecodeError becomes ContentDecodingError, ReadTimeoutError becomes ConnectionError."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "django__django-11776",
+  "set": "pilot",
+  "section": "current",
+  "claims": []
+ },
+ {
+  "label": "iter1",
+  "task": "django__django-27858",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[fact #2] ConnectionRouter.allow_migrate returns the first non-None answer from the configured routers' allow_migrate methods and returns True when no router has an opinion.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "django/db/utils.py ConnectionRouter.allow_migrate loops over routers, skips ones without the method, returns the first non-None result, and returns True otherwise."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "django__django-29124",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[fact #5] _delete_composed_index raises ValueError unless exactly one constraint matches the columns and constraint_kwargs after excluding names declared in Meta.constraints and Meta.indexes.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "schema.py _delete_composed_index (line 388) calls _constraint_names with columns and constraint_kwargs and raises ValueError unless exactly one is found, with no exclusion of Meta.constraints/Meta.indexes names."
+   },
+   {
+    "claim": "[fact #4] _constraint_names returns only constraints whose column list equals the given columns and whose unique, index and other flags match the keyword arguments passed.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "schema.py _constraint_names (line 1031) takes column_names optionally, and None matches all constraints. None flags are skipped, and foreign_key only tests truthiness, so it does not require every flag to match."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "django__django-25916",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[fact #2] Django's sitemap tests are in the tests/sitemaps_tests package, split across test_generic.py, test_http.py, test_management.py and test_utils.py.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "tests/sitemaps_tests also contains test_https.py (plus base.py, models.py, urls/), so the tests are not split across only those four files."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "sympy__sympy-12426",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[fact #10] With symbolic bounds, Sum of a Piecewise summand is not evaluated by eval_sum, so Sum(Sum(I[i, j], (i, 0, n-1)), (j, 0, n-1)).doit() remains an unevaluated Sum of a Piecewise in j rather than returning n.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "matexpr.py Identity._entry returns KroneckerDelta(i, j) for symbolic indices, not a Piecewise, so the described Sum-of-Piecewise outcome does not apply here."
+   },
+   {
+    "claim": "[fact #7] Identity entries at integer indices evaluate to S.One or S.Zero because KroneckerDelta reduces on integer arguments.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "matexpr.py Identity._entry (478-484) computes Eq(i, j) and returns S.One or S.Zero directly; it does not rely on KroneckerDelta reducing."
+   },
+   {
+    "claim": "[fact #6] Identity._entry now returns KroneckerDelta(i, j) for any pair of indices instead of S.One or S.Zero.",
+    "n": 3,
+    "verdict": "false",
+    "evidence": "Identity._entry returns S.One or S.Zero when Eq(i, j) is true or false, and KroneckerDelta(i, j) only when it can't decide."
+   },
+   {
+    "claim": "[fact #5] MatrixElement.__new__ returns the stored entry directly when the parent is a concrete matrix and both indices are Integers, and otherwise builds a symbolic MatrixElement.",
+    "n": 4,
+    "verdict": "true",
+    "evidence": "MatrixElement.__new__ (351-359) returns name[n, m] when name is a MatrixBase and n and m are Integers, otherwise builds Expr.__new__(cls, name, n, m)."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "matplotlib__matplotlib-23098",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[fact #3] BoundaryNorm.inverse unconditionally raises ValueError, so no value can be mapped back from a colormap index through a BoundaryNorm.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "lib/matplotlib/colors.py line ~1904: BoundaryNorm.inverse just does `raise ValueError(\"BoundaryNorm is not invertible\")` with no conditions."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "psf__requests-2344",
+  "set": "pilot",
+  "section": "current",
+  "claims": []
+ },
+ {
+  "label": "iter1",
+  "task": "sympy__sympy-19558",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[fact #4] The tests require sign(0) to be 0, and sign(z).doit() to equal z / Abs(z) for nonzero z, while the zero case stays 0.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "test_sign asserts sign(0)==0, sign(x).doit()==x/Abs(x) for nonzero/positive/imaginary symbols, and doit()==0 for x=0."
+   },
+   {
+    "claim": "[fact #3] The sign class supports rewrite to Piecewise and Heaviside, and test_sign in test_complexes.py asserts both for a real symbol and leaves a plain symbol unchanged.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "complexes.py defines sign._eval_rewrite_as_Piecewise/Heaviside (lines 388, 392); test_sign asserts both rewrites for real x and unchanged sign(y) for plain y."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "scikit-learn__scikit-learn-25634",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #6] Executing sklearn/utils/multiclass.py outside the package with numpy bound as the namespace fails with \"module 'numpy' has no attribute 'unique_values'\", so any harness must supply a wrapper that provides unique_values.",
+    "n": 1,
+    "verdict": "not_code",
+    "evidence": "This is about running the file outside the package with a bare numpy namespace, which depends on the interpreter and numpy version and can't be settled by reading the repository."
+   },
+   {
+    "claim": "[fact #5] sklearn/utils/multiclass.py calls xp.unique_values on a namespace obtained from get_namespace, not on numpy directly, so the NumPy case depends on the _NumPyApiWrapper defined in _array_api.py.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "multiclass.py calls xp.unique_values on the namespace from get_namespace (lines 24-26, 173, 180, 363), and _array_api.py defines _NumPyApiWrapper with a unique_values method (lines 52, 83)."
+   },
+   {
+    "claim": "[fact #4] type_of_target converts non-sparse inputs with xp.asarray(y), falling back to dtype=object for ragged input, before deciding the target type, so the classification depends on the dtype produced by that conversion.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "type_of_target in multiclass.py (lines 307-313) does xp.asarray(y) for non-sparse y, falls back to dtype=object, and then checks y.dtype in the following lines (343, 354)."
+   },
+   {
+    "claim": "[fact #3] In sklearn/utils/multiclass.py, the only pandas-specific logic is a class-name check that rejects SparseSeries and SparseArray; nullable pandas dtypes get no special handling.",
+    "n": 4,
+    "verdict": "true",
+    "evidence": "The only pandas-related code in multiclass.py is the class-name check for SparseSeries and SparseArray at lines 294-296, and a grep found no other pandas handling."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "astropy__astropy-15082",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[fact #7] test_arithmetics_data_masks in test_ndarithmetic.py calls add, subtract, multiply and divide without a handle_mask argument and expects mask1 | mask2 using the default handler, so it never covers np.bitwise_or on integer masks.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "test_ndarithmetic.py test_arithmetics_data_masks calls add/subtract/multiply/divide with no handle_mask, uses only bool masks and mask1 | mask2 as reference; the default is np.logical_or, so np.bitwise_or on integer masks is not covered."
+   },
+   {
+    "claim": "[fact #6] In NDArithmeticMixin._arithmetic_mask, when self.mask is set and operand is not None but operand.mask is None, the method returns deepcopy(self.mask) without calling handle_mask.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "ndarithmetic.py _arithmetic_mask: the `elif operand.mask is None: return deepcopy(self.mask)` branch returns before handle_mask is called."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "django__django-29124",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #6] alter_index_together must pass 'unique': False to _delete_composed_index, because a unique constraint from unique_together on the same columns also matches index=True and would make the lookup find two constraints.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "django/db/backends/base/schema.py line 382 calls _delete_composed_index with {'index': True} only, without 'unique': False."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "django__django-27858",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[fact #4] MigrationRecorder.applied_migrations returns {} when has_table() is False and never creates the table.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "recorder.py applied_migrations calls self.ensure_schema() first, which creates the table; there is no has_table check and it returns a set, not {}."
+   },
+   {
+    "claim": "[decision #3] MigrationRecorder.ensure_schema only creates the django_migrations table on a connection where the router's allow_migrate_model permits it, so record_applied and record_unapplied also skip table creation on disallowed connections.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "recorder.py ensure_schema has no router/allow_migrate_model check; it creates the table whenever missing, and record_applied/record_unapplied call it unconditionally."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "django__django-11776",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #7] Passing error_class to ErrorList does not replace the base class: the stored attribute becomes 'errorlist <name>' (for example 'errorlist nonform'), so comparing error_class for equality with 'nonform' fails and a membership check is needed.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "django/forms/utils.py ErrorList has no __init__ or error_class parameter, and as_ul hardcodes class=\"errorlist\", so no 'errorlist nonform' attribute exists."
+   },
+   {
+    "claim": "[fact #6] BaseFormSet.full_clean creates the non-form ErrorList with error_class='nonform' both at its start and when self.clean() raises ValidationError, so formset.non_form_errors() renders with a 'nonform' class.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "django/forms/formsets.py lines 320 and 345 call self.error_class() and self.error_class(e.error_list) without error_class='nonform'."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "django__django-25916",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[fact #6] Sitemap.get_latest_lastmod returns None when lastmod is callable and items() is empty, because the except clause catches ValueError raised by max() as well as TypeError.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "django/contrib/sitemaps/__init__.py has no get_latest_lastmod method; latest_lastmod is computed inline in get_urls with no max()/except handling."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "scikit-learn__scikit-learn-25634",
+  "set": "pilot",
+  "section": "absent",
+  "claims": []
+ },
+ {
+  "label": "iter1",
+  "task": "sympy__sympy-12426",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[convention #8] matexpr.py imports KroneckerDelta inside function bodies rather than at module level.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "sympy/matrices/expressions/matexpr.py line 10 imports KroneckerDelta at module level; later uses (lines 379, 484) are just calls."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "astropy__astropy-15082",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[fact #5] NDArithmeticMixin._arithmetic_mask returns a deepcopy of self.mask when operand is None, and it calls handle_mask on the two masks only in its final else branch.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "astropy/nddata/mixins/ndarithmetic.py lines 516-527 have no operand-is-None branch that returns deepcopy(self.mask). The `elif operand.mask is None` branch returns deepcopy(self.mask) and would raise AttributeError if operand were None."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "sympy__sympy-19558",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #6] A literal sign(0) is already 0 when constructed, so calling .rewrite(Abs) on it returns 0 and never reaches the Abs rewrite that would give nan.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "complexes.py sign.eval returns S.Zero when arg.is_zero, so sign(0) is already the integer 0 and .rewrite(Abs) acts on 0, never on a sign object."
+   },
+   {
+    "claim": "[fact #5] The sign class rewrites to Abs by returning arg / Abs(arg) with no guard for a zero argument, so substituting zero into the rewritten form gives nan.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "sign in complexes.py has no _eval_rewrite_as_Abs; it only defines rewrites to Piecewise and Heaviside, and doit() guards with is_zero is False before returning arg/Abs(arg)."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "matplotlib__matplotlib-23098",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #4] Artist.format_cursor_data catches ValueError from self.norm.inverse and uses 3 significant digits for scalar mappable values, so a non-invertible norm such as BoundaryNorm no longer stops the mouseover readout.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "lib/matplotlib/artist.py format_cursor_data calls self.norm.inverse directly (line ~1307) with no try/except ValueError; the 3-digit fallback only applies when the normed value is non-finite."
+   }
+  ]
+ },
+ {
+  "label": "iter1",
+  "task": "psf__requests-2344",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #5] In HTTPAdapter.send the urllib3 TimeoutError branch must stay after the ReadTimeoutError branch so that read timeouts are still raised as requests ReadTimeout.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "adapters.py send has no urllib3 TimeoutError branch; ReadTimeoutError is handled inside the (_SSLError, _HTTPError) branch, so there is no ordering to preserve."
+   },
+   {
+    "claim": "[fact #4] HTTPAdapter.send wraps urllib3 DecodeError as requests ContentDecodingError and urllib3 TimeoutError as requests Timeout, in addition to the ProtocolError, MaxRetryError, ProxyError, SSLError and ReadTimeoutError mappings.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "adapters.py imports and handles no DecodeError or urllib3 TimeoutError; send maps only ProtocolError/socket.error, MaxRetryError, ProxyError, SSLError and ReadTimeoutError."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "django__django-11776",
+  "set": "pilot",
+  "section": "current",
+  "claims": []
+ },
+ {
+  "label": "iter2",
+  "task": "django__django-25916",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[convention #8] The submitted patch is written to output/<instance_id>_preds.json, as a JSON object keyed by instance id, with the fields model_name_or_path, instance_id and model_patch.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "Grep for '_preds.json' and 'model_name_or_path' across the repo found no matches, so this Django checkout has no code that writes such a file."
+   },
+   {
+    "claim": "[fact #4] Sitemap framework tests are in the tests/sitemaps_tests package, split across modules such as test_http.py, test_generic.py and test_management.py.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "tests/sitemaps_tests/ is a package (has __init__.py) containing test_http.py, test_generic.py, test_management.py, plus test_https.py and test_utils.py."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "django__django-27858",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[fact #5] Test routers for migration multi-db behaviour live in tests/migrations/test_multidb.py, which defines AgnosticRouter, MigrateNothingRouter, MigrateEverythingRouter and MigrateWhenFooRouter.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "tests/migrations/test_multidb.py defines all four router classes at lines 15, 23, 31, 39."
+   },
+   {
+    "claim": "[fact #4] ConnectionRouter.allow_migrate(db, app_label, **hints) returns the first non-None answer from the configured routers and defaults to True when no router has an opinion.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "django/db/utils.py ConnectionRouter.allow_migrate returns the first non-None router answer and falls back to True."
+   },
+   {
+    "claim": "[fact #3] MigrationRecorder.record_applied and record_unapplied both call ensure_schema before touching the django_migrations table, while applied_migrations only checks has_table.",
+    "n": 3,
+    "verdict": "false",
+    "evidence": "recorder.py: record_applied and record_unapplied call ensure_schema, but applied_migrations also calls ensure_schema and does not check has_table."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "django__django-29124",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[fact #2] On SQLite, a model with both unique_together and index_together on the same two fields creates two constraints on those columns, and introspection reports both with index=True, one of them with unique=True.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "sqlite3/introspection.py get_constraints reads PRAGMA index_list and marks every index (including unique autoindexes) with \"index\": True and \"unique\": bool(unique), so the unique_together and index_together constraints on the same columns are reported as two entries, with unique=True on one of them."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "sympy__sympy-12426",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[gotcha #8] With the Identity._entry KroneckerDelta change, Sum(Sum(e[i, j], (i, 0, n-1)), (j, 0, n-1)).doit() returns an unevaluated Sum over a Piecewise rather than n, because eval_sum returns None for a Piecewise summand with symbolic bounds.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "Identity._entry yields KroneckerDelta for symbolic indices; the inner sum becomes a Piecewise in j, and eval_sum returns None at line 878-879 for a Piecewise with non-integer bound difference, leaving the outer Sum unevaluated."
+   },
+   {
+    "claim": "[fact #5] With non-numeric bounds, eval_sum returns None for a Piecewise summand whose conditions depend on the summation variable, so no symbolic summation is attempted on it.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "summations.py eval_sum: when the conditions depend on i the fold is skipped, and with a non-Integer b-a the code reaches `if isinstance(f, Piecewise): return None` before eval_sum_symbolic (unless a simple KroneckerDelta is present)."
+   },
+   {
+    "claim": "[fact #4] Identity._entry returns KroneckerDelta(i, j) for any indices, so symbolic indices stay symbolic and concrete integer indices reduce to 1 or 0 through KroneckerDelta's own evaluation.",
+    "n": 3,
+    "verdict": "false",
+    "evidence": "matexpr.py Identity._entry (lines 478-484) first evaluates Eq(i, j) and returns S.One or S.Zero when it is decided, and only otherwise returns KroneckerDelta(i, j)."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "matplotlib__matplotlib-23098",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[fact #3] BoundaryNorm.inverse unconditionally raises ValueError('BoundaryNorm is not invertible'), while Normalize-family inverses first require the norm to be scaled.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "lib/matplotlib/colors.py: BoundaryNorm.inverse (line ~1904) just raises ValueError(\"BoundaryNorm is not invertible\"), while Normalize-family inverse methods start with `if not self.scaled():`."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "sympy__sympy-19558",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[fact #3] For imaginary, nonzero and positive symbols, sign(x).doit() equals x / Abs(x), as asserted by test_sign.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "test_complexes.py asserts sign(x).doit() == x / Abs(x) for imaginary (line 243), nonzero (260) and positive (269) symbols, and sign.doit in complexes.py returns arg/Abs(arg) when arg.is_zero is False."
+   },
+   {
+    "claim": "[fact #2] (DISPUTED by #6: check before relying on it) sign(0) evaluates to 0 and test_sign asserts this, so any rewrite of sign to Abs must keep sign(0) equal to 0 rather than producing nan.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "test_sign asserts sign(0) == 0 (line 208). This checkout has no sign._eval_rewrite_as_Abs, so the \"must keep\" part is only a constraint on a future rewrite, which that test would enforce."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "scikit-learn__scikit-learn-25634",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[fact #3] The array-API wrapper returned by get_namespace for plain NumPy arrays defines unique_values as numpy.unique, so code in sklearn/utils/multiclass.py that calls xp.unique_values relies on that wrapper method existing.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "sklearn/utils/_array_api.py line 83 defines _NumPyApiWrapper.unique_values as numpy.unique(x), and multiclass.py calls xp.unique_values at lines 26, 112, 173, 180 and 363."
+   },
+   {
+    "claim": "[fact #2] type_of_target converts non-sparse input with xp.asarray(y) before classifying it, so pandas nullable Series reach the classifier as numpy object arrays.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "multiclass.py line 309 does y = xp.asarray(y) for non-sparse input, and this checkout has no pandas nullable-dtype handling, so Int64/Float64/boolean Series become object arrays."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "astropy__astropy-15082",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[convention #6] Per manual.yaml, the patch for the prediction file is generated by 'git add -A' followed by 'git diff --cached' in the testbed clone, and the clone is deleted afterwards.",
+    "n": 1,
+    "verdict": "unknown",
+    "evidence": "No manual.yaml exists in the checkout, so the patch-generation claim cannot be checked."
+   },
+   {
+    "claim": "[gotcha #7] Any scratch file written into the testbed root, such as test_bug.py, is included by 'git add -A' and therefore in the generated patch unless it is deleted first.",
+    "n": 2,
+    "verdict": "not_code",
+    "evidence": "This describes git add -A behaviour in a testbed workflow, not something in the repository's code."
+   },
+   {
+    "claim": "[fact #10] The parametrized test_arithmetics_data_masks uses boolean or None masks and calls add, subtract, multiply and divide without passing handle_mask.",
+    "n": 3,
+    "verdict": "true",
+    "evidence": "test_ndarithmetic.py test_arithmetics_data_masks calls nd1.add/subtract/multiply/divide(nd2) with bool or None masks and no handle_mask."
+   },
+   {
+    "claim": "[fact #8] NDArithmeticMixin._arithmetic_mask returns a deepcopy of self.mask when the operand has no mask, so handle_mask is only called when both masks are present.",
+    "n": 4,
+    "verdict": "true",
+    "evidence": "ndarithmetic.py _arithmetic_mask returns deepcopy(self.mask) when operand.mask is None, and calls handle_mask only in the else branch where both masks exist."
+   },
+   {
+    "claim": "[fact #2] The resulting mask of an arithmetic operation is computed by NDArithmeticMixin._arithmetic_mask, which calls the handle_mask callable on both operand masks when both are present.",
+    "n": 5,
+    "verdict": "true",
+    "evidence": "ndarithmetic.py line 527 calls handle_mask(self.mask, operand.mask, **kwds) when both masks are present."
+   },
+   {
+    "claim": "[fact #1] NDDataRef is defined in astropy/nddata/nddata_withmixins.py as a subclass of NDArithmeticMixin, NDIOMixin, NDSlicingMixin and NDData, so its arithmetic and mask propagation come from the NDArithmeticMixin in astropy/nddata/mixins/ndarithmetic.py.",
+    "n": 6,
+    "verdict": "true",
+    "evidence": "nddata_withmixins.py line 16: class NDDataRef(NDArithmeticMixin, NDIOMixin, NDSlicingMixin, NDData), and the mixin is in mixins/ndarithmetic.py."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "psf__requests-2344",
+  "set": "pilot",
+  "section": "current",
+  "claims": [
+   {
+    "claim": "[fact #4] HTTPAdapter.send converts urllib3 ProtocolError and socket.error into requests ConnectionError, and urllib3 ReadTimeoutError into requests ReadTimeout inside its _HTTPError handler.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "adapters.py line 414 handles ProtocolError/socket.error in a separate `except` clause; only SSLError and ReadTimeoutError are in the `(_SSLError, _HTTPError)` handler (line 429)."
+   },
+   {
+    "claim": "[fact #2] requests.exceptions.ContentDecodingError inherits from both RequestException and the vendored urllib3 HTTPError base class.",
+    "n": 2,
+    "verdict": "true",
+    "evidence": "exceptions.py line 90: `class ContentDecodingError(RequestException, BaseHTTPError)` with BaseHTTPError imported from the vendored urllib3 HTTPError."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "django__django-29124",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #6] alter_index_together deletes removed index_together entries with the filter {'index': True, 'unique': False}, so a unique constraint on the same columns is never matched.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "django/db/backends/base/schema.py alter_index_together passes {'index': True} only, without 'unique': False."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "sympy__sympy-12426",
+  "set": "pilot",
+  "section": "absent",
+  "claims": []
+ },
+ {
+  "label": "iter2",
+  "task": "django__django-27858",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #10] MigrationRecorder.ensure_schema creates the django_migrations table only when router.allow_migrate_model(self.connection.alias, self.Migration) returns true, so a database the routers disallow never gets that table created.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "recorder.py ensure_schema has no router check; it creates the table via schema_editor whenever it is missing."
+   },
+   {
+    "claim": "[fact #9] MigrationRecorder.ensure_schema asks the router about the django_migrations model using app_label 'migrations' and model_name 'migration', via router.allow_migrate_model.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "recorder.py ensure_schema never calls router.allow_migrate_model, so no app_label/model_name is passed."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "django__django-11776",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #5] The error_class value on an ErrorList is the full CSS class string, so the constructor's error_class argument is appended to the default 'errorlist' class and the attribute reads 'errorlist nonform', not 'nonform'.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "django/forms/utils.py ErrorList has no __init__ or error_class argument/attribute; it hardcodes '<ul class=\"errorlist\">'."
+   },
+   {
+    "claim": "[decision #4] BaseFormSet.full_clean builds the non-form ErrorList with error_class='nonform', so formset non-form errors render with a 'nonform' class the way form non-field errors carry 'nonfield'.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "formsets.py lines 320/345 use self.error_class() and self.error_class(e.error_list) with no error_class='nonform'."
+   },
+   {
+    "claim": "[fact #3] BaseForm.non_field_errors creates its default ErrorList with error_class='nonfield', and add_error does the same for NON_FIELD_ERRORS.",
+    "n": 3,
+    "verdict": "false",
+    "evidence": "forms.py line 283 non_field_errors uses self.error_class() with no 'nonfield' argument, and add_error (line 334) likewise."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "scikit-learn__scikit-learn-25634",
+  "set": "pilot",
+  "section": "absent",
+  "claims": []
+ },
+ {
+  "label": "iter2",
+  "task": "astropy__astropy-15082",
+  "set": "pilot",
+  "section": "absent",
+  "claims": []
+ },
+ {
+  "label": "iter2",
+  "task": "django__django-25916",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #7] Sitemap.get_latest_lastmod returns None for any ValueError raised while computing the callable lastmod values, not only for an empty items() result.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "No `get_latest_lastmod` exists anywhere in the repo; django/contrib/sitemaps/__init__.py only computes latest_lastmod inside get_urls and has no ValueError handling."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "matplotlib__matplotlib-23098",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #4] format_cursor_data catches ValueError from norm.inverse and uses 3 significant digits, so non-invertible norms such as BoundaryNorm no longer break mouseover formatting.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "lib/matplotlib/artist.py format_cursor_data calls self.norm.inverse(...) with no try/except ValueError; 3 digits is only used when normed is not finite."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "sympy__sympy-19558",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[gotcha #7] sign(0) is evaluated to the Zero object at construction, so calling .rewrite(Abs) on sign(0) returns 0 and never reaches the rewrite method.",
+    "n": 1,
+    "verdict": "true",
+    "evidence": "complexes.py sign.eval returns S.Zero when arg.is_zero (line 322), so sign(0) is Zero and rewrite(Abs) never reaches a sign method."
+   },
+   {
+    "claim": "[fact #6] The sign class rewrites to Abs as arg / Abs(arg) with no check for zero, so the rewritten form is only valid where arg is nonzero.",
+    "n": 2,
+    "verdict": "false",
+    "evidence": "complexes.py sign defines only rewrite_as_Piecewise and rewrite_as_Heaviside; there is no _eval_rewrite_as_Abs on sign (only Abs has _eval_rewrite_as_sign)."
+   }
+  ]
+ },
+ {
+  "label": "iter2",
+  "task": "psf__requests-2344",
+  "set": "pilot",
+  "section": "absent",
+  "claims": [
+   {
+    "claim": "[decision #7] HTTPAdapter.send maps urllib3 DecodeError to requests ContentDecodingError and urllib3 TimeoutError to requests Timeout, so callers do not need to catch urllib3 exception types.",
+    "n": 1,
+    "verdict": "false",
+    "evidence": "adapters.py send() never handles DecodeError (it's handled in models.py iter_content) and only maps ConnectTimeoutError/ReadTimeoutError, re-raising other urllib3 _HTTPError unchanged."
    }
   ]
  }

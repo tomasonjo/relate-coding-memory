@@ -1,0 +1,27 @@
+diff --git a/sympy/matrices/expressions/diagonal.py b/sympy/matrices/expressions/diagonal.py
+index 3348c17..d143ef7 100644
+--- a/sympy/matrices/expressions/diagonal.py
++++ b/sympy/matrices/expressions/diagonal.py
+@@ -1,3 +1,4 @@
++from sympy.functions.elementary.miscellaneous import Min
+ from __future__ import print_function, division
+ 
+ from sympy.matrices.expressions import MatrixExpr
+@@ -5,7 +6,7 @@
+ from sympy.functions.special.tensor_functions import KroneckerDelta
+ class DiagonalMatrix(MatrixExpr):
+     arg = property(lambda self: self.args[0])
+-    shape = property(lambda self: (self.arg.shape[0], self.arg.shape[0]))
++    shape = property(lambda self: (Min(*self.arg.shape),)*2)
+ 
+     def _entry(self, i, j):
+         eq = Eq(i, j)
+@@ -17,7 +18,7 @@ def _entry(self, i, j):
+ 
+ class DiagonalOf(MatrixExpr):
+     arg = property(lambda self: self.args[0])
+-    shape = property(lambda self: (self.arg.shape[0], S.One))
++    shape = property(lambda self: (Min(*self.arg.shape), S.One))
+ 
+     def _entry(self, i, j):
+         return self.arg[i, i]

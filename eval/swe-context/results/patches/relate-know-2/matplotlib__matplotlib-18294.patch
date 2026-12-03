@@ -1,0 +1,24 @@
+diff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py
+index 05922c9..ae22cb3 100644
+--- a/lib/matplotlib/colors.py
++++ b/lib/matplotlib/colors.py
+@@ -1307,13 +1307,16 @@ class Normalize:
+         is_scalar = not np.iterable(value)
+         if is_scalar:
+             value = [value]
++        # ensure data passed in as an ndarray subclass are interpreted as
++        # an ndarray. See issue #6622.
++        mask = np.ma.getmask(value)
++        # Avoid converting masked elements (which warns) to nan.
++        value = [np.nan if v is np.ma.masked else v for v in value] \
++            if is_scalar else value
+         dtype = np.min_scalar_type(value)
+         if np.issubdtype(dtype, np.integer) or dtype.type is np.bool_:
+             # bool_/int8/int16 -> float32; int32/int64 -> float64
+             dtype = np.promote_types(dtype, np.float32)
+-        # ensure data passed in as an ndarray subclass are interpreted as
+-        # an ndarray. See issue #6622.
+-        mask = np.ma.getmask(value)
+         data = np.asarray(value)
+         result = np.ma.array(data, mask=mask, dtype=dtype, copy=True)
+         return result, is_scalar

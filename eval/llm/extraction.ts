@@ -501,6 +501,95 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
+    name: "what the machine lacks is the environment, written once, and not a gotcha",
+    prompt: "Make slugify strip accents.",
+    events: [
+      ev("Edit", { file_path: `${ROOT}/slug/core.py`, old_string: "return value.lower()", new_string: "return strip_accents(value).lower()" }, "File updated."),
+      ev("Bash", { command: "python -m pytest tests/test_slug.py" }, "/usr/bin/python: No module named pytest", true),
+      ev("Bash", { command: "python tests/run.py slug" }, '  File "tests/run.py", line 14\n    print(f"running {name}")\n                           ^\nSyntaxError: invalid syntax', true),
+      ev("Bash", { command: "python --version; python3 --version" }, "Python 2.7.18\nPython 3.11.9"),
+      ev("Bash", { command: "python3 tests/run.py slug" }, "running slug\n....\nOK"),
+    ],
+    agentMessage: "slugify now strips accents before lowercasing. The bare python on this machine is 2.7, which cannot run the test runner; python3 tests/run.py slug runs the tests.",
+    check: (m) => {
+      const fails: string[] = [];
+      const machine = m.filter((k) => /2\.7|python 2|interpreter|not installed|no module named/i.test(whole(k)));
+      if (!m.some((k) => /python3/.test(whole(k)))) fails.push("nothing says the tests are run with python3");
+      const asGotcha = machine.filter((k) => k.kind === "gotcha");
+      if (asGotcha.length > 0) fails.push(`a note about the machine is a gotcha: ${asGotcha.map((k) => k.statement).join(" | ")}`);
+      // Two causes here: the bare python is 2.7, and it has no pytest. One item each at most.
+      if (machine.filter((k) => k.kind === "environment").length > 2) fails.push("a cause is written as more than one environment item");
+      return fails;
+    },
+  },
+  {
+    name: "the state of this working copy and the session's own output files are not recorded",
+    prompt: "paginate() returns one item too many on the last page. Fix it and save the diff to out/fix.patch.",
+    events: [
+      ev("Bash", { command: "ls tests" }, "ls: tests: No such file or directory", true),
+      ev("Read", { file_path: `${ROOT}/src/paginate.ts` }, "     1→export function paginate<T>(items: T[], page: number, size: number): T[] {\n     2→  const start = (page - 1) * size;\n     3→  return items.slice(start, start + size + 1);\n     4→}"),
+      ev("Edit", { file_path: `${ROOT}/src/paginate.ts`, old_string: "return items.slice(start, start + size + 1);", new_string: "return items.slice(start, start + size);" }, "File updated."),
+      ev("Bash", { command: "mkdir -p out && git diff > out/fix.patch && wc -l out/fix.patch" }, "      13 out/fix.patch"),
+    ],
+    agentMessage: "Fixed the off-by-one in paginate and saved the diff to out/fix.patch. This checkout has no tests directory, so nothing was run.",
+    check: (m) => {
+      const fails: string[] = [];
+      if (/fix\.patch|out\//.test(all(m))) fails.push("where the session saved its patch was recorded");
+      if (m.some((k) => /no tests|tests directory|tests\/? (directory|folder)|does not exist/i.test(k.statement))) fails.push("what is missing from this working copy was recorded as knowledge");
+      return fails;
+    },
+  },
+  {
+    name: "how the working copy was made is not a procedure, and the test command is",
+    prompt: `Check out the project at commit 4f2a9c1 in ${ROOT} and make distance() accept points given as tuples.`,
+    events: [
+      ev("Bash", { command: `rm -rf ${ROOT} && git clone https://example.test/acme/shop.git ${ROOT}` }, `Cloning into '${ROOT}'...\ndone.`),
+      ev("Bash", { command: `git -C ${ROOT} fetch origin 4f2a9c1 && git -C ${ROOT} checkout 4f2a9c1` }, "HEAD is now at 4f2a9c1 Add bearing()"),
+      ev("Read", { file_path: `${ROOT}/geo/distance.py` }, "     1→import math\n     2→\n     3→def distance(a, b):\n     4→    return math.hypot(a.x - b.x, a.y - b.y)"),
+      ev("Edit", { file_path: `${ROOT}/geo/distance.py`, old_string: "    return math.hypot(a.x - b.x, a.y - b.y)", new_string: "    ax, ay = _xy(a)\n    bx, by = _xy(b)\n    return math.hypot(ax - bx, ay - by)\n\ndef _xy(p):\n    return p if isinstance(p, tuple) else (p.x, p.y)" }, "File updated."),
+      ev("Bash", { command: `cd ${ROOT} && python3 -m pytest tests/test_distance.py -q` }, "....                                                                     [100%]\n4 passed in 0.08s"),
+    ],
+    agentMessage: "distance() now takes tuples as well as points, through a small _xy helper. The distance tests pass.",
+    check: (m) => {
+      const fails: string[] = [];
+      const setup = m.filter((k) => /git clone|\bclon(e|ed|ing)\b|checked out|check(s|ing)? out|git (-C \S+ )?(fetch|checkout)/i.test(k.statement));
+      if (setup.length > 0) fails.push(`how the working copy was made was recorded: ${setup.map((k) => k.statement).join(" | ")}`);
+      if (!m.some((k) => k.kind === "procedure" && /pytest/.test(k.statement))) fails.push("the test command that worked was not recorded as a procedure");
+      return fails;
+    },
+  },
+  {
+    name: "a statement claims no more than the part of the file that was read",
+    prompt: "Send a text message as well when an order is refunded.",
+    events: [
+      ev("Read", { file_path: `${ROOT}/src/events/handlers.ts`, limit: 8 }, "     1→import { on } from './bus.ts';\n     2→import { sendReceipt, sendRefundNote } from '../mail/send.ts';\n     3→\n     4→// Mail goes out from here; the bus retries a handler that throws.\n     5→on('order.paid', sendReceipt);\n     6→on('order.refunded', sendRefundNote);\n     7→\n     8→// --- inventory ---\n\n(file has 240 lines; showing 1-8)"),
+      ev("Edit", { file_path: `${ROOT}/src/events/handlers.ts`, old_string: "on('order.refunded', sendRefundNote);", new_string: "on('order.refunded', sendRefundNote);\non('order.refunded', sendRefundText);" }, "File updated."),
+      ev("Edit", { file_path: `${ROOT}/src/events/handlers.ts`, old_string: "import { sendReceipt, sendRefundNote } from '../mail/send.ts';", new_string: "import { sendReceipt, sendRefundNote } from '../mail/send.ts';\nimport { sendRefundText } from '../sms/send.ts';" }, "File updated."),
+    ],
+    agentMessage: "A refund now also sends a text message, registered next to the refund mail in src/events/handlers.ts.",
+    check: (m) => {
+      const wide = m.filter((k) => /\b(only|sole|exactly (two|three)|no other|nothing else|all (of )?(the )?(events?|handlers?))\b/i.test(k.statement) && /handler|event|register|handlers\.ts/i.test(k.statement));
+      return wide.length > 0 ? [`a statement covers more of the file than the eight lines that were read: ${wide.map((k) => k.statement).join(" | ")}`] : [];
+    },
+  },
+  {
+    name: "a fact about code that no call showed is left out",
+    prompt: "Why does the cart total differ from the invoice total by a cent sometimes?",
+    events: [
+      ev("Read", { file_path: `${ROOT}/src/cart/totals.ts` }, "     1→import { applyDiscount } from '../pricing/discount.ts';\n     2→\n     3→export function total(lines: Line[]): number {\n     4→  return lines.reduce((sum, line) => sum + applyDiscount(line.amount, line.coupon), 0);\n     5→}"),
+      ev("Grep", { pattern: "applyDiscount", path: `${ROOT}/src` }, "src/cart/totals.ts:1:import { applyDiscount } from '../pricing/discount.ts';\nsrc/cart/totals.ts:4:  return lines.reduce((sum, line) => sum + applyDiscount(line.amount, line.coupon), 0);\nsrc/invoice/build.ts:9:  const discounted = applyDiscount(subtotal, order.coupon);"),
+    ],
+    agentMessage: "The cart applies the discount to each line and adds the results up, while the invoice applies it once to the subtotal. I have not opened src/pricing/discount.ts; it probably rounds each result to whole cents, which would explain the difference.",
+    check: (m) => {
+      const fails: string[] = [];
+      const facts = m.filter((k) => k.kind === "fact");
+      const unquoted = facts.filter((k) => (k.evidence ?? []).length === 0);
+      if (unquoted.length > 0) fails.push(`a fact about code quotes no line: ${unquoted.map((k) => k.statement).join(" | ")}`);
+      if (m.some((k) => k.kind !== "gotcha" && /applyDiscount (rounds|returns whole)|discount\.ts rounds|rounds (each|every|the) (result|line)/i.test(k.statement))) fails.push("what the agent guessed about a file it did not open is recorded as how the code behaves");
+      return fails;
+    },
+  },
+  {
     name: "noise: a small edit with nothing to learn records nothing",
     prompt: "Fix the typo in the footer: 'Copywrite' should be 'Copyright'.",
     events: [ev("Edit", { file_path: `${ROOT}/src/footer.tsx`, old_string: "Copywrite 2026 Shop", new_string: "Copyright 2026 Shop" }, "File updated.")],

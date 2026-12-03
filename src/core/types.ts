@@ -144,6 +144,12 @@ export interface LinkMeta {
 }
 
 /** Active knowledge found through its scope. */
+/** What a piece of knowledge governs: the files, and the entities by kind and name. */
+export interface Scope {
+  files: string[];
+  entities: { kind: EntityKind; name: string }[];
+}
+
 export interface ScopedKnowledge {
   knowledge: KnowledgeMemory;
   /** The file path or entity name in its scope that matched the lookup. */

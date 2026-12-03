@@ -1,0 +1,35 @@
+diff --git a/sympy/sets/handlers/intersection.py b/sympy/sets/handlers/intersection.py
+index 81690e4..040439d 100644
+--- a/sympy/sets/handlers/intersection.py
++++ b/sympy/sets/handlers/intersection.py
+@@ -409,10 +409,6 @@ def intersection_sets(a, b):
+ def intersection_sets(a, b):
+     return b
+ 
+-@dispatch(FiniteSet, FiniteSet)
+-def intersection_sets(a, b):
+-    return FiniteSet(*(a._elements & b._elements))
+-
+ @dispatch(FiniteSet, Set)
+ def intersection_sets(a, b):
+     try:
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index be1900f..3b89440 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -1401,12 +1401,9 @@ def _handle_finite_sets(args):
+                     # and add this as a new arg
+                     contained = [x for x in symbolic_s_list
+                         if sympify(v.contains(x)) is S.true]
+-                    if contained != symbolic_s_list:
+-                        other.append(
+-                            v - FiniteSet(
+-                            *contained, evaluate=False))
+-                    else:
+-                        pass  # for coverage
++                    rest = v - FiniteSet(*contained, evaluate=False)
++                    if contained != symbolic_s_list or rest:
++                        other.append(rest)
+ 
+             other_sets = Intersection(*other)
+             if not other_sets:

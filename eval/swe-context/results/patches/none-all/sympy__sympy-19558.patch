@@ -1,0 +1,27 @@
+diff --git a/sympy/calculus/util.py b/sympy/calculus/util.py
+index 50a9be1..a44e4ad 100644
+--- a/sympy/calculus/util.py
++++ b/sympy/calculus/util.py
+@@ -1159,14 +1159,14 @@ def __rsub__(self, other):
+     def __mul__(self, other):
+         if isinstance(other, Expr):
+             if isinstance(other, AccumBounds):
+-                return AccumBounds(Min(Mul(self.min, other.min),
+-                                       Mul(self.min, other.max),
+-                                       Mul(self.max, other.min),
+-                                       Mul(self.max, other.max)),
+-                                   Max(Mul(self.min, other.min),
+-                                       Mul(self.min, other.max),
+-                                       Mul(self.max, other.min),
+-                                       Mul(self.max, other.max)))
++                # 0*oo is taken as 0 for interval endpoints
++                def _m(a, b):
++                    if a.is_zero or b.is_zero:
++                        return S.Zero
++                    return Mul(a, b)
++                vals = (_m(self.min, other.min), _m(self.min, other.max),
++                        _m(self.max, other.min), _m(self.max, other.max))
++                return AccumBounds(Min(*vals), Max(*vals))
+             if other is S.Infinity:
+                 if self.min.is_zero:
+                     return AccumBounds(0, oo)

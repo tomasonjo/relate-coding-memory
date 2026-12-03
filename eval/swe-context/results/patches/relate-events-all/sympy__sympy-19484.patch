@@ -1,0 +1,40 @@
+diff --git a/sympy/simplify/simplify.py b/sympy/simplify/simplify.py
+index b79aba3..a3423b5 100644
+--- a/sympy/simplify/simplify.py
++++ b/sympy/simplify/simplify.py
+@@ -392,6 +392,26 @@ def signsimp(expr, evaluate=None):
+     return e
+ 
+ 
++def _sign_abs(expr):
++    """Replace sign(a)*Abs(a) with a in products."""
++    from sympy.functions.elementary.complexes import sign, Abs
++
++    def f(m):
++        d = m.as_powers_dict()
++        new = []
++        for k in list(d):
++            if isinstance(k, sign) and d.get(k) == 1 and d.get(Abs(k.args[0])) == 1:
++                a = k.args[0]
++                new.append(a)
++                d.pop(k)
++                d.pop(Abs(a))
++        if not new:
++            return m
++        from sympy.core.mul import Mul
++        return Mul(*new) * Mul(*[b**e for b, e in d.items()])
++    return expr.replace(lambda x: x.is_Mul and x.has(sign), f)
++
++
+ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, doit=True, **kwargs):
+     """Simplifies the given expression.
+ 
+@@ -583,6 +603,8 @@ def done(e):
+     if not isinstance(expr, handled):
+         return done(expr)
+ 
++    expr = _sign_abs(expr)
++
+     if not expr.is_commutative:
+         expr = nc_simplify(expr)
+ 

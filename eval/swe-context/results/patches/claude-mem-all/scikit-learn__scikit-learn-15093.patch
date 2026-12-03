@@ -1,0 +1,17 @@
+diff --git a/sklearn/utils/validation.py b/sklearn/utils/validation.py
+index 4b953cd..351c1a6 100644
+--- a/sklearn/utils/validation.py
++++ b/sklearn/utils/validation.py
+@@ -465,6 +465,12 @@ def check_array(array, accept_sparse=False, accept_large_sparse=True,
+         if dtype_orig is not None and dtype_orig in dtype:
+             # no dtype conversion required
+             dtype = None
++        elif (dtype_orig is None and dtypes_orig is not None and
++                len(dtypes_orig) > 0 and
++                all(dt in dtype for dt in dtypes_orig) and
++                len(set(dtypes_orig)) == 1):
++            # DataFrame whose columns all share an accepted dtype
++            dtype = None
+         else:
+             # dtype conversion required. Let's select the first element of the
+             # list of accepted types.

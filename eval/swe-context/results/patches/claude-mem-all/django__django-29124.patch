@@ -1,0 +1,15 @@
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index ad436cf..43dfe30 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -449,7 +449,10 @@ class ModelOptionOperation(ModelOperation):
+ 
+ class FieldRelatedOptionOperation(ModelOptionOperation):
+     def reduce(self, operation, app_label=None):
++        # Don't move past a RemoveField: the field may still be referenced by
++        # the previous value of the option, so it must be altered first.
+         if (isinstance(operation, FieldOperation) and
++                not isinstance(operation, RemoveField) and
+                 self.name_lower == operation.model_name_lower and
+                 not self.references_field(operation.model_name, operation.name)):
+             return [operation, self]

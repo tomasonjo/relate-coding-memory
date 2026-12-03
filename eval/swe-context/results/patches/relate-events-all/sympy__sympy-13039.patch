@@ -1,0 +1,19 @@
+diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py
+index 09e2b00..13948ad 100644
+--- a/sympy/printing/pretty/pretty.py
++++ b/sympy/printing/pretty/pretty.py
+@@ -936,9 +936,11 @@ def _print_BasisDependent(self, expr):
+             if '\n' in partstr:
+                 tempstr = partstr
+                 tempstr = tempstr.replace(vectstrs[i], '')
+-                tempstr = tempstr.replace(u'\N{RIGHT PARENTHESIS UPPER HOOK}',
+-                                          u'\N{RIGHT PARENTHESIS UPPER HOOK}'
+-                                          + ' ' + vectstrs[i])
++                ext = u'\N{RIGHT PARENTHESIS EXTENSION}'
++                hook = u'\N{RIGHT PARENTHESIS UPPER HOOK}'
++                # put the basis vector next to the middle of the parenthesis
++                target = ext if ext in tempstr else hook
++                tempstr = tempstr.replace(target, target + ' ' + vectstrs[i], 1)
+                 o1[i] = tempstr
+         o1 = [x.split('\n') for x in o1]
+         n_newlines = max([len(x) for x in o1])

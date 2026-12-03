@@ -1,0 +1,13 @@
+diff --git a/seaborn/_stats/regression.py b/seaborn/_stats/regression.py
+index 7b7ddc8..08577a7 100644
+--- a/seaborn/_stats/regression.py
++++ b/seaborn/_stats/regression.py
+@@ -23,6 +23,8 @@ class PolyFit(Stat):
+ 
+         x = data["x"]
+         y = data["y"]
++        mask = x.notna() & y.notna()
++        x, y = x[mask], y[mask]
+         if x.nunique() <= self.order:
+             # TODO warn?
+             xx = yy = []

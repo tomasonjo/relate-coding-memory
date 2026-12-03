@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import type { Embedder } from "../src/core/search.ts";
 import type { KnowledgeKind, KnowledgeMemory, NewKnowledge } from "../src/core/types.ts";
-import { formatSessionContext, SETUP_TITLE } from "../src/pipeline/format.ts";
+import { formatSearchResults, formatSessionContext, SETUP_TITLE } from "../src/pipeline/format.ts";
 import { RecallService } from "../src/pipeline/recall.ts";
 import { LexicalIndex, stem, tokenize } from "../src/search/lexical.ts";
 import { VectorIndex } from "../src/search/vectors.ts";
@@ -226,6 +226,48 @@ test("session context lists what it takes to run things apart, the environment b
     `- [procedure #${command.id}] Run the tests with: pnpm test`,
   ]);
   assert.equal(SETUP_TITLE, "## Running things here");
+});
+
+test("a gotcha about a command alone is listed with how things are run, without its reason", () => {
+  const { add, recall } = setup(false);
+  const command = add(knowledge("Run the tests with: pnpm test", { kind: "procedure" }));
+  const pitfall = add(knowledge("python fails with 'No module named pytest'; use python3", {
+    kind: "gotcha", rationale: "The bare python is 2.7 here.", appliesTo: { entities: [{ kind: "command", name: "python" }, { kind: "error", name: "No module named pytest" }] },
+  }));
+  const trap = add(knowledge("retry() must skip delivery ids it has handled", { kind: "gotcha", rationale: "Webhooks are redelivered.", appliesTo: { files: ["src/retry.ts"] } }));
+  const mixed = add(knowledge("npm test hangs unless src/db.ts closes its pool", {
+    kind: "gotcha", appliesTo: { files: ["src/db.ts"], entities: [{ kind: "command", name: "npm test" }] },
+  }));
+  const node = add(knowledge("The tests need Node 22 or later", { kind: "environment" }));
+  const text = recall.sessionContext(P) as string;
+  assert.deepEqual(text.split("\n").slice(2), [
+    "",
+    "## What currently holds",
+    `- [gotcha #${mixed.id}] npm test hangs unless src/db.ts closes its pool`,
+    `- [gotcha #${trap.id}] retry() must skip delivery ids it has handled Why: Webhooks are redelivered.`,
+    "",
+    SETUP_TITLE,
+    `- [environment #${node.id}] The tests need Node 22 or later`,
+    `- [gotcha #${pitfall.id}] python fails with 'No module named pytest'; use python3`,
+    `- [procedure #${command.id}] Run the tests with: pnpm test`,
+  ]);
+});
+
+test("a search result names the files it governs, or the ones it was learned from", async () => {
+  const { add, recall } = setup();
+  const governs = add(knowledge("The keepalive timeout is 65 seconds", { kind: "fact", appliesTo: { files: ["src/http/server.ts"] }, files: [{ path: "src/http/config.ts", mode: "read" }] }));
+  const learned = add(knowledge("The keepalive probe runs every 10 seconds", { kind: "fact", files: [{ path: "src/http/probe.ts", mode: "read" }] }));
+  const nowhere = add(knowledge("Keepalive is off in tests", { kind: "convention" }));
+  await recall.idle();
+  const results = await recall.search(P, "keepalive");
+  const files = new Map(results.map((r) => [r.memory.id, r.files]));
+  assert.deepEqual(files.get(governs.id), ["src/http/server.ts"]);
+  assert.deepEqual(files.get(learned.id), ["src/http/probe.ts"]);
+  assert.equal(files.get(nowhere.id), undefined);
+  const text = formatSearchResults("keepalive", results);
+  assert.match(text, /· files: src\/http\/server\.ts\n/);
+  const lines = text.split("\n");
+  assert.doesNotMatch(lines[lines.findIndex((l) => l.includes(`#${nowhere.id}`)) + 1] as string, /files:/);
 });
 
 test("a project that only knows how it is run still gets that at session start", () => {

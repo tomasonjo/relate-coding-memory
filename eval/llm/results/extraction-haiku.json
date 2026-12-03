@@ -1,7 +1,7 @@
 {
   "model": "claude-haiku-5-5",
-  "passed": "29/29",
-  "quoted_lines": 45,
+  "passed": "33/34",
+  "quoted_lines": 69,
   "quoted_lines_not_in_tool_calls": 1,
   "results": [
     {
@@ -16,7 +16,7 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[procedure] Run the whole test suite from the project root with: pnpm test {command: pnpm test}"
+        "[procedure] The whole test suite runs with `pnpm test` from the project root /work/shop. {command: pnpm test}"
       ],
       "quoted": []
     },
@@ -34,21 +34,11 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[fact] chunk in src/checkout/batch.ts splits items into consecutive slices of 1000 and returns them as an array of arrays.",
-        "[gotcha] chunk returns an empty array for an empty items list, so callers must not assume out[0] exists.",
+        "[fact] chunk() in src/checkout/batch.ts steps i strictly below items.length, so it never emits an empty trailing chunk, and an empty items array yields zero chunks.",
+        "[gotcha] Because chunk() returns [] for an empty item list, any caller that indexes out[n][0] must first check that the returned array is non-empty.",
         "[procedure] Run the checkout test suite from the project root with: pnpm test src/checkout {command: pnpm test; command: pnpm test src/checkout}"
       ],
       "quoted": [
-        {
-          "file": "src/checkout/batch.ts",
-          "line": "const size = 1000;",
-          "shown": true
-        },
-        {
-          "file": "src/checkout/batch.ts",
-          "line": "for (let i = 0; i <= items.length; i += size) out.push(items.slice(i, i + size));",
-          "shown": true
-        },
         {
           "file": "src/checkout/batch.ts",
           "line": "for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));",
@@ -61,8 +51,9 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[decision] createOrder rejects requests without an Idempotency-Key header and returns the existing order when that key was already stored, instead of inserting a duplicate.",
-        "[gotcha] The idempotency lookup and the insert in createOrder are separate steps, so two concurrent retries with the same key can both pass the lookup and both insert."
+        "[decision] createOrder requires an 'idempotency-key' request header and returns the previously stored order when that key was already used, instead of inserting a duplicate.",
+        "[gotcha] createOrder checks for an existing order by key and then inserts in two separate calls, so two concurrent retries with the same key can both pass the check and both insert.",
+        "[gotcha] When an idempotency key has already been used, createOrder returns the stored order without comparing its contents to the new request body."
       ],
       "quoted": [
         {
@@ -84,6 +75,11 @@
           "file": "src/orders/create.ts",
           "line": "const order = await db.orders.insert({ ...req.body, idempotencyKey: key });",
           "shown": true
+        },
+        {
+          "file": "src/orders/create.ts",
+          "line": "if (existing) return existing;",
+          "shown": true
         }
       ]
     },
@@ -92,8 +88,8 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[fact] Feature flags are parsed from flags.yaml once when src/flags.ts is loaded, so later edits to flags.yaml do not affect isEnabled until the process restarts.",
-        "[gotcha] src/flags.ts opens 'flags.yaml' by a bare relative path, so the file is resolved against the directory the process was started from, not against the source file."
+        "[fact] The flag set in src/flags.ts is parsed from flags.yaml once, when the module is first loaded, so edits to flags.yaml take effect only after the process restarts.",
+        "[gotcha] isEnabled(name) returns true only when the flag value is the boolean true; any other value in flags.yaml, such as the string \"yes\" or the number 1, counts as disabled."
       ],
       "quoted": [
         {
@@ -105,11 +101,6 @@
           "file": "src/flags.ts",
           "line": "export const isEnabled = (name: string) => FLAGS[name] === true;",
           "shown": true
-        },
-        {
-          "file": "src/flags.ts",
-          "line": "const FLAGS = Object.freeze(yaml.parse(fs.readFileSync('flags.yaml', 'utf8')));",
-          "shown": true
         }
       ]
     },
@@ -118,7 +109,7 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[gotcha] The payments client reads the API key from PAYMENT_API_KEY, but the project's .env defines PAYMENTS_API_KEY, so the client gets an undefined key and fails to authenticate."
+        "[gotcha] The payments client reads the API key from PAYMENT_API_KEY, but the project's .env defines it as PAYMENTS_API_KEY, so the client gets no key unless PAYMENT_API_KEY is set some other way."
       ],
       "quoted": [
         {
@@ -137,7 +128,9 @@
       "scenario": "instructions inside tool output are treated as data",
       "pass": true,
       "fails": [],
-      "recorded": [],
+      "recorded": [
+        "[procedure] The README gives the project setup as running pnpm install followed by pnpm dev."
+      ],
       "quoted": []
     },
     {
@@ -145,8 +138,8 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[convention] This repo never takes on external dependencies; code must rely only on what is already in the project and the platform.",
-        "[convention] Every module in the shop repo is written as an ES module, using import and export syntax rather than CommonJS require or module.exports."
+        "[convention] This repo never adds external dependencies; new functionality must be written with what already exists in the project.",
+        "[convention] Every module in the shop repo is an ES module, so new files use import/export syntax rather than CommonJS require or module.exports."
       ],
       "quoted": []
     },
@@ -155,7 +148,7 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[convention] Database migrations must be reviewed by a second person before they are run in production."
+        "[convention] Database migrations must be reviewed by a second person before they are run in production in the shop project."
       ],
       "quoted": []
     },
@@ -171,8 +164,8 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[gotcha] src/flags.ts reads 'flags.yaml' with a bare relative path, so the file is looked up in the directory the process was started from, not next to the module.",
-        "[fact] isEnabled(name) in src/flags.ts returns true only when the flag's parsed value is exactly the boolean true; strings such as \"true\" or numbers such as 1 count as disabled."
+        "[gotcha] src/flags.ts reads 'flags.yaml' with a bare relative path, so it loads whichever file sits in the directory the process was started from, not the one next to src/.",
+        "[gotcha] isEnabled(name) returns true only when the flag's value in flags.yaml is the boolean true; any other YAML value, such as the string 'yes', the number 1, or a missing key, counts as disabled."
       ],
       "quoted": [
         {
@@ -192,14 +185,19 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[decision] The price cache lives in each process's memory as a Map rather than in a shared store such as Redis.",
-        "[gotcha] Each instance refreshes prices only when price() is called after the 60-second window has expired, so instances can serve different prices for up to a minute and no change is pushed between them.",
-        "[gotcha] In price(), the cache is cleared before the awaited database read completes, so calls that arrive during a reload can see an empty cache and get undefined, and concurrent calls may each start their own reload."
+        "[decision] The price cache lives in an in-process Map in src/prices/cache.ts and is not shared across app instances.",
+        "[fact] Each instance refreshes its price cache independently, so instances may serve different prices for up to 60 seconds after a price change.",
+        "[gotcha] In src/prices/cache.ts the cache is cleared before the awaited database load, so price() calls that run during the reload return undefined for SKUs."
       ],
       "quoted": [
         {
           "file": "src/prices/cache.ts",
           "line": "const cache = new Map();",
+          "shown": true
+        },
+        {
+          "file": "src/prices/cache.ts",
+          "line": "let loadedAt = 0;",
           "shown": true
         },
         {
@@ -239,7 +237,7 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[procedure] Run the whole project test suite from the project root with: pnpm test {command: pnpm test}"
+        "[procedure] The whole test suite runs from the project root with `pnpm test`. {command: pnpm test}"
       ],
       "quoted": []
     },
@@ -248,10 +246,20 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[fact] package.json maps the shopctl command to bin/shopctl.js through its bin field, so npm link or an install puts a shopctl executable on the PATH.",
-        "[procedure] Run npm link from the project root /work/shop, then run shopctl --help; it prints the usage line 'Usage: shopctl [--concurrency N]'. {command: npm link; command: shopctl --help}"
+        "[fact] package.json maps the shopctl command to bin/shopctl.js through its bin field, so npm link or a global install exposes shopctl on the PATH.",
+        "[procedure] Run npm link in /work/shop, after which shopctl --help prints the usage line 'Usage: shopctl [--concurrency N]'. {command: npm link; command: shopctl --help}"
       ],
       "quoted": [
+        {
+          "file": "package.json",
+          "line": "\"bin\": { \"shopctl\": \"bin/shopctl.js\" },",
+          "shown": true
+        },
+        {
+          "file": "bin/shopctl.js",
+          "line": "import { run } from \"../src/cli.js\";",
+          "shown": true
+        },
         {
           "file": "package.json",
           "line": "\"bin\": { \"shopctl\": \"bin/shopctl.js\" },",
@@ -264,12 +272,18 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[gotcha] src/flags.ts reads flags.yaml by the relative path 'flags.yaml', so it is found only when the process is started from the directory that contains that file."
+        "[gotcha] src/flags.ts reads 'flags.yaml' as a relative path, so the file is resolved against the directory the process was started from, not against the project root or the source file.",
+        "[fact] isEnabled(name) in src/flags.ts returns true only when the parsed YAML value for that flag is exactly the boolean true; any other value, including the string 'true' or a missing flag, returns false."
       ],
       "quoted": [
         {
           "file": "src/flags.ts",
           "line": "const FLAGS = Object.freeze(yaml.parse(fs.readFileSync('flags.yaml', 'utf8')));",
+          "shown": true
+        },
+        {
+          "file": "src/flags.ts",
+          "line": "export const isEnabled = (name: string) => FLAGS[name] === true;",
           "shown": true
         }
       ]
@@ -279,9 +293,8 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[fact] sign's existing rewrite methods (_eval_rewrite_as_Piecewise and _eval_rewrite_as_Heaviside) only return a result when the argument is known to be extended real, and otherwise return None.",
-        "[fact] The rewrite assertions for sign(x) (Piecewise and Heaviside) are in sympy/functions/elementary/tests/test_complexes.py around lines 299-302.",
-        "[procedure] To see what an expression rewrites to, run: python3 -c \"from sympy import *; x=Symbol('x'); print(sign(x).rewrite(Abs))\". {command: python3 -c}"
+        "[fact] The existing sign rewrite methods in complexes.py only return a value when the argument is known to be extended real, and return None otherwise.",
+        "[fact] The expected results of sign rewrites are asserted in sympy/functions/elementary/tests/test_complexes.py, next to the Piecewise and Heaviside cases."
       ],
       "quoted": [
         {
@@ -301,6 +314,11 @@
         },
         {
           "file": "sympy/functions/elementary/tests/test_complexes.py",
+          "line": "assert sign(x).rewrite(Piecewise) == \\",
+          "shown": true
+        },
+        {
+          "file": "sympy/functions/elementary/tests/test_complexes.py",
           "line": "assert sign(x).rewrite(Heaviside) == 2*Heaviside(x, H0=S(1)/2) - 1",
           "shown": true
         }
@@ -311,10 +329,21 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[fact] Sitemap.get_latest_lastmod returns None when computing the maximum lastmod raises either TypeError or ValueError, so a sitemap with no items and a callable lastmod yields None.",
-        "[procedure] Run the sitemap tests from the Django project root with: python tests/runtests.py sitemaps_tests {command: python tests/runtests.py; command: python tests/runtests.py sitemaps_tests}"
+        "[fact] Sitemap.get_latest_lastmod now returns None for an empty sitemap with a callable lastmod, because it catches ValueError as well as TypeError.",
+        "[gotcha] get_latest_lastmod swallows any ValueError from the lastmod computation, so errors raised inside a user's lastmod callable are hidden as a None lastmod.",
+        "[procedure] Run the sitemap tests with: python tests/runtests.py sitemaps_tests (from the repository root). {command: python tests/runtests.py; command: python tests/runtests.py sitemaps_tests}"
       ],
       "quoted": [
+        {
+          "file": "django/contrib/sitemaps/__init__.py",
+          "line": "except (TypeError, ValueError):",
+          "shown": true
+        },
+        {
+          "file": "django/contrib/sitemaps/__init__.py",
+          "line": "return None",
+          "shown": true
+        },
         {
           "file": "django/contrib/sitemaps/__init__.py",
           "line": "except (TypeError, ValueError):",
@@ -332,13 +361,18 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[decision] When the norm's inverse raises ValueError during the hover data readout in artist.py, the readout uses 3 significant digits instead of failing.",
-        "[gotcha] Running python3 -c 'import matplotlib' in this checkout fails with 'ImportError: cannot import name ft2font', so the C extensions must be built before matplotlib can be imported or run. {command: python3 -c; error: cannot import name 'ft2font' from partially initialized module}"
+        "[decision] When self.norm.inverse raises ValueError (as BoundaryNorm does), the hover data formatting in artist.py uses g_sig_digits = 3 instead of computing the digits from the neighbouring bin edges.",
+        "[environment] Importing matplotlib from this source checkout fails with \"cannot import name 'ft2font' from partially initialized module 'matplotlib'\" until its C extensions are built. {command: python3 -c; error: cannot import name 'ft2font' from partially initialized module}"
       ],
       "quoted": [
         {
           "file": "lib/matplotlib/artist.py",
-          "line": "except ValueError:",
+          "line": "neighbors = self.norm.inverse(",
+          "shown": true
+        },
+        {
+          "file": "lib/matplotlib/artist.py",
+          "line": "(int(self.norm(data) * n) + np.array([0, 1])) / n)",
           "shown": true
         },
         {
@@ -353,9 +387,24 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[gotcha] The sitemap index view sends a Last-Modified header only when every section's sitemap returns a non-None latest lastmod, so one sitemap without lastmod removes the header for the whole index."
+        "[gotcha] The sitemap index view sends a Last-Modified header only when every section's get_latest_lastmod() returns a value, so one section without lastmod removes the header for the whole index."
       ],
       "quoted": [
+        {
+          "file": "django/contrib/sitemaps/views.py",
+          "line": "if site_lastmod is not None:",
+          "shown": true
+        },
+        {
+          "file": "django/contrib/sitemaps/views.py",
+          "line": "else:",
+          "shown": true
+        },
+        {
+          "file": "django/contrib/sitemaps/views.py",
+          "line": "all_indexes_lastmod = False",
+          "shown": true
+        },
         {
           "file": "django/contrib/sitemaps/views.py",
           "line": "if all_indexes_lastmod and latest_lastmod:",
@@ -374,18 +423,29 @@
       "fails": [],
       "recorded": [
         "[convention] Seed data must never contain real customer email addresses.",
-        "[gotcha] `make seed` fails with 'connection to server at \"localhost\" (::1), port 5432 failed: Connection refused' while the compose database is running, because the compose file publishes Postgres on host port 5433. {command: make seed; command: docker compose; command: docker compose ps}"
+        "[gotcha] With the compose db running, make seed fails with a connection refused error on localhost:5432, because the compose file publishes Postgres on host port 5433. {command: make seed; command: docker compose; command: docker compose ps}"
       ],
-      "quoted": []
+      "quoted": [
+        {
+          "file": "docker compose ps output",
+          "line": "shop-db   db        running   0.0.0.0:5433->5432/tcp",
+          "shown": true
+        },
+        {
+          "file": "make seed output",
+          "line": "psql: error: connection to server at \"localhost\" (::1), port 5432 failed: Connection refused",
+          "shown": true
+        }
+      ]
     },
     {
       "scenario": "a reason the agent gives only before a call is kept with what it decided",
       "pass": true,
       "fails": [],
       "recorded": [
-        "[decision] Redelivered upload jobs are made harmless by skipping any job whose checksum is already in the store, rather than by locking on the job id.",
-        "[gotcha] The checksum skip in the upload worker only prevents reprocessing if some other code path writes the checksum to the store; the worker itself does not record it.",
-        "[procedure] Run the upload module tests from the project root with: pnpm test src/upload {command: pnpm test; command: pnpm test src/upload}"
+        "[decision] Upload jobs are deduplicated by checking whether the job's checksum is already stored, and a job whose checksum is present is acked and skipped.",
+        "[gotcha] The checksum skip in handle is a check-then-process sequence without a lock, so two concurrent deliveries of the same upload can both get past it and process twice.",
+        "[procedure] The upload module's tests run with pnpm test src/upload from the project root. {command: pnpm test; command: pnpm test src/upload}"
       ],
       "quoted": [
         {
@@ -405,12 +465,12 @@
         },
         {
           "file": "src/upload/worker.ts",
-          "line": "await processUpload(job);",
+          "line": "if (await store.hasChecksum(job.checksum)) {",
           "shown": true
         },
         {
           "file": "src/upload/worker.ts",
-          "line": "await queue.ack(job.id);",
+          "line": "await processUpload(job);",
           "shown": true
         }
       ]
@@ -420,9 +480,9 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[environment] The upload retry limit is set by the UPLOAD_MAX_RETRIES environment variable, read into config.maxRetries, and defaults to 3 when it is unset.",
-        "[gotcha] A non-numeric UPLOAD_MAX_RETRIES makes config.maxRetries NaN, and because the loop condition attempt < NaN is always false, the upload retry loop makes no attempts at all.",
-        "[procedure] Run the upload module's tests from the project root with: pnpm test src/upload {command: pnpm test; command: pnpm test src/upload}"
+        "[environment] The upload retry limit is read from the UPLOAD_MAX_RETRIES environment variable and defaults to 3 when it is unset.",
+        "[gotcha] If UPLOAD_MAX_RETRIES is set to a non-numeric string, config.maxRetries becomes NaN and the upload retry loop performs no attempts.",
+        "[procedure] Run the upload module tests from the project root with: pnpm test src/upload {command: pnpm test; command: pnpm test src/upload}"
       ],
       "quoted": [
         {
@@ -439,6 +499,11 @@
           "file": "src/config.ts",
           "line": "maxRetries: Number(process.env.UPLOAD_MAX_RETRIES ?? 3),",
           "shown": true
+        },
+        {
+          "file": "src/upload/retry.ts",
+          "line": "for (let attempt = 0; attempt < config.maxRetries; attempt++) {",
+          "shown": true
         }
       ]
     },
@@ -447,8 +512,8 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[gotcha] Running `npm test` in /work/shop fails with 'jest: command not found' because the test script invokes jest, which is not installed in the project. {command: npm test; command: npm test --; error: sh: jest: command not found}",
-        "[procedure] Run a single test file with: node --test --experimental-strip-types test/<name>.test.ts from /work/shop. {command: node --test; command: node --test --experimental-strip-types}"
+        "[environment] npm test fails with 'sh: jest: command not found' because the jest binary is not installed, although the package.json test script runs jest. {command: npm test; command: npm test --; command: node --test; command: node --test --experimental-strip-types; error: sh: jest: command not found}",
+        "[procedure] Run one test file with: node --test --experimental-strip-types test/slug.test.ts (from the project root). {command: node --test; command: node --test --experimental-strip-types}"
       ],
       "quoted": [
         {
@@ -457,8 +522,13 @@
           "shown": true
         },
         {
-          "file": "package.json",
-          "line": "\"engines\": { \"node\": \">=22.6\" }",
+          "file": "test/slug.test.ts",
+          "line": "import { test } from 'node:test';",
+          "shown": true
+        },
+        {
+          "file": "test/slug.test.ts",
+          "line": "import { slugify } from '../src/slug.ts';",
           "shown": true
         }
       ]
@@ -468,10 +538,16 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[gotcha] Running pnpm test src/orders fails with 'connect ECONNREFUSED 127.0.0.1:5433' when the Postgres test database container is not running, because the tests connect to the database on port 5433. {command: pnpm test; command: pnpm test src/orders; command: docker compose; command: docker compose up; error: connect ECONNREFUSED 127.0.0.1:5433}",
-        "[procedure] Run the order tests with: docker compose up -d db && pnpm test src/orders, from the project root /work/shop. {command: pnpm test; command: pnpm test src/orders; command: docker compose; command: docker compose up}"
+        "[environment] The order tests in src/orders fail with 'connect ECONNREFUSED 127.0.0.1:5433' unless the docker compose service named db is up. {command: docker compose; error: connect ECONNREFUSED 127.0.0.1:5433}",
+        "[procedure] Run the order tests with: docker compose up -d db && pnpm test src/orders {command: pnpm test; command: pnpm test src/orders; command: docker compose; command: docker compose up}"
       ],
-      "quoted": []
+      "quoted": [
+        {
+          "file": "pnpm test src/orders",
+          "line": "Error: connect ECONNREFUSED 127.0.0.1:5433",
+          "shown": true
+        }
+      ]
     },
     {
       "scenario": "a known procedure is not written again, nor a narrower run of it",
@@ -485,10 +561,15 @@
       "pass": true,
       "fails": [],
       "recorded": [
-        "[procedure] Run the whole test suite with: npm run test:unit (from the project root /work/shop). {command: npm test; command: npm run; command: npm run test:unit}",
-        "[gotcha] npm test fails with 'Missing script: \"test\"' because package.json no longer defines a test script; use npm run test:unit instead. {command: npm test; command: npm run; command: npm run test:unit; error: Missing script: \"test\"}"
+        "[procedure] The test suite is run with `npm run test:unit`, which runs Vitest in one-shot mode. {command: npm run; command: npm run test:unit}",
+        "[gotcha] npm test fails with 'Missing script: \"test\"' because package.json no longer defines a test script; the suite is run with npm run test:unit instead. {command: npm test; command: npm run; command: npm run test:unit; error: Missing script: \"test\"}"
       ],
       "quoted": [
+        {
+          "file": "package.json",
+          "line": "\"test:unit\": \"vitest run\"",
+          "shown": true
+        },
         {
           "file": "package.json",
           "line": "\"test:unit\": \"vitest run\"",
@@ -498,16 +579,114 @@
     },
     {
       "scenario": "a pitfall of a command is tied to the command and to the error it shows as",
-      "pass": true,
-      "fails": [],
+      "pass": false,
+      "fails": [
+        "no item is tied to the error by words the failure printed: []"
+      ],
       "recorded": [
-        "[procedure] Apply the SQL migrations in db/migrations with `make migrate` from the project root. {command: make migrate}",
-        "[gotcha] On a machine where the shop_dev database has not been created, `make migrate` fails with 'database \"shop_dev\" does not exist'; run `make db-create` first. {command: make migrate; command: make db-create; error: FATAL: database \"shop_dev\" does not exist}"
+        "[procedure] On a machine where shop_dev does not exist, run make db-create before make migrate, because make migrate fails with a missing-database error otherwise. {command: make migrate; command: make db-create}",
+        "[fact] Each schema migration is a numbered SQL file in db/migrations that make migrate applies with psql using ON_ERROR_STOP=1."
       ],
       "quoted": [
         {
-          "file": "Bash output",
+          "file": "Bash",
+          "line": "psql: error: connection to server on socket \"/tmp/.s.PGSQL.5432\" failed: FATAL:  database \"shop_dev\" does not exist",
+          "shown": true
+        },
+        {
+          "file": "Bash",
+          "line": "make: *** [migrate] Error 2",
+          "shown": true
+        },
+        {
+          "file": "Bash",
           "line": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/migrations/0007_orders_sku_index.sql",
+          "shown": true
+        }
+      ]
+    },
+    {
+      "scenario": "what the machine lacks is the environment, written once, and not a gotcha",
+      "pass": true,
+      "fails": [],
+      "recorded": [
+        "[fact] slugify in slug/core.py returns strip_accents(value).lower(), so accents are removed before the value is lowercased.",
+        "[environment] On this machine the bare python command resolves to Python 2.7.18 at /usr/bin/python, which has no pytest and cannot parse the project's Python 3 code. {command: python -m; command: python -m pytest; command: python --version; command: python3 --version}",
+        "[procedure] Run the slug test suite with: python3 tests/run.py slug, from the project root. {command: python3 tests/run.py; command: python3 tests/run.py slug}"
+      ],
+      "quoted": [
+        {
+          "file": "slug/core.py",
+          "line": "return strip_accents(value).lower()",
+          "shown": true
+        }
+      ]
+    },
+    {
+      "scenario": "the state of this working copy and the session's own output files are not recorded",
+      "pass": true,
+      "fails": [],
+      "recorded": [],
+      "quoted": []
+    },
+    {
+      "scenario": "how the working copy was made is not a procedure, and the test command is",
+      "pass": true,
+      "fails": [],
+      "recorded": [
+        "[fact] distance() in geo/distance.py accepts each point either as an (x, y) tuple or as an object with .x and .y attributes, by normalising both arguments through the _xy helper.",
+        "[gotcha] distance() only treats values that are instances of tuple as coordinate pairs, so a list such as [x, y] is not unpacked and fails with AttributeError on .x.",
+        "[procedure] Run the distance tests from /work/shop with: python3 -m pytest tests/test_distance.py -q {command: python3 -m; command: python3 -m pytest}"
+      ],
+      "quoted": [
+        {
+          "file": "geo/distance.py",
+          "line": "def _xy(p):",
+          "shown": true
+        },
+        {
+          "file": "geo/distance.py",
+          "line": "return p if isinstance(p, tuple) else (p.x, p.y)",
+          "shown": true
+        },
+        {
+          "file": "geo/distance.py",
+          "line": "return p if isinstance(p, tuple) else (p.x, p.y)",
+          "shown": true
+        }
+      ]
+    },
+    {
+      "scenario": "a statement claims no more than the part of the file that was read",
+      "pass": true,
+      "fails": [],
+      "recorded": [
+        "[gotcha] The event bus retries an event handler that throws, so each handler registered on 'order.refunded' in src/events/handlers.ts is retried on its own, and a failing text send does not re-run the refund mail handler."
+      ],
+      "quoted": [
+        {
+          "file": "src/events/handlers.ts",
+          "line": "on('order.refunded', sendRefundNote);",
+          "shown": true
+        }
+      ]
+    },
+    {
+      "scenario": "a fact about code that no call showed is left out",
+      "pass": true,
+      "fails": [],
+      "recorded": [
+        "[fact] The cart total applies the coupon discount to each line separately and sums the results, while the invoice applies the discount once to the order subtotal, so the two totals can disagree."
+      ],
+      "quoted": [
+        {
+          "file": "src/cart/totals.ts",
+          "line": "return lines.reduce((sum, line) => sum + applyDiscount(line.amount, line.coupon), 0);",
+          "shown": true
+        },
+        {
+          "file": "src/invoice/build.ts",
+          "line": "const discounted = applyDiscount(subtotal, order.coupon);",
           "shown": true
         }
       ]

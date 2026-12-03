@@ -1,0 +1,17 @@
+diff --git a/src/_pytest/tmpdir.py b/src/_pytest/tmpdir.py
+index 29c7e19..1445833 100644
+--- a/src/_pytest/tmpdir.py
++++ b/src/_pytest/tmpdir.py
+@@ -154,9 +154,11 @@ def get_user() -> Optional[str]:
+     import getpass
+ 
+     try:
+-        return getpass.getuser()
++        user = getpass.getuser()
+     except (ImportError, KeyError):
+         return None
++    # The name may contain characters illegal in paths (e.g. "DOMAIN\\user").
++    return re.sub(r"[\W]", "_", user)
+ 
+ 
+ def pytest_configure(config: Config) -> None:

@@ -1,0 +1,99 @@
+diff --git a/django/contrib/sitemaps/__init__.py b/django/contrib/sitemaps/__init__.py
+index 7ad0f31..a2df6be 100644
+--- a/django/contrib/sitemaps/__init__.py
++++ b/django/contrib/sitemaps/__init__.py
+@@ -152,6 +152,17 @@ class Sitemap:
+                 )
+         return site.domain
+ 
++    def get_latest_lastmod(self):
++        if not hasattr(self, "lastmod"):
++            return None
++        if callable(self.lastmod):
++            try:
++                return max([self.lastmod(item) for item in self.items()])
++            except (TypeError, ValueError):
++                return None
++        else:
++            return self.lastmod
++
+     def get_urls(self, page=1, site=None, protocol=None):
+         protocol = self.get_protocol(protocol)
+         domain = self.get_domain(site)
+diff --git a/django/contrib/sitemaps/templates/sitemap_index.xml b/django/contrib/sitemaps/templates/sitemap_index.xml
+index f19e622..7aa093a 100644
+--- a/django/contrib/sitemaps/templates/sitemap_index.xml
++++ b/django/contrib/sitemaps/templates/sitemap_index.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+-{% for location in sitemaps %}<sitemap><loc>{{ location }}</loc></sitemap>{% endfor %}
++{% for site in sitemaps %}<sitemap><loc>{{ site.location }}</loc>{% if site.lastmod %}<lastmod>{{ site.lastmod|date:"c" }}</lastmod>{% endif %}</sitemap>{% endfor %}
+ </sitemapindex>
+diff --git a/django/contrib/sitemaps/views.py b/django/contrib/sitemaps/views.py
+index 1370498..36286f6 100644
+--- a/django/contrib/sitemaps/views.py
++++ b/django/contrib/sitemaps/views.py
+@@ -1,4 +1,5 @@
+ import datetime
++from collections import namedtuple
+ from functools import wraps
+ 
+ from django.contrib.sites.shortcuts import get_current_site
+@@ -10,6 +11,9 @@ from django.utils import timezone
+ from django.utils.http import http_date
+ 
+ 
++SitemapIndexItem = namedtuple('SitemapIndexItem', 'location lastmod')
++
++
+ def x_robots_tag(func):
+     @wraps(func)
+     def inner(request, *args, **kwargs):
+@@ -27,6 +31,8 @@ def index(request, sitemaps,
+     req_protocol = request.scheme
+     req_site = get_current_site(request)
+ 
++    lastmod = None
++    all_indexes_lastmod = True
+     sites = []  # all sections' sitemap URLs
+     for section, site in sitemaps.items():
+         # For each section label, add links of all pages of its sitemap
+@@ -36,13 +42,33 @@ def index(request, sitemaps,
+         protocol = req_protocol if site.protocol is None else site.protocol
+         sitemap_url = reverse(sitemap_url_name, kwargs={'section': section})
+         absolute_url = '%s://%s%s' % (protocol, req_site.domain, sitemap_url)
+-        sites.append(absolute_url)
++        site_lastmod = site.get_latest_lastmod()
++        if all_indexes_lastmod:
++            if site_lastmod is not None:
++                if not isinstance(site_lastmod, datetime.datetime):
++                    site_lastmod = datetime.datetime.combine(
++                        site_lastmod, datetime.time.min
++                    )
++                if timezone.is_naive(site_lastmod):
++                    site_lastmod = timezone.make_aware(site_lastmod, timezone.utc)
++                lastmod = (
++                    site_lastmod if lastmod is None else max(lastmod, site_lastmod)
++                )
++            else:
++                all_indexes_lastmod = False
++        sites.append(SitemapIndexItem(absolute_url, site_lastmod))
+         # Add links to all pages of the sitemap.
+         for page in range(2, site.paginator.num_pages + 1):
+-            sites.append('%s?p=%s' % (absolute_url, page))
++            sites.append(
++                SitemapIndexItem('%s?p=%s' % (absolute_url, page), site_lastmod)
++            )
+ 
+-    return TemplateResponse(request, template_name, {'sitemaps': sites},
+-                            content_type=content_type)
++    response = TemplateResponse(
++        request, template_name, {'sitemaps': sites}, content_type=content_type
++    )
++    if all_indexes_lastmod and lastmod is not None:
++        response.headers['Last-Modified'] = http_date(lastmod.timestamp())
++    return response
+ 
+ 
+ @x_robots_tag

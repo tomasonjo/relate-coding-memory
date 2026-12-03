@@ -1,0 +1,237 @@
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index 8581429..e702590 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -870,7 +870,9 @@ class SQLCompiler:
+             # Finally do cleanup - get rid of the joins we created above.
+             self.query.reset_refcounts(refcounts_before)
+ 
+-    def get_default_columns(self, start_alias=None, opts=None, from_parent=None):
++    def get_default_columns(
++        self, start_alias=None, opts=None, from_parent=None, path=()
++    ):
+         """
+         Compute the default columns for selecting every field in the base
+         model. Will sometimes be called to pull in related models (e.g. via
+@@ -886,7 +888,7 @@ class SQLCompiler:
+         if opts is None:
+             if (opts := self.query.get_meta()) is None:
+                 return result
+-        only_load = self.deferred_to_columns()
++        only_load = self.deferred_to_columns(path)
+         start_alias = start_alias or self.query.get_initial_alias()
+         # The 'seen_models' is used to optimize checking the needed parent
+         # alias for a given field. This also includes None -> start_alias to
+@@ -1068,6 +1070,7 @@ class SQLCompiler:
+         cur_depth=1,
+         requested=None,
+         restricted=None,
++        path=(),
+     ):
+         """
+         Fill in the information needed for a select_related query. The current
+@@ -1095,7 +1098,7 @@ class SQLCompiler:
+         if not opts:
+             opts = self.query.get_meta()
+             root_alias = self.query.get_initial_alias()
+-        only_load = self.deferred_to_columns()
++        only_load = self.deferred_to_columns(path)
+ 
+         # Setup for the case when only particular related fields should be
+         # included in the related selection.
+@@ -1148,7 +1151,9 @@ class SQLCompiler:
+             _, _, _, joins, _, _ = self.query.setup_joins([f.name], opts, root_alias)
+             alias = joins[-1]
+             columns = self.get_default_columns(
+-                start_alias=alias, opts=f.remote_field.model._meta
++                start_alias=alias,
++                opts=f.remote_field.model._meta,
++                path=path + (f.name,),
+             )
+             for col in columns:
+                 select_fields.append(len(select))
+@@ -1161,6 +1166,7 @@ class SQLCompiler:
+                 cur_depth + 1,
+                 next,
+                 restricted,
++                path + (f.name,),
+             )
+             get_related_klass_infos(klass_info, next_klass_infos)
+ 
+@@ -1171,8 +1177,13 @@ class SQLCompiler:
+                 if o.field.unique and not o.many_to_many
+             ]
+             for f, model in related_fields:
++                reverse_path = path + (f.related_query_name(),)
+                 if not select_related_descend(
+-                    f, restricted, requested, only_load.get(model), reverse=True
++                    f,
++                    restricted,
++                    requested,
++                    self.deferred_to_columns(reverse_path).get(model),
++                    reverse=True,
+                 ):
+                     continue
+ 
+@@ -1195,7 +1206,10 @@ class SQLCompiler:
+                 related_klass_infos.append(klass_info)
+                 select_fields = []
+                 columns = self.get_default_columns(
+-                    start_alias=alias, opts=model._meta, from_parent=opts.model
++                    start_alias=alias,
++                    opts=model._meta,
++                    from_parent=opts.model,
++                    path=reverse_path,
+                 )
+                 for col in columns:
+                     select_fields.append(len(select))
+@@ -1203,7 +1217,13 @@ class SQLCompiler:
+                 klass_info["select_fields"] = select_fields
+                 next = requested.get(f.related_query_name(), {})
+                 next_klass_infos = self.get_related_selections(
+-                    select, model._meta, alias, cur_depth + 1, next, restricted
++                    select,
++                    model._meta,
++                    alias,
++                    cur_depth + 1,
++                    next,
++                    restricted,
++                    reverse_path,
+                 )
+                 get_related_klass_infos(klass_info, next_klass_infos)
+ 
+@@ -1243,6 +1263,7 @@ class SQLCompiler:
+                         start_alias=alias,
+                         opts=model._meta,
+                         from_parent=opts.model,
++                        path=path + (name,),
+                     )
+                     for col in columns:
+                         select_fields.append(len(select))
+@@ -1256,6 +1277,7 @@ class SQLCompiler:
+                         cur_depth=cur_depth + 1,
+                         requested=next_requested,
+                         restricted=restricted,
++                        path=path + (name,),
+                     )
+                     get_related_klass_infos(klass_info, next_klass_infos)
+             fields_not_found = set(requested).difference(fields_found)
+@@ -1377,14 +1399,14 @@ class SQLCompiler:
+             )
+         return result
+ 
+-    def deferred_to_columns(self):
++    def deferred_to_columns(self, path=()):
+         """
+         Convert the self.deferred_loading data structure to mapping of table
+         names to sets of column names which are to be loaded. Return the
+         dictionary.
+         """
+         columns = {}
+-        self.query.deferred_to_data(columns)
++        self.query.deferred_to_data(columns, path)
+         return columns
+ 
+     def get_converters(self, expressions):
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 14ed0c0..c7ff07e 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -718,7 +718,7 @@ class Query(BaseExpression):
+         self.order_by = rhs.order_by or self.order_by
+         self.extra_order_by = rhs.extra_order_by or self.extra_order_by
+ 
+-    def deferred_to_data(self, target):
++    def deferred_to_data(self, target, path=()):
+         """
+         Convert the self.deferred_loading data structure to an alternate data
+         structure, describing the field that *will* be loaded. This is used to
+@@ -728,17 +728,42 @@ class Query(BaseExpression):
+         the result, only those that have field restrictions in place.
+ 
+         The "target" parameter is the instance that is populated (in place).
++        The "path" parameter is the tuple of relation names leading from the
++        base model to the model being inspected; only the deferred/loaded
++        field names that apply to that relation path are considered.
+         """
+         field_names, defer = self.deferred_loading
+         if not field_names:
+             return
++        path = tuple(path)
++        depth = len(path)
+         orig_opts = self.get_meta()
++        cur_opts = orig_opts
++        for name in path:
++            if name in self._filtered_relations:
++                name = self._filtered_relations[name].relation_name
++            source = cur_opts.get_field(name)
++            if is_reverse_o2o(source):
++                next_model = source.related_model
++            else:
++                next_model = source.remote_field.model
++            cur_opts = next_model._meta.concrete_model._meta
++        node_model = cur_opts.concrete_model
++        if depth:
++            field_names = [
++                n
++                for n in field_names
++                if tuple(n.split(LOOKUP_SEP)[: depth + 1][:depth]) == path
++                and len(n.split(LOOKUP_SEP)) > depth
++            ]
++            if not field_names:
++                return
+         seen = {}
+-        must_include = {orig_opts.concrete_model: {orig_opts.pk}}
++        must_include = {node_model: {cur_opts.pk}}
+         for field_name in field_names:
+-            parts = field_name.split(LOOKUP_SEP)
+-            cur_model = self.model._meta.concrete_model
+-            opts = orig_opts
++            parts = field_name.split(LOOKUP_SEP)[depth:]
++            cur_model = node_model
++            opts = cur_opts
+             for name in parts[:-1]:
+                 old_model = cur_model
+                 if name in self._filtered_relations:
+@@ -751,19 +776,21 @@ class Query(BaseExpression):
+                 cur_model = cur_model._meta.concrete_model
+                 opts = cur_model._meta
+                 # Even if we're "just passing through" this model, we must add
+-                # both the current model's pk and the related reference field
+-                # (if it's not a reverse relation) to the things we select.
++                # the related reference field (if it's not a reverse relation)
++                # to the things we select. Only the first hop concerns the
++                # model at this path; deeper hops belong to other aliases.
+                 if not is_reverse_o2o(source):
+                     must_include[old_model].add(source)
+-                add_to_dict(must_include, cur_model, opts.pk)
+-            field = opts.get_field(parts[-1])
+-            is_reverse_object = field.auto_created and not field.concrete
+-            model = field.related_model if is_reverse_object else field.model
+-            model = model._meta.concrete_model
+-            if model == opts.model:
+-                model = cur_model
+-            if not is_reverse_o2o(field):
+-                add_to_dict(seen, model, field)
++                break
++            else:
++                field = opts.get_field(parts[-1])
++                is_reverse_object = field.auto_created and not field.concrete
++                model = field.related_model if is_reverse_object else field.model
++                model = model._meta.concrete_model
++                if model == opts.model:
++                    model = cur_model
++                if not is_reverse_o2o(field):
++                    add_to_dict(seen, model, field)
+ 
+         if defer:
+             # We need to load all fields for each model, except those that
+@@ -797,7 +824,7 @@ class Query(BaseExpression):
+             # Now ensure that every model in the inheritance chain is mentioned
+             # in the parent list. Again, it must be mentioned to ensure that
+             # only "must include" fields are pulled in.
+-            for model in orig_opts.get_parent_list():
++            for model in cur_opts.get_parent_list():
+                 seen.setdefault(model, set())
+             for model, fields in seen.items():
+                 target[model] = {f.attname for f in fields}

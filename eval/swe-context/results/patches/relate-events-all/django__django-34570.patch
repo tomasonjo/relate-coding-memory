@@ -1,0 +1,20 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index c8f849d..35fc144 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -738,7 +738,14 @@ class Query(BaseExpression):
+                 field_select_mask = select_mask.setdefault((field_name, relation), {})
+                 field = relation.field
+             else:
+-                field = opts.get_field(field_name).field
++                field = opts.get_field(field_name)
++                if not hasattr(field, "field"):
++                    # Not a reverse relation (e.g. many-to-many or generic
++                    # foreign key); these aren't concrete columns to defer.
++                    if field_mask:
++                        raise FieldError(next(iter(field_mask)))
++                    continue
++                field = field.field
+                 field_select_mask = select_mask.setdefault(field, {})
+             related_model = field.model._meta.concrete_model
+             self._get_defer_select_mask(

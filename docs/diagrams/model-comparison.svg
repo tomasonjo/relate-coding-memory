@@ -22,7 +22,7 @@
     .quiet { font-size: 13px; fill: #8a897f; font-style: italic; }
   </style>
 
-  <text x="40" y="52" class="title">The same memories as rows and as a graph</text>
+  <text x="40" y="52" class="title">Memories as rows, and knowledge as a graph</text>
   <text x="40" y="82" class="sub">Only the memory part, simplified: sessions, requests, memories and files</text>
   <line x1="690" y1="118" x2="690" y2="790" stroke="#e4e2db" stroke-width="1.5"/>
 
@@ -97,15 +97,10 @@
   <text x="1230" y="192" class="name" text-anchor="middle">Prompt</text>
   <text x="1230" y="215" class="desc" text-anchor="middle">one user request</text>
 
-  <rect x="730" y="345" width="220" height="84" rx="10" class="box"/>
-  <text x="840" y="373" class="name" text-anchor="middle">Event</text>
-  <text x="840" y="396" class="desc" text-anchor="middle">something that was done</text>
-  <text x="840" y="417" class="desc" text-anchor="middle">never changes</text>
-
-  <rect x="1080" y="345" width="270" height="84" rx="10" class="key"/>
-  <text x="1215" y="373" class="name" text-anchor="middle">Knowledge</text>
-  <text x="1215" y="396" class="desc" text-anchor="middle">holds until replaced</text>
-  <text x="1215" y="417" class="desc" text-anchor="middle">active, superseded or retracted</text>
+  <rect x="730" y="345" width="620" height="84" rx="10" class="key"/>
+  <text x="1040" y="373" class="name" text-anchor="middle">Knowledge</text>
+  <text x="1040" y="396" class="desc" text-anchor="middle">holds until replaced: active, superseded or retracted</text>
+  <text x="1040" y="417" class="desc" text-anchor="middle">decision, fact, gotcha, convention, environment, procedure</text>
 
   <rect x="730" y="565" width="240" height="64" rx="10" class="box"/>
   <text x="850" y="592" class="name" text-anchor="middle">File</text>
@@ -122,10 +117,6 @@
   <text x="857" y="292" class="rel">IN_SESSION</text>
   <path d="M1170 345 V229" class="line" marker-end="url(#arrow)"/>
   <text x="1182" y="292" class="rel">FROM_PROMPT</text>
-  <path d="M950 372 H1080" class="line" marker-end="url(#arrow)"/>
-  <text x="1015" y="362" class="rel" text-anchor="middle">IMPLEMENTS</text>
-  <path d="M1080 404 H950" class="line" marker-end="url(#arrow)"/>
-  <text x="1015" y="422" class="rel" text-anchor="middle">SUPPORTED_BY</text>
   <path d="M1350 366 H1378 V410 H1350" class="line" marker-end="url(#arrow)"/>
   <text x="1376" y="336" class="rel" text-anchor="end">SUPERSEDES, REFINES</text>
   <path d="M790 429 V565" class="line" marker-end="url(#arrow)"/>
@@ -139,7 +130,7 @@
   <path d="M770 629 V652 H830 V629" class="line" marker-end="url(#arrow)"/>
   <text x="842" y="650" class="rel">RENAMED_TO</text>
 
-  <text x="720" y="700" class="note">• Episodes are Events, learnings are Knowledge, and Knowledge has a status</text>
-  <text x="720" y="728" class="note">• Memories link to each other: what a fix implemented, what replaced what</text>
-  <text x="720" y="756" class="note">• A file is one node that every memory about it shares, and it follows renames</text>
+  <text x="720" y="700" class="note">• Only learnings are stored, as Knowledge with a status. Episodes are left to git</text>
+  <text x="720" y="728" class="note">• Knowledge links to knowledge: what replaced, refines or disputes what</text>
+  <text x="720" y="756" class="note">• A file is one node that everything about it shares, and it follows renames</text>
 </svg>

@@ -13,6 +13,7 @@ import type {
   EvidenceType,
   FileTouch,
   HistoryEntry,
+  KnowledgeKind,
   KnowledgeMemory,
   LinkMeta,
   Memory,
@@ -21,6 +22,7 @@ import type {
   Prompt,
   Provenance,
   RelatedKnowledge,
+  Scope,
   ScopedKnowledge,
   Session,
 } from "../core/types.ts";
@@ -59,6 +61,11 @@ type Row = Record<string, unknown>;
 export interface RelateStoreOptions {
   /** Clock, injectable for tests. */
   now?: () => number;
+  /**
+   * For evaluations: "no-entities" writes no link from knowledge to an entity, "no-files" none to a file
+   * (TOUCHES or APPLIES_TO). An entity's DEFINED_IN is the entity's own and stays. Default "all".
+   */
+  links?: "all" | "no-entities" | "no-files";
 }
 
 /**
@@ -73,11 +80,15 @@ export class RelateMemoryStore implements MemoryStore {
   private readonly db: Database;
   private readonly conn: Connection;
   private readonly now: () => number;
+  private readonly fileLinks: boolean;
+  private readonly entityLinks: boolean;
 
-  private constructor(db: Database, now: () => number) {
+  private constructor(db: Database, now: () => number, links: RelateStoreOptions["links"] = "all") {
     this.db = db;
     this.conn = db.connect();
     this.now = now;
+    this.fileLinks = links !== "no-files";
+    this.entityLinks = links !== "no-entities";
   }
 
   /** Opens (and if needed creates) a store. `path` is a directory or ":memory:". */
@@ -92,7 +103,7 @@ export class RelateMemoryStore implements MemoryStore {
         `Could not open the memory store at ${path}. Another process may already have it open for writing. (${(err as Error).message})`,
       );
     }
-    const store = new RelateMemoryStore(db, options.now ?? Date.now);
+    const store = new RelateMemoryStore(db, options.now ?? Date.now, options.links);
     store.bootstrap();
     return store;
   }
@@ -225,10 +236,10 @@ export class RelateMemoryStore implements MemoryStore {
   addMemory(input: NewMemory): Memory {
     validateNewMemory(input);
     const createdAt = input.createdAt ?? this.now();
-    const files = dedupeTouches(input.files ?? []);
-    const mentioned = input.entities ?? [];
-    const scopeFiles = [...new Set(input.appliesTo?.files ?? [])];
-    const scopeEntities = input.appliesTo?.entities ?? [];
+    const files = this.fileLinks ? dedupeTouches(input.files ?? []) : [];
+    const mentioned = this.entityLinks ? (input.entities ?? []) : [];
+    const scopeFiles = this.fileLinks ? [...new Set(input.appliesTo?.files ?? [])] : [];
+    const scopeEntities = this.entityLinks ? (input.appliesTo?.entities ?? []) : [];
 
     const id = this.tx(() => {
       const id = Number(this.run("MATCH (x:Meta {key: 'memory_seq'}) SET x.value = x.value + 1 RETURN x.value AS id")[0].id);
@@ -342,6 +353,21 @@ export class RelateMemoryStore implements MemoryStore {
     return out;
   }
 
+  scopes(ids: number[]): Map<number, Scope> {
+    const out = new Map<number, Scope>();
+    if (ids.length === 0) return out;
+    // Anchored on the memories; no label on x, which is a File (it has a path) or an Entity (a kind and a name).
+    const rows = this.run("MATCH (m:Memory) WHERE m.id IN $ids MATCH (m)-[:APPLIES_TO]->(x) RETURN m.id AS id, x.path AS path, x.kind AS kind, x.name AS name ORDER BY id", { ids });
+    for (const row of rows) {
+      const id = Number(row.id);
+      const scope = out.get(id) ?? { files: [], entities: [] };
+      if (typeof row.path === "string") scope.files.push(row.path);
+      else if (typeof row.name === "string") scope.entities.push({ kind: row.kind as EntityKind, name: row.name });
+      out.set(id, scope);
+    }
+    return out;
+  }
+
   sessionMemories(sessionId: string): Memory[] {
     return this.run("MATCH (s:Session {id: $sessionId})<-[:IN_SESSION]-(m:Memory) RETURN m ORDER BY m.id", { sessionId }).map((row) =>
       toMemory(row.m as NodeValue),
@@ -371,20 +397,30 @@ export class RelateMemoryStore implements MemoryStore {
     ).map((row) => toMemory(row.k as NodeValue));
   }
 
+  activeKnowledgeHeads(project: string, limit: number): { id: number; kind: KnowledgeKind }[] {
+    return this.run(
+      `MATCH (k:Knowledge) WHERE k.project = $project AND k.status = 'active'
+       RETURN k.id AS id, k.kind AS kind ORDER BY k.last_seen DESC, k.id DESC LIMIT $limit`,
+      { project, limit },
+    ).map((row) => ({ id: Number(row.id), kind: row.kind as KnowledgeKind }));
+  }
+
   knowledgeForFile(project: string, path: string): ScopedKnowledge[] {
     const key = fileKey(project, path);
+    // No label on k in these three: only knowledge has APPLIES_TO, and a label on the far node makes the planner
+    // scan that label (4.8 ms against 0.9 at 50k memories, once every memory is knowledge).
     const direct = this.run(
-      "MATCH (f:File {key: $key})<-[:APPLIES_TO]-(k:Knowledge) WHERE k.status = 'active' RETURN k, f.path AS via",
+      "MATCH (f:File {key: $key})<-[:APPLIES_TO]-(k) WHERE k.status = 'active' RETURN k, f.path AS via",
       { key },
     );
     const viaEntity = this.run(
-      `MATCH (f:File {key: $key})<-[:DEFINED_IN]-(e:Entity)<-[:APPLIES_TO]-(k:Knowledge)
+      `MATCH (f:File {key: $key})<-[:DEFINED_IN]-(e)<-[:APPLIES_TO]-(k)
        WHERE k.status = 'active' RETURN k, e.name AS via`,
       { key },
     );
     // Knowledge recorded against a path this file used to have still applies.
     const viaRename = this.run(
-      `MATCH (f:File {key: $key})<-[:RENAMED_TO*1..${MAX_RENAMES}]-(old:File)<-[:APPLIES_TO]-(k:Knowledge)
+      `MATCH (f:File {key: $key})<-[:RENAMED_TO*1..${MAX_RENAMES}]-(old)<-[:APPLIES_TO]-(k)
        WHERE k.status = 'active' RETURN k, old.path AS via`,
       { key },
     );
@@ -433,7 +469,7 @@ export class RelateMemoryStore implements MemoryStore {
     const keys = (scope.entities ?? []).map((ref) => entityKey(project, ref));
     if (keys.length > 0) {
       for (const row of this.run(
-        "MATCH (e:Entity) WHERE e.key IN $keys MATCH (e)<-[:APPLIES_TO]-(k:Knowledge) WHERE k.status = 'active' RETURN k",
+        "MATCH (e:Entity) WHERE e.key IN $keys MATCH (e)<-[:APPLIES_TO]-(k) WHERE k.status = 'active' RETURN k",
         { keys },
       )) {
         const knowledge = toMemory(row.k as NodeValue);
@@ -606,7 +642,8 @@ export class RelateMemoryStore implements MemoryStore {
 
   addScope(id: number, scope: { files?: string[]; entities?: EntityRef[] }): void {
     const knowledge = this.requireKnowledge(id);
-    const files = [...new Set(scope.files ?? [])];
+    const files = this.fileLinks ? [...new Set(scope.files ?? [])] : [];
+    const entities = this.entityLinks ? (scope.entities ?? []) : [];
     this.tx(() => {
       if (files.length > 0) {
         this.run(
@@ -617,7 +654,7 @@ export class RelateMemoryStore implements MemoryStore {
           { id, project: knowledge.project, files: files.map((path) => ({ path, key: fileKey(knowledge.project, path) })) },
         );
       }
-      this.linkEntities(id, knowledge.project, scope.entities ?? [], "APPLIES_TO");
+      this.linkEntities(id, knowledge.project, entities, "APPLIES_TO");
     });
   }
 

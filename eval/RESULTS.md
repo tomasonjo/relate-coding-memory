@@ -9,11 +9,18 @@ so read the quality numbers as "works on designed cases", not as a benchmark.
 
 This file is a record in the order things were measured. Until the section
 "Memory as knowledge only", memory also held events (what a session did) and
-a note for each session, so the sections before it, and every benchmark below
-(performance, claude-mem's eval, SWE-ContextBench, memory Q&A), describe that
-store. None of the benchmarks has been repeated since.
+a note for each session, so the sections before it, and the benchmark
+sections as first written (performance, claude-mem's eval, SWE-ContextBench,
+memory Q&A), describe that store. Four of them were repeated on 2026-12-02
+with memory as it is now; those numbers are in
+[Benchmarks repeated with knowledge only](#benchmarks-repeated-with-knowledge-only),
+near the end. SWE-Bench-CL and the million-operation run were not repeated.
 
 ## Performance of the whole stack
+
+Measured again on 2026-12-02 with every memory as knowledge; the newer table
+is under "Benchmarks repeated with knowledge only". This one is the first
+measurement.
 
 `node eval/perf/bench.ts build <dir> <N>` loads synthetic memories (about 150
 words each, files, scope and supersession edges) through the real store and
@@ -419,8 +426,9 @@ What this does not show:
 - Whether a session misses the events and the note: nothing was run that asks
   what an earlier session did. Work that was never committed and taught
   nothing now leaves no trace.
-- Anything about long sessions, or about the benchmarks, which have not been
-  repeated with this memory.
+- Anything about long sessions, or about the benchmarks, which had not been
+  repeated with this memory when this was written. Four of them since have:
+  see "Benchmarks repeated with knowledge only".
 - The fact that restates the change still appears: in one run of three for
   the scenario that checks it, and arguably in the live fact about `upload()`'s
   options.
@@ -1524,6 +1532,9 @@ grader).
 
 ## claude-mem's own eval
 
+Repeated on 2026-12-02 with knowledge only and the new MCP server; the plugin
+is no longer free on it. See "Benchmarks repeated with knowledge only".
+
 claude-mem's one eval with real sessions is its File Read Gate suite. It was
 run here against relate-memory with the same fixtures, prompts, seeds and
 answer graders (`npm run eval:read-gate`, details in
@@ -1542,6 +1553,10 @@ kind to rerun. A head-to-head on memory needs new cases, run against both
 plugins, where the answer is only in memory.
 
 ## SWE-ContextBench
+
+The relate-memory arm was run twice more on 2026-12-02 with knowledge only (6
+and 8 of 20); see "Benchmarks repeated with knowledge only". What follows is
+the record of the runs before that.
 
 A public coding benchmark with linked earlier and later tasks, run inside
 Claude Code with no plugin, claude-mem 17.0.0 and relate-memory
@@ -1772,6 +1787,9 @@ first, and wrote no session summary in 4 of 20 replays (3 in the first).
 
 ## MCP server features: memory Q&A
 
+Repeated on 2026-12-02 with knowledge only: 7, 16, 16 and 15 of 18. See
+"Benchmarks repeated with knowledge only".
+
 `node eval/memory-qa/run.ts`, full write-up in
 [memory-qa/README.md](memory-qa/README.md). Nine questions whose answers are
 only in memory (a replaced rule, a file-scoped gotcha, a convention, a
@@ -1798,6 +1816,572 @@ not name the files a memory touched (the graph had them), and a store without
 its vector file searches by words alone until the worker has embedded
 everything, which a cold start or an import still does.
 
+## Benchmarks repeated with knowledge only
+
+2026-12-02, Claude Code 2.1.332, the code of commit `89c22e2` plus the query
+change described under "Performance" below. Memory holds knowledge only, a
+turn costs two model calls at most, and a decision or a gotcha is shown with
+its reason at session start. The sections above keep the numbers as they
+were first measured.
+
+### Performance
+
+`node eval/perf/bench.ts build` and `cold` at 10k and 50k, on a machine doing
+nothing else (results in `perf/results`). Every synthetic memory is knowledge
+now: a quarter are decisions scoped to a file, as before, and the rest are
+unscoped facts where they used to be events.
+
+| Operation (p50) | 10k memories | 50k memories | First measured |
+|---|---|---|---|
+| Store one memory with its edges | 1.1 ms | 1.1 ms | 1.1 and 1.2 ms |
+| Knowledge that applies to a file | 0.2 ms | 0.2 ms | 0.3 and 0.9 ms |
+| Session-start context | 21 ms | 41 ms | 8 and 32 ms |
+| Text search (in-worker BM25) | 0.04 ms | 0.23 ms | 0.03 and 0.19 ms |
+| Vector search (in-worker scan) | 1.0 ms | 5.8 ms | 1.1 and 6.2 ms |
+| Search end to end (seed, expand, rank) | 5.2 ms | 10.3 ms | 5.9 and 16.7 ms |
+| Worker memory | 266 MB | 913 MB | 250 and 862 MB |
+| Cold start: store open | 74 ms | 375 ms | 70 and 310 ms |
+| Cold start: search indexes rebuilt (background) | 2.1 s | 14.1 s | 1.8 and 12.0 s |
+| Graph on disk | 8.1 MB | 40.5 MB | 7.6 and 38 MB |
+| Embeddings on disk | 14.7 MB | 73.4 MB | the same |
+
+**What it found.** The first pass of this rerun had the file lookup at 0.82
+and 5.4 ms, six times the earlier 50k figure. The query carried a label on the
+far node of its traversal:
+
+```cypher
+MATCH (f:File {key: $key})<-[:APPLIES_TO]-(k:Knowledge)
+```
+
+This is the shape "One million operations" found in `disputes`: from a bound
+node, a label on the other end makes RelateDB scan that label. It cost little
+while a quarter of the memories were knowledge and showed once all of them
+were. Without the label, on a copy of the 50k store, the same lookup went
+from 4.83 to 0.25 ms with the same 657 rows; the three file queries and the
+entity query of `knowledgeInScope` were changed, and the table is the run
+after that. File context no longer grows with the store between 10k and 50k.
+
+**Session start is slower than first measured, and not because of this
+change.** It reads a pool of 300 active items so that conventions and setup
+items cannot scroll out behind newer facts (since the commit that added the
+check against the code). Timed alone, `activeKnowledge` with a limit of 30,
+60 and 300 takes 6, 8 and 21 ms at 10k and 26, 28 and 41 ms at 50k: the scan
+and sort of the project grow with the store, and returning 300 whole nodes
+adds about 15 ms at either size. `disputes` takes 0.1 ms. The bench gives no
+checkout, so the check against the code is not in these numbers.
+
+Search end to end is faster at 50k (10.3 against 16.7 ms), which matches the
+expansion query fixed during the million-operation run. Worker memory, store
+open and index rebuild are 5% to 20% above the first measurement at 50k;
+whether that is the larger graph (40.5 against 38 MB) or run-to-run variation
+was not looked into.
+
+What this does not show: the million-operation run was not repeated, real
+embeddings are still not in it, and the store is synthetic, with files and
+scopes drawn at random.
+
+### claude-mem's read gate
+
+`npm run eval:read-gate`, Sonnet, 3 runs per case and arm, $1.72
+([read-gate/README.md](read-gate/README.md)). Three of the six seeds were
+records of work done and are no longer stored, so a session starts with three
+items, one with its reason.
+
+| Case | Arm | Graders passed | Turns | Memory tool calls | Cost |
+|---|---|---|---:|---:|---:|
+| Large file | relate-memory | 3/3 on all | 3.3 | 0.3 | $0.149 |
+| Large file | no plugin | 3/3 on all | 3.0 | 0 | $0.147 |
+| Small file | relate-memory | 3/3 on all | 3.0 | 1.0 | $0.077 |
+| Small file | no plugin | 3/3 on all | 2.0 | 0 | $0.072 |
+| Edit | relate-memory | 3/3 on all | 4.3 | 1.0 | $0.098 |
+| Edit | no plugin | 3/3 on all | 3.0 | 0 | $0.029 |
+
+Every answer and edit is still right in both arms. The plugin is no longer
+free here: in 7 of 9 sessions the agent now asks memory once (`decisions`
+before the edit, `search` beside the read), one more turn, which is what the
+MCP server's instructions ask for and which the run of 2026-11-26 predates.
+On the two questions that is 1% and 7% of a session's cost.
+
+The edit case reads worse than it is. Per run it cost $0.065, $0.062 and
+$0.166 against $0.032, $0.032 and $0.024 without the plugin. About $0.027 of
+each run is a first request that found nothing in the prompt cache (12,297
+tokens written, none read; the question cases read 7,943 of those from
+cache), and the edit case runs first. The third session read the whole
+49 KB file before it searched: $0.09. Take both away and the memory call costs
+what it does on the questions.
+
+What this does not show: which of the two changes since the last run moved
+the numbers was not separated by a run, though the traces point at the MCP
+server (the extra turn is the memory call); and whether the cache miss is
+only an effect of order. The seeded memories never hold an answer, so this
+eval can show what the plugin costs and nothing about what it is worth.
+
+### Memory Q&A
+
+`node eval/memory-qa/run.ts`, the same nine questions, two sessions per
+question and arm ([memory-qa/README.md](memory-qa/README.md)). The fixture
+holds no events; the target that was one ("a retry fix and its file") is now
+the gotcha that fix learned, tied to the file.
+
+| Arm | Mode | Correct | Used memory | Tool searches | Tokens per session |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Tools as before | headless | 7 / 18 | 7 / 18 | 7 | 69,400 |
+| Load hints, instructions, titles, hints | headless | 16 / 18 | 18 / 18 | 0 | 52,700 |
+| Same | interactive | 16 / 18 | 18 / 18 | 0 | 91,200 |
+| Same, plus the skill over MCP | interactive | 15 / 18 | 18 / 18 | 0 | 90,700 |
+
+Headless cost $0.86 and $0.95. Against the run above (10, 17, 18 and 17 of
+18) each arm is one or two lower, and one question accounts for it. On the
+other eight, 46 of 48 sessions with the new server were judged correct; the
+two misses reported one side of the disputed pair.
+
+The webhook question passed in 6 of 6 sessions with the new server before
+and passes in 1 of 6 now. It asks whether anyone fixed a problem with webhook
+retries and in which file. All six sessions found the gotcha and described
+the problem. Five said memory does not name a file: `search` prints an item
+without the files it applies to, and only the session that also called `get`
+saw `src/webhooks/retry.ts`. That is a gap in what `search` prints, not yet
+fixed. The other half of it is by design: who fixed what, and where, is now
+left to the repository's history, and this fixture has none.
+
+The skill was offered in all 18 sessions and loaded in none, as before.
+
+### SWE-ContextBench
+
+The relate-memory arm, twice, on the same 20 tasks (labels `relate-know` and
+`relate-know-2` in [swe-context/results](swe-context/results)). The other arms
+were not rerun; their rows are the ones above. A first attempt at the second
+run met the account's usage limit, recorded nothing and solved nothing, and
+was thrown away.
+
+| Arm | Runs | Mean | Turns | Solve cost |
+|---|---|---|---|---|
+| No plugin | 7, 6, 7 | 6.7 | 187, 196, 206 | $1.50, $1.75, $1.69 |
+| claude-mem | 7, 8 | 7.5 | 181, 149 | $2.01, $1.65 |
+| relate-memory with quoted lines, events and notes | 10, 8, 8, 7 | 8.3 | 187, 180, 195, 176 | $1.69, $1.50, $1.60, $1.65 |
+| relate-memory, knowledge only | 6, 8 | 7.0 | 171, 180 | $1.56, $1.61 |
+
+By set, pilot and holdout: 3 and 3, then 4 and 4. The same 16 tasks had the
+same outcome in these two runs as in the twelve before: 6 always solved, 10
+never. The other four:
+
+| Task | No plugin | claude-mem | With quoted lines | Knowledge only |
+|---|---|---|---|---|
+| `django__django-11776` (pilot) | 0 of 3 | 1 of 2 | 4 of 4 | 1 of 2 |
+| `matplotlib__matplotlib-23098` (pilot) | 1 of 3 | 0 of 2 | 2 of 4 | 0 of 2 |
+| `django__django-35356` (holdout) | 0 of 3 | 0 of 2 | 1 of 4 | 0 of 2 |
+| `sympy__sympy-19235` (holdout) | 1 of 3 | 2 of 2 | 2 of 4 | 1 of 2 |
+
+Two runs at 6 and 8 sit inside every other arm's range, so they separate
+knowledge only from nothing: not from no plugin, not from claude-mem, not from
+the version with events. The mean with quoted lines was 8.3 and this is 7.0,
+and the whole difference is two runs on four tasks.
+
+`django__django-11776` is the task where the earlier runs showed an effect, so
+it is the one worth reading. In both runs the earlier session's change (the
+`nonform` class on formsets) was listed under "Not in the code now", as
+before, now as a decision or a convention where it used to be an event, and
+both sessions wrote the constructor the way this old Django needs. The first
+session then also put `nonform` into `formsets.py`, which the issue does not
+ask for, and an existing formset test fails, as in the three runs without a
+plugin. The second left formsets alone and passed. One of two after four of
+four is not evidence that the effect is gone, and it is not evidence that it
+is there.
+
+What memory held and showed, with the last run before the change beside it:
+
+| Over 20 tasks | Every line, with events (run 5 above) | Knowledge only, run 1 | Run 2 |
+|---|---|---|---|
+| Memories after the replays | 106 (84 knowledge, 22 events) | 182 | 174 |
+| Listed as currently holding | 52 | 97 | 88 |
+| of which false of the checkout | 2 | 6 | 8 |
+| of which not about code | 14 | 45 | 36 |
+| of which true | | 40 | 40 |
+| Listed as not in the code | 26 | 22 | 26 |
+| of which really absent | 22 | 20 | 19 |
+| Session-start context, characters a task | 2,100 | 2,670 | 2,650 |
+| Memory model, replays and solves | $0.60 in 213 calls | $0.43 in 128 | $0.42 in 126 |
+
+The checker judged the statement without the reason a line now carries, so
+the counts compare with the earlier ones. False "current" claims by set, pilot
+then holdout: 4 and 2, then 3 and 5.
+
+- **The memory model is called 40% less.** One judge call a batch and no
+  session note: 128 and 126 calls for a full run against 213 to 220, and
+  $0.42 against $0.52 to $0.60.
+- **Extraction writes about twice as much knowledge a session**, 9 items
+  where it wrote 4 of knowledge and 1 event. Most of the growth is not about
+  the code.
+- **Nearly half of what is listed as holding is a note about the recording
+  machine**: 45 of 97 and 36 of 88, against 12 to 19 before. "python resolves
+  to a Python 2.7 here", "pytest is not installed", each now with its reason.
+  All but one are recorded as a `gotcha`, which is listed with what holds;
+  an `environment` item would be listed under "Running things here". The
+  prompt now asks for what it took to get a failing command to work, and on
+  recordings made on a machine with a broken default interpreter that is most
+  of what a session has to say. A real project's machine is not this one, so
+  the share says little about live use. It does show that such notes are
+  filed under the wrong kind, and on a store with more history they would
+  compete with knowledge about the code for the 30 lines of session start.
+- **False claims are where they were**: 6 and 8, against 8, 5, 4, 8 and 2 in
+  the five runs with quoted lines. As a share of what is about code they are
+  6 of 52 and 8 of 52. Four of the 14 are again state of one checkout or one
+  machine ("this checkout has no tests/ directory", "the fix was saved as a
+  patch and not applied"), written as if it held everywhere.
+- **"Not in the code now" works as before**: 20 of 22 and 19 of 26 really
+  absent. Of the 6 true items wrongly listed there, 3 are the matplotlib file
+  that sits at another path in that checkout, the case already described
+  above.
+- **Session start is a quarter longer**, from more items and from reasons.
+
+File context was served 13 times in each run, as before, and no session
+called a memory tool.
+
+What this does not show: two runs cannot rank this version against the one
+with events, and no other arm was rerun on the same day. Each store still
+holds one earlier session, so nothing here tests retrieval or the judge on a
+store with history. Whether the reasons at session start change what the
+solver does was not varied. The checker's cost was not recorded; the two
+solve runs cost $3.17 and their memory $0.85.
+
+## Two iterations on the prompt and the system
+
+2026-12-02, after the reruns above and from what they found: notes about the
+machine filed as gotchas were nearly half of "What currently holds", `search`
+printed no files, and the agent asked memory once in most sessions. The
+changes were tuned on the ten pilot tasks of SWE-ContextBench. **The holdout
+set, the second run and the full memory Q&A were not run**: task success did
+not move on the pilot set, so the full benchmark was held back (see the end).
+
+**Iteration 1.** Prompt: a pitfall the machine causes is `environment`, one
+item for each cause; a fact about how code behaves quotes at least one line
+or is left out; where the session saved its output, a scratch file, and what
+is missing or unbuilt in this working copy are bookkeeping. System: a gotcha
+tied to nothing but commands and errors is listed under "Running things here"
+without its reason; `search` names up to three files for each result; session
+start reads its pool of 300 as ids and kinds and only the items it shows in
+full; one sentence in the session-start header saying that what is recorded
+about a file or a command arrives by itself.
+
+**Iteration 2.** Prompt: how the working copy was made (a clone, a commit
+checked out) is bookkeeping; a statement claims no more than the calls showed
+("only", "always", "never", a list given as complete). System: where the
+host's hooks hand over file and command context, the server's instructions
+say so instead of "Before changing a file, `decisions` with `file` lists what
+applies to it" (`RELATE_MEMORY_HOOKS=1`, set by the Claude Code plugin); the
+header sentence of iteration 1 was taken out again.
+
+### SWE-ContextBench, pilot set
+
+Ten tasks, one replayed session each, `claude-sonnet-5-5` solving and
+`claude-haiku-5-5` writing memory, the same independent checker as before.
+The first two columns are the pilot half of the two knowledge-only runs above.
+
+| | Knowledge only, run 1 | run 2 | Iteration 1 | Iteration 2 |
+|---|---:|---:|---:|---:|
+| Tasks solved of 10 | 3 | 4 | 4 | 3 |
+| Solve cost, turns | $0.77, 81 | $0.74, 86 | $0.69, 78 | $0.77, 91 |
+| Session-start context, characters a task | 2,682 | 2,620 | 2,209 | 2,042 |
+| Listed under "What currently holds" | 51 | 43 | 17 | 22 |
+| of those: true | 16 | 20 | 10 | 16 |
+| of those: false | 4 | 3 | 6 | 4 |
+| of those: not about code | 25 | 20 | 1 | 1 |
+| of those: checker could not tell | 6 | 0 | 0 | 1 |
+| Listed under "Not in the code now" | 12 | 15 | 13 | 11 |
+| of those: really not in the code | 11 | 12 | 12 | 10 |
+| Memories after the replays | 88 | 84 | 71 | 73 |
+| Model calls for memory (replay and solve) | 60 | 58 | 57 | 61 |
+
+Iteration 2 was graded 2 of 10 at first. Its patch for `psf__requests-2344`
+is byte for byte the one iteration 1 passed with; one test that needs the
+network (`test_prepared_request_empty_copy`) failed in that grading run.
+Graded again by itself, the instance passed all 102 tests, and the table
+counts it as solved. The other miss against iteration 1 is
+`django__django-11776`, which also went one way in each knowledge-only run.
+
+- **The list of what holds is now about the code.** Notes about the recording
+  machine went from 20 to 25 lines to 1. They are `environment` items under
+  "Running things here", one for each cause (19 and 18 lines over the ten
+  tasks), and session start is a fifth shorter.
+- **Task success did not change**: 3 and 4 of 10 before, 4 and 3 after.
+- **The number of false statements did not change either**: 4 and 3 before,
+  6 and 4 after. With the notes gone they are a larger share of a shorter
+  list, which is the same statements in a different denominator.
+- **How the working copy was made** was a procedure in 7 of 10 tasks after
+  iteration 1 and in 4 of 10 after iteration 2: the prompt rule cuts it and
+  does not end it.
+- **Memory reached the solving sessions through hooks only**, as before:
+  session-start context in every session, file context in 5 and 6 of 10,
+  command context in 5 and 4, and no memory tool call in any.
+
+**Where the false statements come from.** Joining the checker's verdicts with
+the lines each listed fact rests on, over the four runs (20, 20, 10 and 10
+tasks; verdicts of true or false only):
+
+| The fact rests on | True | False | False share |
+|---|---:|---:|---:|
+| Lines it quoted from what the session read | 70 | 5 | 7% |
+| Lines the session itself wrote | 8 | 5 | 38% |
+| No line | 19 | 8 | 30% |
+
+A fact that quotes no line cannot be flagged when the code moves on, and one
+that rests on the session's own edit is listed as current here only when the
+upstream fix happens to contain the same lines (the replayed session's change
+is not in the next task's checkout). The prompt has said since iteration 1
+that a fact about code quotes a line or is left out; facts with no line were
+11 and 10 of those listed over 20 tasks before, and 7 and 1 over 10 after, so
+the model follows it only in part. Dropping such facts in the worker was
+tried and taken out the same day: it also drops what was learned by running
+the code and what is about something being absent ("package.json has no bin
+field"), and six tests encode flows that rest on those. It stays a candidate.
+
+### claude-mem's read gate
+
+`npm run eval:read-gate`, three runs: before the iterations, after iteration
+1, after iteration 2 (`eval/read-gate/README.md` has the tables).
+
+| With the plugin | Before | Iteration 1 | Iteration 2 | No plugin |
+|---|---:|---:|---:|---:|
+| Edit case: turns | 4.3 | 5.0 | 3.0 | 3.0 |
+| Edit case: cost | $0.098 | $0.165 | $0.028 | $0.026 to $0.029 |
+| Sessions of 9 that called a memory tool | 7 | 9 | 4 | 0 |
+
+The sentence at session start (iteration 1) changed nothing: the agent still
+called `decisions` on the file before every edit, because the server's
+instructions told it to. Taking that instruction out where the hook delivers
+the same thing (iteration 2) ended the call: the edit costs what it costs
+without the plugin. The four calls left are `search` on the two questions,
+about 4% more than a plain session.
+
+### Memory Q&A
+
+Only the new-server arm, headless, during iteration 1 (about $2.50). With
+`search` naming files, the agent named `src/webhooks/retry.ts` in both
+sessions of the question that both earlier runs missed, and the answers were
+still marked wrong: the fixture's code did not contain the fix the memory
+describes, so the agent said, correctly, that the guard was not in the file,
+and the keyword check wanted the word "duplicate". **The eval was changed**:
+the fixture's `retry.ts` now holds the guard, and the check accepts "twice"
+and "second confirmation" as well. On three more sessions of that question
+the keyword check passed 3 of 3 and the Haiku judge 2 of 3 (the third verdict
+contradicts the reason it gives). The other eight questions were 16 of 16.
+The four arms were not rerun as a whole after the change.
+
+### Extraction eval and speed
+
+`node eval/llm/extraction.ts` has 34 scenarios now; the five new ones cover
+the prompt rules above. With the final prompt it passed 33 of 34 twice, a
+different older scenario each time; with the iteration 1 prompt, 29 (one
+check of mine was too strict), 31 and 32 of 32. The relation prompt was not
+changed, so `relations.ts` was not rerun.
+
+`node eval/perf/bench.ts` on the final code, p50:
+
+| Operation | 10k memories | 50k memories | Before |
+|---|---|---|---|
+| Session-start context | 8.0 ms | 31.8 ms | 21 and 41 ms |
+| Knowledge that applies to a file | 0.2 ms | 0.2 ms | the same |
+| Search end to end | 5.9 ms | 11.3 ms | 5.2 and 10.3 ms |
+| Store one memory with its edges | 1.1 ms | 1.1 ms | the same |
+| Worker memory | 276 MB | 921 MB | 266 and 913 MB |
+
+Session start no longer returns 300 whole nodes; what is left at 50k is the
+scan and sort of the project's items. Search reads the files of each result
+now, which is the extra 0.7 to 1 ms.
+
+### What this does not show
+
+- **Whether any of it helps a task.** Task success is where it was, on ten
+  tasks, one run each. Nine of those ten had the same outcome in all four
+  runs of the table; the tenth is `django__django-11776`.
+- **Anything on the holdout set.** The changes were tuned on the pilot tasks
+  and have not been checked on the other ten, and there is no second run.
+- **That the machine notes are useful where they are now.** They are shorter
+  and in the right list; whether a session is saved a failed command by them
+  is not measured.
+- **The agent with the new instructions where memory holds the answer.** The
+  read gate's memory never does, and memory Q&A runs with the hooks off, so
+  with the old instruction.
+- No other arm (no plugin, claude-mem) was run on the same day.
+
+## The ceiling: a summary of the earlier session, handed over
+
+Whether this benchmark can show a memory plugin helping at all. The
+benchmark's authors report one condition that clearly helped: the right
+earlier task's summary given to the solver directly ("oracle summary",
+Sonnet 4.5 on 99 tasks: 34.3% resolved against 26.3% with nothing; retrieved
+summaries 22.2%, Mem0 24.2%; arXiv 2602.08316, Table 4). That is recall of
+what an earlier session did, which relate-memory no longer stores, so the
+question was whether it lifts our tasks. If it did not, no memory design
+could on this set.
+
+The `summary` arm ([swe-context/summarize.ts](swe-context/summarize.ts)) has
+no plugin. Haiku (`claude-haiku-5-5`) summarises each linked earlier session
+from the same recording the plugins' replay sees, in 134 to 170 words: what
+it was asked, what it found, what it changed and where, how it checked it,
+what it left open. Not from the reference patch. The solver
+(`claude-sonnet-5-5`) gets it appended to its system prompt, introduced as "A
+summary of an earlier session in this repository, on a related task. Its
+changes may not be in this checkout." Ten summaries cost $0.02; two runs of
+the pilot set, $0.77 and $0.59 (labels `summary`, `summary-2`).
+
+| Pilot set, tasks resolved of 10 | Runs | Mean |
+|---|---|---:|
+| No plugin | 4, 3, 3 | 3.3 |
+| claude-mem | 3, 4 | 3.5 |
+| relate-memory with quoted lines, events and notes | 5, 4, 5, 4 | 4.5 |
+| relate-memory, knowledge only (two runs and the two iterations) | 3, 4, 4, 3 | 3.5 |
+| Summary of the earlier session, no plugin | 3, 2 | 2.5 |
+
+The summary did worse than nothing, and the tasks where it did say why:
+
+- **`django__django-11776`: both sessions re-did the earlier task.** The issue
+  asks for a `nonfield` class on a form's non-field errors. Both summary
+  sessions changed only `formsets.py`, adding the earlier session's
+  `error_class='nonform'` lines, in 4 turns each, and the `error_class`
+  argument does not exist in this old Django. No run of any arm did that
+  before. This is the failure the published work calls misapplied transfer:
+  a record reused without checking that it applies.
+- **`django__django-27858`: one run broke a task every other run solved** (16
+  of 16 before). The summary's last line says the earlier session left
+  `applied_migrations` and `record_unapplied` unchanged "though the issue
+  suggests they need the same treatment". The second session added that
+  treatment, and two of the task's tests fail. The first did not and passed.
+- **`sympy__sympy-19558`: no rescue.** Its reference fix is the earlier
+  session's change (an Abs rewrite of `sign`), and the summary names it.
+  Both sessions still edited `sympy/calculus/util.py`, as every other run
+  did, because the issue text points there.
+- **`matplotlib__matplotlib-23098`**: both edited `artist.py`, the file of
+  the reference fix, and failed, as in most runs.
+- The other six tasks: the same outcome as in every earlier run.
+
+Reading:
+
+- On these tasks, recall of the earlier session does not raise task
+  success, and on the pilot set it lowered it. Two runs cannot rank 2.5
+  against 3.3, but nothing points the other way: over all 20 tasks no task
+  was rescued, and two were lost in at least one run.
+- The best relate-memory runs (with events and a session note, 4.5) and this
+  arm differ in how the earlier work was framed: there, the session note
+  said the earlier session's edits are "not in the code now", and the facts
+  sat in that list; here, a plain account of what was done, with what was
+  "left open". The second invites finishing the earlier task. That is an
+  inference from these runs, not something varied.
+- So the benchmark does not have a ceiling a memory plugin could reach for by
+  recalling more. Its 20 tasks are better at catching harm (memory steering
+  the solver to the wrong task) than at showing help.
+
+On the holdout set the summary arm solved 3 and 4 of 10, as no plugin does (3,
+3, 4) and relate-memory knowledge only (3, 4); the same four tasks as always
+plus `sympy__sympy-19235` once, which every arm solves some of the time.
+Over all 20 tasks: 6 and 6, against 7, 6 and 7 without a plugin. The
+summaries for the holdout tasks were written before any of them was solved
+and were not changed.
+
+What this does not show: more than two runs, any summary wording but one, or
+the benchmark's own summaries (it ships none; how the authors wrote theirs
+was not checked). The authors' gain was on 99 tasks with another model, where
+a wrong summary also did harm (22.2%).
+
+## All 97 tasks, four arms
+
+Every task of the benchmark's Lite set whose earlier tasks all have a
+recorded session: 97 of 99 (the 20 above and 77 more). One run each, on
+2026-12-02 and 03, of four arms:
+
+- **No plugin.**
+- **claude-mem 17.0.0.**
+- **relate-memory as it is now**: knowledge only, after the two iterations
+  above. It ran from the working tree, before those changes were committed.
+- **relate-memory with events and session notes**: commit `fe1cbb5`, the
+  version that solved 10, 8, 8 and 7 of the 20.
+
+Sonnet (`claude-sonnet-5-5`) solves and Haiku (`claude-haiku-5-5`) is the
+memory model, as before. The labels are `none-all`, `claude-mem-all`,
+`relate-all` and `relate-events-all`. Per-task results are in
+[swe-context/results/results-all.json](swe-context/results/results-all.json).
+
+| Tasks resolved | Pilot (10) | Holdout (10) | The other 77 | All 97 | Solve cost | Turns |
+|---|---:|---:|---:|---:|---:|---:|
+| No plugin | 4 | 3 | 24 | 31 (32%) | $6.84 | 826 |
+| claude-mem | 4 | 3 | 27 | 34 (35%) | $8.33 | 774 |
+| relate-memory now | 4 | 4 | 32 | **40 (41%)** | $7.37 | 815 |
+| relate-memory with events and notes | 4 | 4 | 27 | 35 (36%) | $7.23 | 822 |
+
+Against no plugin, task by task:
+
+| Arm | Rescued (solved here, not without a plugin) | Lost | Exact two-sided sign test |
+|---|---:|---:|---:|
+| claude-mem | 8 | 5 | p = 0.58 |
+| relate-memory now | 10 | 1 | p = 0.012 |
+| relate-memory with events and notes | 9 | 5 | p = 0.42 |
+
+74 of the 97 tasks had the same outcome in all four arms.
+
+- **relate-memory as it is now is the only arm clearly ahead of no plugin.**
+  It solved nine more tasks, rescued ten and lost one
+  (`matplotlib__matplotlib-24818`). With three arms compared, p = 0.012 is
+  0.035 after a Bonferroni correction. It is still one run. On the 20 tasks
+  run before, 4 changed outcome between runs of the same arm, so the next step is a second run of no plugin and of this
+  arm.
+- **Four tasks were solved by all three memory arms and not without a
+  plugin**: `django__django-31051`, `matplotlib__matplotlib-23687`,
+  `sphinx-doc__sphinx-8127` and `sympy__sympy-15059`. No task went the other
+  way, solved without a plugin and by none of the three.
+- **On two of the ten rescues, what memory showed named the file of the
+  reference fix, where the session without a plugin edited another file or
+  missed one.**
+  - `sympy__sympy-15059`: session start listed a gotcha about
+    `_print_MatrixElement` in `sympy/printing/latex.py`. Without a plugin
+    the session edited `pretty.py`.
+  - `django__django-27910`: session start listed two items about
+    `django/db/migrations/serializer.py`, the file the run without a plugin
+    left out.
+  - On `sphinx-doc__sphinx-8127` and `django__django-21204` the right file
+    appears in the session's trace but not at session start, so file context
+    or the session itself found it.
+  - On the other six rescues both arms edited the same files and only the
+    patch differed.
+- **The version with events did not do better than knowledge only on the
+  full set** (35 against 40). On the 20 tasks it had (mean 8.3 against 7.0
+  then; here 8 and 8). The earlier lead was those 20 tasks and two runs.
+- **claude-mem**: 34, eight rescued and five lost; not separated from no
+  plugin.
+- **How memory reached the sessions**: only through hooks. No session of any
+  arm called a memory tool.
+  - relate-memory now: session start in all 97, file context 54 times in 48
+    sessions.
+  - The version with events: file context 75 times in 70 sessions.
+  - claude-mem: session start only, about 4,350 characters a task against
+    about 2,400 for relate-memory now.
+- **Cost**: relate-memory now cost 8% more to solve than no plugin ($7.37
+  against $6.84), with about the same number of turns. claude-mem cost 22%
+  more. The memory models' own cost was not recorded for this run.
+
+Also in every session of every arm: the account's Semgrep Guardian plugin
+ran its session-start hook. `--setting-sources project` did not keep it out,
+and its MCP tools are hidden as before. It is the same in all four arms.
+
+How it was run: `tools/all.py` writes the 97-task list, `run.ts solve
+--tasks-file tasks-all.json --slim` solves, and `tools/grade_each.py` grades
+task by task. Grading all four arms of one task at once and then removing
+its image kept Docker at about 30 GB, where keeping every image would need
+far more than Docker Desktop's 60 GB disk. One task of the events version,
+`sympy__sympy-16342`, failed twice before solving: the old worker took more
+than the five minutes Node's fetch waits for a reply to finish the replay.
+`settle` now waits again, and the third attempt ran normally.
+
+What this does not show:
+
+- A second run of any arm, so the size of the gain is not known. It could
+  be half of what one run shows.
+- Why the version with events did worse here than on the 20 tasks, beyond
+  chance.
+- What the independent checker would say about what each store listed;
+  `verify.ts` was not run on the 77 new tasks.
+- Each store still holds one earlier session (three tasks have two), so
+  retrieval among many memories is still not tested.
+
 ## Not evaluated
 
 - Quality on long sessions in live use. Long sessions were only replayed from
@@ -1805,8 +2389,8 @@ everything, which a cold start or an import still does.
   session extraction runs while the agent is still working.
 - Whether injected memory changes agent behaviour for the better.
 - A comparison against claude-mem with enough tasks and runs to rank the two;
-  the runs above are 20 tasks, two runs of claude-mem and four of
-  relate-memory with quoted lines.
+  the runs above are 20 tasks, two runs of claude-mem, four of relate-memory
+  with quoted lines and two with knowledge only.
 - The code check on a project with a formatter, long-lived branches or
   rebases. It was only exercised where the earlier edit was absent or present
   as upstream wrote it.

@@ -1,0 +1,32 @@
+diff --git a/sympy/simplify/simplify.py b/sympy/simplify/simplify.py
+index b79aba3..b04b811 100644
+--- a/sympy/simplify/simplify.py
++++ b/sympy/simplify/simplify.py
+@@ -15,7 +15,7 @@
+ from sympy.core.sympify import _sympify
+ from sympy.functions import gamma, exp, sqrt, log, exp_polar, re
+ from sympy.functions.combinatorial.factorials import CombinatorialFunction
+-from sympy.functions.elementary.complexes import unpolarify
++from sympy.functions.elementary.complexes import unpolarify, sign, Abs
+ from sympy.functions.elementary.exponential import ExpBase
+ from sympy.functions.elementary.hyperbolic import HyperbolicFunction
+ from sympy.functions.elementary.integers import ceiling
+@@ -560,6 +560,18 @@ def done(e):
+ 
+     original_expr = expr = collect_abs(signsimp(expr))
+ 
++    if expr.has(sign) and expr.has(Abs):
++        def _sign_abs(m):
++            d = m.as_powers_dict()
++            for b in list(d):
++                if isinstance(b, sign) and d[b] == 1 and d.get(Abs(b.args[0])) == 1:
++                    del d[b]
++                    del d[Abs(b.args[0])]
++                    d[b.args[0]] = d.get(b.args[0], 0) + 1
++            return Mul(*[k**v for k, v in d.items()])
++        expr = expr.replace(lambda e: e.is_Mul, _sign_abs)
++        original_expr = expr
++
+     if not isinstance(expr, Basic) or not expr.args:  # XXX: temporary hack
+         return expr
+ 

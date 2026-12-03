@@ -1,0 +1,19 @@
+diff --git a/sympy/tensor/array/ndim_array.py b/sympy/tensor/array/ndim_array.py
+index 6490a65..b74ee98 100644
+--- a/sympy/tensor/array/ndim_array.py
++++ b/sympy/tensor/array/ndim_array.py
+@@ -145,7 +145,13 @@ def __new__(cls, iterable, shape=None, **kwargs):
+ 
+     def _parse_index(self, index):
+         if isinstance(index, (SYMPY_INTS, Integer)):
+-            raise ValueError("Only a tuple index is accepted")
++            if self._loop_size == 0:
++                raise ValueError("Index not valide with an empty array")
++            if index >= self._loop_size or index < -self._loop_size:
++                raise ValueError("index out of range")
++            if index < 0:
++                index += self._loop_size
++            return index
+ 
+         if self._loop_size == 0:
+             raise ValueError("Index not valide with an empty array")

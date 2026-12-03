@@ -1,0 +1,48 @@
+diff --git a/sympy/ntheory/residue_ntheory.py b/sympy/ntheory/residue_ntheory.py
+index 9a3052d..e595d38 100644
+--- a/sympy/ntheory/residue_ntheory.py
++++ b/sympy/ntheory/residue_ntheory.py
+@@ -743,6 +743,34 @@ def _nthroot_mod1(s, q, p, all_roots):
+     return min(res)
+ 
+ 
++def _nthroot_mod_composite(a, n, p, all_roots):
++    """Solve ``x**n = a mod p`` for composite ``p`` by solving modulo each
++    prime power and combining the solutions with the CRT."""
++    from sympy.ntheory.modular import crt
++    a %= p
++    residues = []
++    moduli = []
++    for q, e in factorint(p).items():
++        m = q**e
++        am = a % m
++        if m == q:
++            r = nthroot_mod(am, n, q, True)
++        else:
++            r = [x for x in range(m) if pow(x, n, m) == am]
++        if not r:
++            return None
++        residues.append(r)
++        moduli.append(m)
++    from itertools import product
++    res = set()
++    for combo in product(*residues):
++        res.add(int(crt(moduli, list(combo))[0]))
++    res = sorted(res)
++    if all_roots:
++        return res
++    return res[0]
++
++
+ def nthroot_mod(a, n, p, all_roots=False):
+     """
+     Find the solutions to ``x**n = a mod p``
+@@ -774,7 +802,7 @@ def nthroot_mod(a, n, p, all_roots=False):
+     if not is_nthpow_residue(a, n, p):
+         return None
+     if not isprime(p):
+-        raise NotImplementedError("Not implemented for composite p")
++        return _nthroot_mod_composite(a, n, p, all_roots)
+ 
+     if (p - 1) % n == 0:
+         return _nthroot_mod1(a, n, p, all_roots)

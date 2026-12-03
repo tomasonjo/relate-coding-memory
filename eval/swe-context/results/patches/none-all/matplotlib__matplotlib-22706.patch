@@ -1,0 +1,26 @@
+diff --git a/lib/matplotlib/widgets.py b/lib/matplotlib/widgets.py
+index da5b40a..95c287b 100644
+--- a/lib/matplotlib/widgets.py
++++ b/lib/matplotlib/widgets.py
+@@ -812,8 +812,6 @@ class RangeSlider(SliderBase):
+         else:
+             val = self._max_in_bounds(pos)
+             self.set_max(val)
+-        if self._active_handle:
+-            self._active_handle.set_xdata([val])
+ 
+     def _update(self, event):
+         """Update the slider position."""
+@@ -911,6 +909,12 @@ class RangeSlider(SliderBase):
+             xy[3] = val[1], .25
+             xy[4] = val[0], .25
+         self.poly.xy = xy
++        if self.orientation == "vertical":
++            self._handles[0].set_data([.5], [val[0]])
++            self._handles[1].set_data([.5], [val[1]])
++        else:
++            self._handles[0].set_data([val[0]], [.5])
++            self._handles[1].set_data([val[1]], [.5])
+         self.valtext.set_text(self._format(val))
+         if self.drawon:
+             self.ax.figure.canvas.draw_idle()

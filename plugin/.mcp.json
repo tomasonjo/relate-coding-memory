@@ -4,7 +4,10 @@
       "command": "node",
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/scripts/mcp.js"
-      ]
+      ],
+      "env": {
+        "RELATE_MEMORY_HOOKS": "1"
+      }
     }
   }
 }

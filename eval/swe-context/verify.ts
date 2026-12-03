@@ -57,8 +57,9 @@ const SECTIONS = { current: ["## What currently holds"], absent: ["## Not in the
 /** The knowledge lines of one section of a session-start context, without their bullets. */
 function claimsOf(text: string, titles: readonly string[]): string[] {
   const section = text.split(/\n(?=## )/).find((part) => titles.some((title) => part.startsWith(title)));
-  // Knowledge lines start with their tag; work events start with a date and are history, not claims about the code.
-  return section ? section.split("\n").filter((line) => /^- \[[a-z]+ #\d+\]/.test(line)).map((line) => line.slice(2).replace(/ — [^—]*$/, "")) : [];
+  // Knowledge lines start with their tag. The files a line is listed with and the reason a decision or a gotcha is
+  // shown with are left off: the statement is what is checked, as it was before a line carried its reason.
+  return section ? section.split("\n").filter((line) => /^- \[[a-z]+ #\d+\]/.test(line)).map((line) => line.slice(2).replace(/ — [^—]*$/, "").replace(/ Why: .*$/, "")) : [];
 }
 
 /** The same, from the run folder of one task: the context its solve session was given, or the one `run.ts memory` saved. */

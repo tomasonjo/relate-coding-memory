@@ -89,7 +89,9 @@ directory to see what it writes without changing yours.
   tools. Search seeds from both indexes, then follows the graph. At session
   start a decision and a gotcha carry their reason (`sessionWhy` in
   `format.ts`, 160 characters at most); over budget, reasons are dropped
-  before any line is.
+  before any line is. A gotcha tied to nothing but commands and errors is
+  listed with how things are run, without its reason. `search` names the
+  files each result governs, or the ones it was learned from.
 - **Pitfalls of commands**: a gotcha, procedure or environment item is tied
   (`APPLIES_TO`) to `command` and `error` entities. `toolScope` in
   `capture.ts` derives both from the batch: a command the batch ran and the
@@ -182,7 +184,7 @@ status and add links.
   evals and compare with `eval/llm/results`:
 
   ```bash
-  node eval/llm/extraction.ts    # 29 scenarios; 27 to 29 passing is the normal range
+  node eval/llm/extraction.ts    # 34 scenarios; 32 to 34 passing is the normal range
   node eval/llm/relations.ts     # 43 pairs; nothing wrongly dropped or retired
   ```
 
@@ -202,6 +204,14 @@ status and add links.
   changed lines would already know. Do not add a memory type, a field or a
   model call for "what happened": events and session notes were removed for
   that reason. A turn that edited files costs two model calls at most.
+- **Do not tell the agent to ask for what a hook delivers.** The server's
+  instructions come in two versions (`serverInstructions` in `mcp/tools.ts`).
+  The Claude Code plugin starts the server with `RELATE_MEMORY_HOOKS=1`
+  (`src/hosts/claude-code/.mcp.json` and `scripts/build.mjs`, keep both), and
+  is then told that what is recorded about a file or a command arrives by
+  itself. With "Before changing a file, `decisions` with `file`" in them, the
+  agent made that call before every edit, and a sentence at session start
+  saying otherwise did not stop it.
 - **Memory asks the main agent for as little as possible.** It reads what the
   agent writes anyway. The one standing line a session is given at its start
   (say why at a choice, and what fixed a trap or a failing command) asks for a
@@ -228,7 +238,7 @@ status and add links.
 | `node eval/llm/extraction.ts`, `node eval/llm/relations.ts` | What extraction records and how pairs are judged | A few cents |
 | `node eval/judge-bench/report.ts` (and `judge.ts`, `tune.ts`, `filters.ts`, `collect.ts`, `construct.ts`, `batches.ts`, `batch.ts`, `inline.ts`) | Judges and filters for the relation verdict on 2,678 pairs from replayed real sessions, and judges ranked by F1 on a balanced set with constructed pairs: mistakes, seconds and cost | The report is local. A judge run is 684 requests: cents for small models, about $8 for Sonnet through the Agent SDK. `construct.ts` writes 194 comparisons for about $1.60. `batch.ts` (one judge call an extraction batch) is 374 requests, under $1; a `noconf:` judge (asked without a confidence) costs the same as the judge it wraps; `inline.ts` (the judge inside the extraction call) is about $3.30 with its control and reference labels. `collect.ts` replays 78 sessions, about $2 and an hour |
 | `npm run eval:read-gate` | claude-mem's read-gate suite on relate-memory | About $1.50, real sessions |
-| `npm run eval:swe-context` | SWE-ContextBench with no plugin, claude-mem and relate-memory | About $0.08 per solve; grading needs Docker, about 2.6 GB per task image |
+| `npm run eval:swe-context` | SWE-ContextBench with no plugin, claude-mem and relate-memory; `--tasks-file tasks-all.json` for all 97 tasks, graded with `tools/grade_each.py` | About $0.08 per solve; grading needs Docker, about 2.6 GB per task image, which `grade_each.py` removes once a task is graded |
 | `node eval/memory-qa/run.ts run --arm plain\|tools\|skill --mode headless\|interactive` | Whether the MCP server's tools, instructions and skill change how the agent uses memory; questions only memory can answer | About $0.13 per headless session; interactive sessions use the CLI login |
 | `npm run eval:swe-cl` | SWE-Bench-CL: memory built over a repository's task sequence, claude-mem as baseline | About $0.08 per solve plus replays; grading needs Docker, about 2.8 GB per task image |
 
@@ -262,15 +272,38 @@ set and checked on the holdout set, not the other way round.
   extracted. A rule the user states in conversation, or something learned by
   reading alone, is not recorded unless `remember` is used. Outside a git repository an edit made through the shell
   is not seen.
-- A benefit on task success has been measured on one benchmark task, not in
-  general (`eval/RESULTS.md`, "Task success with the arms repeated").
+- On all 97 tasks of SWE-ContextBench, one run per arm, relate-memory solved
+  40 against 31 without a plugin, 34 with claude-mem and 35 with the earlier
+  version that held events (`eval/RESULTS.md`, "All 97 tasks, four arms").
+  That has not been repeated. On the 20 tuning and holdout tasks no arm
+  separates, and a summary of the earlier session handed to the solver did
+  worse than nothing ("The ceiling"): do not tune memory for the resolve rate
+  of those 20.
 - The code check sees edits made with the file tools, and lines of code that
   knowledge quotes as its evidence. Knowledge that rests on an edit made with
   `sed` or a heredoc is not checked.
-- Memory became knowledge only after the benchmarks were run. The tests, the
-  two model evals and about a dozen short live sessions have been run since;
-  SWE-ContextBench, the read gate, memory Q&A and the perf bench have not, and
-  their numbers describe a store that also held events and session notes.
+- Four benchmarks were repeated once memory became knowledge only: the perf
+  bench, the read gate, memory Q&A and SWE-ContextBench (relate-memory arm,
+  two runs); see "Benchmarks repeated with knowledge only" in
+  `eval/RESULTS.md`. SWE-Bench-CL, the million-operation run and the other
+  arms were not, and the older sections of that file describe a store that
+  also held events and session notes.
+- The last changes to the extraction prompt, to session start and to the
+  server's instructions ("Two iterations on the prompt and the system" in
+  `eval/RESULTS.md`) were measured on the ten pilot tasks of SWE-ContextBench,
+  the read gate and the model evals. The holdout tasks and the four memory
+  Q&A setups were not rerun with them, and task success did not move.
+- A fact about code that quotes no line is still written in some sessions,
+  though the prompt says to leave it out, and nothing can flag it later. Such
+  facts were false of the next checkout in 8 of 27 cases, against 5 of 75 for
+  facts that quote a line they read. Dropping them in the worker also drops
+  what was learned by running code or is about something absent, and was
+  taken out again.
+- With the MCP server's instructions the agent searches memory before looking
+  into how something works, whether or not memory has anything: one more turn
+  in 4 of 6 question sessions of the read gate. Whether it asks less, now
+  that it is told file context arrives by itself, where memory holds
+  something no hook delivers is not measured.
 - Whether `environment` and `procedure` items save a later session time is
   not measured. In live use only a test command has come up so far.
 - A stale command is noticed only when it cannot be run at all, from a short

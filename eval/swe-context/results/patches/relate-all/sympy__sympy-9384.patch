@@ -1,0 +1,51 @@
+diff --git a/sympy/assumptions/refine.py b/sympy/assumptions/refine.py
+index 3f39790..60e2077 100644
+--- a/sympy/assumptions/refine.py
++++ b/sympy/assumptions/refine.py
+@@ -395,7 +395,46 @@ def refine_matrixelement(expr, assumptions):
+             return expr
+         return MatrixElement(matrix, j, i)
+ 
++def _rel_to_Q(c):
++    from sympy.core.relational import Relational
++    if isinstance(c, Relational) and c.rhs.is_zero:
++        op = {'<': Q.negative, '>': Q.positive,
++              '<=': Q.nonpositive, '>=': Q.nonnegative}.get(c.rel_op)
++        if op is not None:
++            return op(c.lhs)
++    return c
++
++
++def refine_Piecewise(expr, assumptions):
++    """
++    Handler for Piecewise: drop branches whose condition is known to be
++    False and truncate at the first condition known to be True.
++
++    >>> from sympy import Piecewise, Q, refine
++    >>> from sympy.abc import x
++    >>> refine(Piecewise((1, x < 0), (0, True)), Q.positive(x))
++    0
++    """
++    from sympy.functions.elementary.piecewise import Piecewise
++    new_args = []
++    for e, c in expr.args:
++        if c == True:
++            new_args.append((e, c))
++            break
++        v = ask(_rel_to_Q(c), assumptions)
++        if v is True:
++            new_args.append((e, True))
++            break
++        if v is False:
++            continue
++        new_args.append((e, c))
++    if not new_args:
++        return expr
++    return Piecewise(*new_args)
++
++
+ handlers_dict = {
++    'Piecewise': refine_Piecewise,
+     'Abs': refine_abs,
+     'Pow': refine_Pow,
+     'atan2': refine_atan2,

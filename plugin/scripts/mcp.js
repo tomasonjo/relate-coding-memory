@@ -24026,7 +24026,8 @@ function loadConfig(env = process.env) {
     ...env.RELATE_MEMORY_COMPARISON_LOG ? { comparisonLog: env.RELATE_MEMORY_COMPARISON_LOG } : {},
     capture: env.RELATE_MEMORY_CAPTURE !== "off",
     agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off",
-    extract: env.RELATE_MEMORY_EXTRACT === "always" ? "always" : "edits"
+    extract: env.RELATE_MEMORY_EXTRACT === "always" ? "always" : "edits",
+    links: env.RELATE_MEMORY_LINKS === "no-entities" || env.RELATE_MEMORY_LINKS === "no-files" ? env.RELATE_MEMORY_LINKS : "all"
   };
 }
 
@@ -24273,7 +24274,12 @@ var TOOLS = [
     needsCwd: false
   }
 ];
-var SERVER_INSTRUCTIONS = "Memory of this project from earlier sessions: decisions, conventions, gotchas, facts, and how things are run here, each with an id like #12. Before re-investigating how something works or why it was done, search memory. Before changing a file, `decisions` with `file` lists what applies to it. Memory can be out of date: items marked DISPUTED or NOT IN THE CODE NOW must be checked against the code. `why` and `history` give the reasoning and the earlier versions of a decision.";
+var INSTRUCTIONS_OPEN = "Memory of this project from earlier sessions: decisions, conventions, gotchas, facts, and how things are run here, each with an id like #12. ";
+var INSTRUCTIONS_CLOSE = "Memory can be out of date: items marked DISPUTED or NOT IN THE CODE NOW must be checked against the code. `why` and `history` give the reasoning and the earlier versions of a decision.";
+function serverInstructions(hooks2) {
+  const lookup = hooks2 ? "Before re-investigating how something works or why it was done, search memory. What is recorded about a file or a command is added by itself when you open or run it: do not ask for it first. " : "Before re-investigating how something works or why it was done, search memory. Before changing a file, `decisions` with `file` lists what applies to it. ";
+  return INSTRUCTIONS_OPEN + lookup + INSTRUCTIONS_CLOSE;
+}
 async function runTool(name, args, cwd, call) {
   const tool = TOOLS.find((t) => t.name === name);
   if (!tool) return { text: `Unknown tool "${name}".`, isError: true };
@@ -24291,13 +24297,14 @@ var ROOTS_TIMEOUT_MS = 2e3;
 var features = process.env.RELATE_MEMORY_MCP_FEATURES ?? "all";
 var plain = features === "plain";
 var withSkill = features === "all";
+var hooks = process.env.RELATE_MEMORY_HOOKS === "1";
 function skillsDir() {
   return [path5.join(import.meta.dirname, "skills"), path5.join(import.meta.dirname, "..", "mcp-skills")].find((dir) => fs3.existsSync(dir));
 }
 var skills = withSkill && skillsDir() ? await loadSkills(skillsDir()) : void 0;
 var confirmation = { type: "object", properties: { confirm: { type: "boolean", title: "Retract it" } }, required: ["confirm"] };
 function build2() {
-  const server = new McpServer({ name: "relate-memory", version: VERSION }, { capabilities: { tools: {} }, ...plain ? {} : { instructions: SERVER_INSTRUCTIONS } });
+  const server = new McpServer({ name: "relate-memory", version: VERSION }, { capabilities: { tools: {} }, ...plain ? {} : { instructions: serverInstructions(hooks) } });
   let projectDir;
   const resolveProjectDir = async () => {
     if (projectDir !== void 0) return projectDir;

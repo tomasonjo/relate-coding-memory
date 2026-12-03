@@ -1,0 +1,32 @@
+diff --git a/sympy/utilities/codegen.py b/sympy/utilities/codegen.py
+index f0befb2..3207fc4 100644
+--- a/sympy/utilities/codegen.py
++++ b/sympy/utilities/codegen.py
+@@ -719,9 +719,11 @@ def routine(self, name, expr, argument_sequence=None, global_vars=None):
+         if argument_sequence is not None:
+             # if the user has supplied IndexedBase instances, we'll accept that
+             new_sequence = []
++            orig_bases = {}
+             for arg in argument_sequence:
+                 if isinstance(arg, IndexedBase):
+                     new_sequence.append(arg.label)
++                    orig_bases[arg.label] = arg
+                 else:
+                     new_sequence.append(arg)
+             argument_sequence = new_sequence
+@@ -739,7 +741,14 @@ def routine(self, name, expr, argument_sequence=None, global_vars=None):
+                 try:
+                     new_args.append(name_arg_dict[symbol])
+                 except KeyError:
+-                    new_args.append(InputArgument(symbol))
++                    metadata = {}
++                    shape = getattr(symbol, 'shape', None)
++                    if isinstance(symbol, MatrixSymbol) and shape is not None:
++                        metadata = {'dimensions': [(S.Zero, d - 1) for d in shape]}
++                    elif symbol in orig_bases and orig_bases[symbol].shape:
++                        metadata = {'dimensions': [(S.Zero, d - 1)
++                                    for d in orig_bases[symbol].shape]}
++                    new_args.append(InputArgument(symbol, **metadata))
+             arg_list = new_args
+ 
+         return Routine(name, arg_list, return_val, local_vars, global_vars)

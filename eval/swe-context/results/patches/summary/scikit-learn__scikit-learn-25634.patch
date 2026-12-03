@@ -1,0 +1,51 @@
+diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py
+index 5eaef2f..a95a49c 100644
+--- a/sklearn/utils/multiclass.py
++++ b/sklearn/utils/multiclass.py
+@@ -20,6 +20,29 @@ from .validation import check_array, _assert_all_finite
+ from ..utils._array_api import get_namespace
+ 
+ 
++def _convert_nullable_pandas(y):
++    """Convert a pandas Series with nullable Int/Float/boolean dtype to numpy."""
++    dtype = getattr(y, "dtype", None)
++    if (
++        dtype is not None
++        and hasattr(y, "to_numpy")
++        and getattr(dtype, "name", "") in {
++            "Int8", "Int16", "Int32", "Int64",
++            "UInt8", "UInt16", "UInt32", "UInt64",
++            "Float32", "Float64", "boolean",
++        }
++    ):
++        if dtype.name == "boolean":
++            np_dtype = "bool"
++        else:
++            np_dtype = dtype.name.lower()
++        if y.isna().any():
++            # NA becomes NaN, which is reported as "unknown"/continuous later
++            return y.to_numpy(dtype="float64", na_value=np.nan)
++        return y.to_numpy(dtype=np_dtype)
++    return y
++
++
+ def _unique_multiclass(y):
+     xp, is_array_api = get_namespace(y)
+     if hasattr(y, "__array__") or is_array_api:
+@@ -76,6 +99,7 @@ def unique_labels(*ys):
+     xp, is_array_api = get_namespace(*ys)
+     if not ys:
+         raise ValueError("No argument has been passed.")
++    ys = tuple(_convert_nullable_pandas(y) for y in ys)
+     # Check that we don't mix label format
+ 
+     ys_types = set(type_of_target(x) for x in ys)
+@@ -295,6 +319,8 @@ def type_of_target(y, input_name=""):
+     if sparse_pandas:
+         raise ValueError("y cannot be class 'SparseSeries' or 'SparseArray'")
+ 
++    y = _convert_nullable_pandas(y)
++
+     if is_multilabel(y):
+         return "multilabel-indicator"
+ 

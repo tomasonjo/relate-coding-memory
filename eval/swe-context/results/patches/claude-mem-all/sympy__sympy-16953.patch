@@ -1,0 +1,13 @@
+diff --git a/sympy/sets/sets.py b/sympy/sets/sets.py
+index be1900f..f6efb1b 100644
+--- a/sympy/sets/sets.py
++++ b/sympy/sets/sets.py
+@@ -1401,7 +1401,7 @@ def _handle_finite_sets(args):
+                     # and add this as a new arg
+                     contained = [x for x in symbolic_s_list
+                         if sympify(v.contains(x)) is S.true]
+-                    if contained != symbolic_s_list:
++                    if contained != symbolic_s_list or not symbolic_s_list:
+                         other.append(
+                             v - FiniteSet(
+                             *contained, evaluate=False))

@@ -1,0 +1,51 @@
+diff --git a/lib/mpl_toolkits/axes_grid1/axes_rgb.py b/lib/mpl_toolkits/axes_grid1/axes_rgb.py
+index f0672b7..07214a2 100644
+--- a/lib/mpl_toolkits/axes_grid1/axes_rgb.py
++++ b/lib/mpl_toolkits/axes_grid1/axes_rgb.py
+@@ -1,3 +1,6 @@
++import functools
++from types import MethodType
++
+ import numpy as np
+ 
+ from .axes_divider import make_axes_locatable, Size
+@@ -42,11 +45,11 @@ def make_rgb_axes(ax, pad=0.01, axes_class=None, **kwargs):
+         ax1.set_axes_locator(locator)
+         for t in ax1.yaxis.get_ticklabels() + ax1.xaxis.get_ticklabels():
+             t.set_visible(False)
+-        try:
++        if isinstance(ax1.axis, MethodType):
++            ax1.tick_params(labelleft=False, labelbottom=False)
++        else:
+             for axis in ax1.axis.values():
+                 axis.major_ticklabels.set_visible(False)
+-        except AttributeError:
+-            pass
+ 
+         ax_rgb.append(ax1)
+ 
+@@ -102,14 +105,22 @@ class RGBAxes:
+             Forwarded to *axes_class* init for the RGB, R, G, and B Axes
+         """
+         axes_class = kwargs.pop("axes_class", self._defaultAxesClass)
++        if isinstance(axes_class, (list, tuple)):
++            cls, akw = axes_class
++            axes_class = functools.partial(cls, **akw)
+         self.RGB = ax = axes_class(*args, **kwargs)
+         ax.get_figure().add_axes(ax)
+         self.R, self.G, self.B = make_rgb_axes(
+             ax, pad=pad, axes_class=axes_class, **kwargs)
+         # Set the line color and ticks for the axes.
+         for ax1 in [self.RGB, self.R, self.G, self.B]:
+-            ax1.axis[:].line.set_color("w")
+-            ax1.axis[:].major_ticks.set_markeredgecolor("w")
++            if isinstance(ax1.axis, MethodType):
++                for spine in ax1.spines.values():
++                    spine.set_color("w")
++                ax1.tick_params(color="w", which="both")
++            else:
++                ax1.axis[:].line.set_color("w")
++                ax1.axis[:].major_ticks.set_markeredgecolor("w")
+ 
+     def imshow_rgb(self, r, g, b, **kwargs):
+         """

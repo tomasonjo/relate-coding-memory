@@ -119,10 +119,20 @@ export const TOOLS: ToolDefinition[] = [
  * decide when to look for the memory tools. The point comes first, since a
  * client may cut it short.
  */
-export const SERVER_INSTRUCTIONS =
-  "Memory of this project from earlier sessions: decisions, conventions, gotchas, facts, and how things are run here, each with an id like #12. " +
-  "Before re-investigating how something works or why it was done, search memory. Before changing a file, `decisions` with `file` lists what applies to it. " +
-  "Memory can be out of date: items marked DISPUTED or NOT IN THE CODE NOW must be checked against the code. `why` and `history` give the reasoning and the earlier versions of a decision.";
+const INSTRUCTIONS_OPEN = "Memory of this project from earlier sessions: decisions, conventions, gotchas, facts, and how things are run here, each with an id like #12. ";
+const INSTRUCTIONS_CLOSE = "Memory can be out of date: items marked DISPUTED or NOT IN THE CODE NOW must be checked against the code. `why` and `history` give the reasoning and the earlier versions of a decision.";
+
+/**
+ * What the server tells the agent about itself. Where the host's hooks hand over what applies to a file or a
+ * command, the agent is told so: told to ask before changing a file, it made that call in every session, for
+ * something the hook was about to give it.
+ */
+export function serverInstructions(hooks: boolean): string {
+  const lookup = hooks
+    ? "Before re-investigating how something works or why it was done, search memory. What is recorded about a file or a command is added by itself when you open or run it: do not ask for it first. "
+    : "Before re-investigating how something works or why it was done, search memory. Before changing a file, `decisions` with `file` lists what applies to it. ";
+  return INSTRUCTIONS_OPEN + lookup + INSTRUCTIONS_CLOSE;
+}
 
 export type WorkerCall = (route: string, body: Record<string, unknown>) => Promise<Record<string, unknown>>;
 

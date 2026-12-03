@@ -1,0 +1,77 @@
+diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py
+index 2bf6316..87c530b 100644
+--- a/django/db/models/expressions.py
++++ b/django/db/models/expressions.py
+@@ -7,6 +7,7 @@ from django.core.exceptions import EmptyResultSet, FieldError
+ from django.db import connection
+ from django.db.models import fields
+ from django.db.models.query_utils import Q
++from django.utils.hashable import make_hashable
+ from django.utils.deconstruct import deconstructible
+ from django.utils.functional import cached_property
+ 
+@@ -138,16 +139,6 @@ class Combinable:
+         )
+ 
+ 
+-def make_hashable(value):
+-    if isinstance(value, list):
+-        return tuple(map(make_hashable, value))
+-    if isinstance(value, dict):
+-        return tuple([
+-            (key, make_hashable(nested_value)) for key, nested_value in value.items()
+-        ])
+-    return value
+-
+-
+ @deconstructible
+ class BaseExpression:
+     """Base class for all query expressions."""
+diff --git a/django/utils/hashable.py b/django/utils/hashable.py
+new file mode 100644
+index 0000000..7488941
+--- /dev/null
++++ b/django/utils/hashable.py
+@@ -0,0 +1,19 @@
++def make_hashable(value):
++    """
++    Attempt to make value hashable by converting lists, dicts and other
++    iterables to tuples.
++    """
++    if isinstance(value, dict):
++        return tuple([
++            (key, make_hashable(nested_value)) for key, nested_value in value.items()
++        ])
++    try:
++        hash(value)
++    except TypeError:
++        if isinstance(value, (list, tuple)) or hasattr(value, '__iter__'):
++            return tuple(map(make_hashable, value))
++        raise
++    # Hashable containers (e.g. tuples) may still hold unhashable items.
++    if isinstance(value, tuple):
++        return tuple(map(make_hashable, value))
++    return value
+diff --git a/django/utils/tree.py b/django/utils/tree.py
+index cb45c7e..db46d63 100644
+--- a/django/utils/tree.py
++++ b/django/utils/tree.py
+@@ -5,6 +5,8 @@ ORM.
+ 
+ import copy
+ 
++from django.utils.hashable import make_hashable
++
+ 
+ class Node:
+     """
+@@ -72,8 +74,7 @@ class Node:
+ 
+     def __hash__(self):
+         return hash((self.__class__, self.connector, self.negated, *[
+-            tuple(child) if isinstance(child, list) else child
+-            for child in self.children
++            make_hashable(child) for child in self.children
+         ]))
+ 
+     def add(self, data, conn_type, squash=True):

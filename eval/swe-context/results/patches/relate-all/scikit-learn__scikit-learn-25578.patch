@@ -1,0 +1,43 @@
+diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py
+index 5eaef2f..ed1f8a6 100644
+--- a/sklearn/utils/multiclass.py
++++ b/sklearn/utils/multiclass.py
+@@ -20,7 +20,30 @@ from .validation import check_array, _assert_all_finite
+ from ..utils._array_api import get_namespace
+ 
+ 
++def _pandas_nullable_to_numpy(y):
++    """Convert a pandas Series with nullable dtype (Int*, UInt*, Float*, boolean)
++    to the matching NumPy dtype, when it contains no missing values."""
++    dtype = getattr(y, "dtype", None)
++    if (
++        dtype is not None
++        and y.__class__.__module__.startswith("pandas")
++        and hasattr(y, "isna")
++        and getattr(dtype, "name", "") in _PANDAS_NULLABLE
++        and not y.isna().any()
++    ):
++        return y.to_numpy(dtype=_PANDAS_NULLABLE[dtype.name])
++    return y
++
++
++_PANDAS_NULLABLE = {
++    "Int8": "int8", "Int16": "int16", "Int32": "int32", "Int64": "int64",
++    "UInt8": "uint8", "UInt16": "uint16", "UInt32": "uint32", "UInt64": "uint64",
++    "Float32": "float32", "Float64": "float64", "boolean": "bool",
++}  # fmt: skip
++
++
+ def _unique_multiclass(y):
++    y = _pandas_nullable_to_numpy(y)
+     xp, is_array_api = get_namespace(y)
+     if hasattr(y, "__array__") or is_array_api:
+         return xp.unique_values(xp.asarray(y))
+@@ -279,6 +302,7 @@ def type_of_target(y, input_name=""):
+     >>> type_of_target(np.array([[0, 1], [1, 1]]))
+     'multilabel-indicator'
+     """
++    y = _pandas_nullable_to_numpy(y)
+     xp, is_array_api = get_namespace(y)
+     valid = (
+         (isinstance(y, Sequence) or issparse(y) or hasattr(y, "__array__"))

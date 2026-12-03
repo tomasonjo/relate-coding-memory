@@ -1,0 +1,51 @@
+diff --git a/django/db/models/query_utils.py b/django/db/models/query_utils.py
+index 7162c4f..0c17206 100644
+--- a/django/db/models/query_utils.py
++++ b/django/db/models/query_utils.py
+@@ -368,6 +368,7 @@ def select_related_descend(field, restricted, requested, select_mask, reverse=Fa
+         return False
+     if (
+         restricted
++        and not reverse
+         and select_mask
+         and field.name in requested
+         and field not in select_mask
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index 676625d..4ebbd15 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -1253,12 +1253,12 @@ class SQLCompiler:
+ 
+         if restricted:
+             related_fields = [
+-                (o.field, o.related_model)
++                (o.field, o.related_model, o)
+                 for o in opts.related_objects
+                 if o.field.unique and not o.many_to_many
+             ]
+-            for related_field, model in related_fields:
+-                related_select_mask = select_mask.get(related_field) or {}
++            for related_field, model, related_obj in related_fields:
++                related_select_mask = select_mask.get(related_obj) or {}
+                 if not select_related_descend(
+                     related_field,
+                     restricted,
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index b3f130c..9c98482 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -840,13 +840,7 @@ class Query(BaseExpression):
+         # Only include fields mentioned in the mask.
+         for field_name, field_mask in mask.items():
+             field = opts.get_field(field_name)
+-            # Retrieve the actual field associated with reverse relationships
+-            # as that's what is expected in the select mask.
+-            if field in opts.related_objects:
+-                field_key = field.field
+-            else:
+-                field_key = field
+-            field_select_mask = select_mask.setdefault(field_key, {})
++            field_select_mask = select_mask.setdefault(field, {})
+             if field_mask:
+                 if not field.is_relation:
+                     raise FieldError(next(iter(field_mask)))

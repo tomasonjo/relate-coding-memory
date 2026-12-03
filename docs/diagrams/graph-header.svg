@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1344" height="840" viewBox="0 0 1344 840" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+  <!-- The article's header: the graph model with knowledge only. Rendered to PNG with sharp at 1344 x 840 -->
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#b9b7ab"/>
+    </marker>
+  </defs>
+  <rect width="1344" height="840" fill="#ffffff"/>
+
+  <text x="42" y="54" font-size="25" font-weight="600" fill="#141413">Knowledge points at the code it governs and at what it replaced</text>
+  <text x="42" y="90" font-size="18" fill="#6b6a63">Main nodes and links; Project and MENTIONS left out</text>
+
+  <g fill="none" stroke="#b9b7ab" stroke-width="2" marker-end="url(#head)">
+    <!-- Session -HAS_PROMPT-> Prompt -->
+    <path d="M560 190 H780"/>
+    <!-- Knowledge -IN_SESSION-> Session, -FROM_PROMPT-> Prompt -->
+    <path d="M520 352 V246"/>
+    <path d="M824 352 V246"/>
+    <!-- Knowledge -TOUCHES-> File, -APPLIES_TO-> File, -APPLIES_TO-> Entity -->
+    <path d="M488 492 V630"/>
+    <path d="M540 492 V630"/>
+    <path d="M850 492 V630"/>
+    <!-- Entity -DEFINED_IN-> File -->
+    <path d="M784 686 H566"/>
+    <!-- File -RENAMED_TO-> File -->
+    <path d="M232 736 V778 H300 V742"/>
+    <!-- Knowledge to Knowledge -->
+    <path d="M892 388 H942 V456 H898"/>
+  </g>
+
+  <g font-size="17" fill="#6b6a63" letter-spacing="0.5">
+    <text x="672" y="176" text-anchor="middle">HAS_PROMPT</text>
+    <text x="508" y="306" text-anchor="end">IN_SESSION</text>
+    <text x="836" y="306">FROM_PROMPT</text>
+    <text x="476" y="566" text-anchor="end">TOUCHES</text>
+    <text x="476" y="590" text-anchor="end" font-size="15" letter-spacing="0">read or modified</text>
+    <text x="552" y="566">APPLIES_TO</text>
+    <text x="862" y="566">APPLIES_TO</text>
+    <text x="672" y="672" text-anchor="middle">DEFINED_IN</text>
+    <text x="318" y="784">RENAMED_TO <tspan letter-spacing="0">(old path to new)</tspan></text>
+    <text x="958" y="414">SUPERSEDES, REFINES,</text>
+    <text x="958" y="440">CONTRADICTS, SUPPORTED_BY</text>
+  </g>
+
+  <g stroke="#cfcdc4" stroke-width="2" fill="#ffffff">
+    <rect x="180" y="140" width="380" height="100" rx="12"/>
+    <rect x="784" y="140" width="380" height="100" rx="12"/>
+    <rect x="180" y="636" width="380" height="100" rx="12"/>
+    <rect x="784" y="636" width="380" height="100" rx="12"/>
+  </g>
+  <rect x="452" y="352" width="440" height="140" rx="12" fill="#e6eef9" stroke="#2f7bd8" stroke-width="3"/>
+
+  <g font-size="19" fill="#141413" text-anchor="middle">
+    <text x="370" y="182" font-size="21" font-weight="600">Session</text>
+    <text x="370" y="212">one agent session</text>
+    <text x="974" y="182" font-size="21" font-weight="600">Prompt</text>
+    <text x="974" y="212">one user request</text>
+    <text x="672" y="402" font-size="21" font-weight="600">Knowledge</text>
+    <text x="672" y="434">something that holds until replaced</text>
+    <text x="672" y="464">active, superseded or retracted</text>
+    <text x="370" y="678" font-size="21" font-weight="600">File</text>
+    <text x="370" y="708">a path in the project</text>
+    <text x="974" y="678" font-size="21" font-weight="600">Entity</text>
+    <text x="974" y="708">symbol, module, command, error</text>
+  </g>
+</svg>

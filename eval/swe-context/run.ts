@@ -2,8 +2,8 @@
  * SWE-ContextBench pilot: does memory of an earlier, linked task help Claude
  * Code solve a later one?
  *
- *   node eval/swe-context/run.ts solve --work <dir> --arm none|relate|claude-mem [--set pilot|holdout] [--tasks id,id] [-j 3]
- *                                      [--label <name>] [--plugin <dir>]
+ *   node eval/swe-context/run.ts solve --work <dir> --arm none|summary|relate|claude-mem [--set pilot|holdout] [--tasks id,id] [-j 3]
+ *                                      [--label <name>] [--plugin <dir>] [--tasks-file tasks-all.json] [--slim]
  *   node eval/swe-context/run.ts memory --work <dir> --arm relate [--set ...] [--tasks ...] [--label <name>] [-j 3]
  *   node eval/swe-context/run.ts report --work <dir>
  *
@@ -11,6 +11,9 @@
  * would put in front of a new session (context.md) and the store's contents
  * (export.jsonl), and solves nothing. verify.ts reads context.md, so a change
  * to what memory records or shows can be measured without paying for solves.
+ *
+ * `--tasks-file tasks-all.json` runs all 97 tasks (tools/all.py writes it; grade them with
+ * tools/grade_each.py), and `--slim` deletes each run's checkout and environment once the patch is saved.
  *
  * `--label` names the run folder (default: the arm), so two versions of one
  * plugin can be compared; `--plugin` points the arm at another copy of it.
@@ -69,6 +72,8 @@ export interface Arm {
   /** Saves the session-start context and the store's contents into the run folder. Only for arms that can. */
   dump?(ws: Workspace): Promise<void>;
   stop(ws: Workspace): Promise<void>;
+  /** Text added to the solver's system prompt, for arms that hand something over without a plugin. */
+  systemPrompt?(work: string, task: Task): string;
 }
 
 export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -91,7 +96,16 @@ const relate: Arm = {
   env: (ws) => ({ RELATE_MEMORY_DATA_DIR: ws.data, RELATE_MEMORY_MODEL: MEMORY_MODEL, RELATE_MEMORY_EXTRACT: "always" }),
   async settle(ws) {
     const worker = relateWorker(ws);
-    await post(`${worker.url}/v1/flush`, {}, worker.headers);
+    // fetch gives up on a response after five minutes whatever the timeout says, and a long replay through an older
+    // version can take longer to extract. Waiting again is safe: a flush only waits for what is queued.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await post(`${worker.url}/v1/flush`, {}, worker.headers);
+        return;
+      } catch (error) {
+        if (attempt >= 6) throw error;
+      }
+    }
   },
   async snapshot(ws) {
     const worker = relateWorker(ws);
@@ -236,7 +250,28 @@ const claudeMem: Arm = {
 };
 
 const none: Arm = { name: "none", tools: [], env: () => ({}), settle: async () => {}, snapshot: async () => ({}), stop: async () => {} };
-export const ARMS: Record<string, Arm> = { none, relate, "claude-mem": claudeMem };
+/**
+ * No plugin: the solver is handed a summary of the linked earlier session (summarize.ts writes them). The benchmark's
+ * "oracle summary": the ceiling for recalling what an earlier session did, not a test of a memory plugin.
+ */
+const summary: Arm = {
+  ...none,
+  name: "summary",
+  systemPrompt(work, task) {
+    const notes = task.exp.map((e) => fs.readFileSync(path.join(work, "summaries", `${e.id}.md`), "utf8").trim());
+    return ["A summary of an earlier session in this repository, on a related task. Its changes may not be in this checkout.", "", ...notes].join("\n");
+  },
+};
+/** relate-memory with one kind of scope switched off in the store: knowledge links to no entities, or to no files. */
+const relateLinks = (links: "no-entities" | "no-files"): Arm => ({ ...relate, name: `relate-${links}`, env: (ws) => ({ ...relate.env(ws), RELATE_MEMORY_LINKS: links }) });
+export const ARMS: Record<string, Arm> = {
+  none,
+  summary,
+  relate,
+  "relate-no-entities": relateLinks("no-entities"),
+  "relate-no-files": relateLinks("no-files"),
+  "claude-mem": claudeMem,
+};
 
 export function prompt(task: Case): string {
   return [
@@ -368,7 +403,9 @@ export function readTrace(file: string): Trace {
   return trace;
 }
 
-async function solveOne(work: string, arm: Arm, label: string, task: Task, log: (text: string) => void, memoryOnly = false): Promise<void> {
+class Unusable extends Error {}
+
+async function solveOne(work: string, arm: Arm, label: string, task: Task, log: (text: string) => void, memoryOnly = false, slim = false): Promise<void> {
   const spec = JSON.parse(fs.readFileSync(path.join(work, "gold/instances", `${task.id}.json`), "utf8")) as Case;
   const dir = path.join(work, "runs", label, task.id);
   const resultFile = path.join(dir, memoryOnly ? "memory.json" : "result.json");
@@ -425,6 +462,7 @@ async function solveOne(work: string, arm: Arm, label: string, task: Task, log: 
       "--max-budget-usd", String(MAX_COST_USD),
       "--output-format", "stream-json", "--verbose",
       ...(arm.plugin ? ["--plugin-dir", arm.plugin] : []),
+      ...(arm.systemPrompt ? ["--append-system-prompt", arm.systemPrompt(work, task)] : []),
     ];
     log(`${task.id}: solving`);
     result.exit = await runClaude(args, ws.checkout, env, path.join(dir, "solve.jsonl"));
@@ -445,7 +483,13 @@ async function solveOne(work: string, arm: Arm, label: string, task: Task, log: 
     result.error = String(error).slice(0, 600);
   } finally {
     await arm.stop(ws).catch(() => {});
-    fs.writeFileSync(resultFile, JSON.stringify(result, null, 2));
+    // A session that ended at once, at no cost and with an error exit, never ran: the account's usage limit, or the CLI
+    // failing to start. Its result is kept aside, so a rerun solves the task, and the run stops taking new tasks.
+    const unusable = !memoryOnly && result.error === undefined && result.exit !== 0 && Number(result.costUsd ?? 0) === 0;
+    fs.writeFileSync(unusable ? path.join(dir, "result.unusable.json") : resultFile, JSON.stringify(result, null, 2));
+    if (unusable) throw new Unusable(`${task.id}: the session did not run (exit ${String(result.exit)}, no cost)`);
+    // The patch, the trace and the store are kept; the checkout and the environment can be made again from the seed.
+    if (slim && !memoryOnly) for (const name of [path.basename(ws.checkout), "venv"]) fs.rmSync(path.join(dir, name), { recursive: true, force: true });
   }
   if (memoryOnly) return;
   log(`${task.id}: done, $${Number(result.costUsd ?? 0).toFixed(2)}, ${String(result.turns)} turns, ${(result.patchFiles as string[] | undefined)?.length ?? 0} files changed${result.error ? `, ERROR ${String(result.error)}` : ""}`);
@@ -459,6 +503,10 @@ interface SolveOptions {
   only?: string[];
   jobs: number;
   memoryOnly?: boolean;
+  /** The task list in the work folder: tasks.json (the 20 of the pilot and holdout sets) or tasks-all.json (tools/all.py). */
+  tasksFile?: string;
+  /** Delete each run's checkout and environment once its patch is saved. */
+  slim?: boolean;
 }
 
 async function solve(work: string, options: SolveOptions): Promise<void> {
@@ -466,21 +514,25 @@ async function solve(work: string, options: SolveOptions): Promise<void> {
   if (!base) throw new Error(`unknown arm ${options.arm}`);
   const arm: Arm = options.plugin ? { ...base, plugin: path.resolve(options.plugin) } : base;
   const label = options.label ?? arm.name;
-  const all = JSON.parse(fs.readFileSync(path.join(work, "tasks.json"), "utf8")) as Task[];
+  const all = JSON.parse(fs.readFileSync(path.join(work, options.tasksFile ?? "tasks.json"), "utf8")) as Task[];
   const queue = all.filter((task) => (!options.only || options.only.includes(task.id)) && (!options.set || (task.role ?? "pilot") === options.set));
   const log = (text: string): void => console.log(`${new Date().toISOString().slice(11, 19)} [${label}] ${text}`);
   await Promise.all(
     Array.from({ length: options.jobs }, async () => {
       for (let task = queue.shift(); task; task = queue.shift()) {
         // One task failing to set up must not take the others down with it; it has no result.json, so a rerun picks it up.
-        await solveOne(work, arm, label, task, log, options.memoryOnly).catch((error: unknown) => log(`${task?.id ?? ""}: FAILED ${String(error).slice(0, 300)}`));
+        await solveOne(work, arm, label, task, log, options.memoryOnly, options.slim).catch((error: unknown) => {
+          log(`${task?.id ?? ""}: FAILED ${String(error).slice(0, 300)}`);
+          // Every later session would fail the same way: stop here, and rerun the same command later.
+          if (error instanceof Unusable) queue.length = 0;
+        });
       }
     }),
   );
 }
 
-function report(work: string): void {
-  const tasks = JSON.parse(fs.readFileSync(path.join(work, "tasks.json"), "utf8")) as Task[];
+function report(work: string, tasksFile = "tasks.json"): void {
+  const tasks = JSON.parse(fs.readFileSync(path.join(work, tasksFile), "utf8")) as Task[];
   const runs = path.join(work, "runs");
   const labels = fs.readdirSync(runs).filter((name) => fs.statSync(path.join(runs, name)).isDirectory());
   const rows: Record<string, unknown>[] = [];
@@ -523,10 +575,10 @@ const work = path.resolve(flag("--work") ?? "");
 if (!main) {
   // Imported: nothing to run.
 } else if (argv[0] === "solve" || argv[0] === "memory") {
-  await solve(work, { memoryOnly: argv[0] === "memory", arm: flag("--arm") ?? "none", label: flag("--label"), plugin: flag("--plugin"), set: flag("--set"), only: flag("--tasks")?.split(","), jobs: Number(flag("-j") ?? 3) });
+  await solve(work, { memoryOnly: argv[0] === "memory", arm: flag("--arm") ?? "none", label: flag("--label"), plugin: flag("--plugin"), set: flag("--set"), only: flag("--tasks")?.split(","), jobs: Number(flag("-j") ?? 3), tasksFile: flag("--tasks-file"), slim: argv.includes("--slim") });
 } else if (argv[0] === "report") {
-  report(work);
+  report(work, flag("--tasks-file"));
 } else {
-  console.error("usage: run.ts solve|memory|report --work <dir> [--arm none|relate|claude-mem] [--set pilot|holdout] [--tasks a,b] [--label name] [--plugin dir] [-j 3]");
+  console.error("usage: run.ts solve|memory|report --work <dir> [--arm none|summary|relate|claude-mem] [--set pilot|holdout] [--tasks a,b] [--label name] [--plugin dir] [-j 3]");
   process.exitCode = 2;
 }

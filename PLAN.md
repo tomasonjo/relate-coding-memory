@@ -229,6 +229,18 @@ their commit already know it? Then it is left out. What the session learned
 about the rest of the system by reading or running it is kept, and so is what
 it takes to run things (`eval/RESULTS.md`, "Memory as knowledge only").
 
+Four rules were added after replays of long sessions (`eval/RESULTS.md`, "Two
+iterations on the prompt and the system"). A pitfall the machine causes (the
+wrong interpreter first on the PATH, a package not installed) is
+`environment`, one item for each cause, where a pitfall the project causes
+stays a `gotcha`: filed as gotchas, such notes were half of what a session
+was shown as holding. A fact about how code behaves quotes at least one line
+a call showed, or is left out. A statement claims no more than the calls
+showed: "only", "always", "never" or a complete list needs a call that showed
+the whole of it. And the session's bookkeeping now names where it saved its
+output, what is missing in this working copy, and how the working copy was
+made. The model follows the second and the last of these only in part.
+
 ## 5. Knowledge evolution
 
 This is the part claude-mem lacks and the reason to use a graph. It runs in the
@@ -383,9 +395,14 @@ One retrieval pipeline serves every surface:
 Surfaces:
 
 - **Session start**: active knowledge for the project (conventions first),
-  then what it takes to run things here (environment, then procedures) under
-  its own heading, within a fixed size budget. Room is kept for both groups
-  so newer facts cannot push them out.
+  then what it takes to run things here under its own heading (environment,
+  then gotchas tied to nothing but commands and errors, then procedures),
+  within a fixed size budget. Room is kept for both groups so newer facts
+  cannot push them out. A pitfall of a command is listed there without its
+  reason: with "What currently holds" it made up half of that list on replayed
+  sessions and none of it was about the code. The pool is read as ids and
+  kinds of the 300 most recent active items, and only the 40 or so that are
+  shown are read in full.
 - **Command context** (`PreToolUse` on a shell command): the active knowledge
   tied to that command, looked up by the names the command line is known by
   (its program and up to two words after it). Once per session per item.
@@ -424,7 +441,10 @@ Surfaces:
   session. This is where the graph should pay off most. It is a
   synchronous hook, so it has a tight latency budget and uses no LLM.
 - **MCP tools**:
-  - `search`: compact index of matches with ids and one-line reasons.
+  - `search`: compact index of matches with ids and one-line reasons. Each
+    result names up to three files: the ones it governs (`APPLIES_TO`), else
+    the ones it was learned from (`TOUCHES`). Without them the agent found an
+    item and could not say where it lives.
   - `get`: full detail for chosen ids.
   - `decisions`: current knowledge for a file, entity or query.
   - `why`: the evidence and motivating prompt behind an item.
@@ -470,7 +490,13 @@ connection), so it can use what Claude Code made generally available on
 - **Discovery.** `search` and `decisions` carry `anthropic/alwaysLoad`; the
   other six wait behind Claude Code's tool search. Server instructions say
   when to reach for memory. In the memory Q&A eval these took sessions that
-  used memory from 8 of 18 to 17 of 18.
+  used memory from 8 of 18 to 17 of 18. They come in two versions. A host
+  with no hooks is told to call `decisions` with the file before changing it.
+  Where hooks hand over what applies to a file or a command (the Claude Code
+  plugin sets `RELATE_MEMORY_HOOKS=1` for the server), the instructions say
+  that it arrives by itself: told to ask, the agent called `decisions` before
+  every edit in the read gate, for what the hook was about to give it, at
+  three to six times the cost of the edit.
 - **A skill over MCP** (`mcp/skills/using-project-memory`), served from the
   MCP server rather than the plugin's own `skills/` folder, so hosts other
   than Claude Code that support the extension get it too. It is offered in

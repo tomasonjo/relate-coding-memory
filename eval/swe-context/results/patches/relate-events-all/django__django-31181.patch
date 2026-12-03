@@ -1,0 +1,52 @@
+diff --git a/django/contrib/admin/helpers.py b/django/contrib/admin/helpers.py
+index 56d7970..e72e616 100644
+--- a/django/contrib/admin/helpers.py
++++ b/django/contrib/admin/helpers.py
+@@ -3,11 +3,12 @@ import json
+ from django import forms
+ from django.contrib.admin.utils import (
+     display_for_field, flatten_fieldsets, help_text_for_field, label_for_field,
+-    lookup_field,
++    lookup_field, quote,
+ )
+ from django.core.exceptions import ObjectDoesNotExist
+-from django.db.models import ManyToManyRel
++from django.db.models import ManyToManyRel, ManyToOneRel
+ from django.forms.utils import flatatt
++from django.urls import NoReverseMatch, reverse
+ from django.template.defaultfilters import capfirst, linebreaksbr
+ from django.utils.html import conditional_escape, format_html
+ from django.utils.safestring import mark_safe
+@@ -187,6 +188,20 @@ class AdminReadonlyField:
+         label = self.field['label']
+         return format_html('<label{}>{}{}</label>', flatatt(attrs), capfirst(label), self.form.label_suffix)
+ 
++    def get_admin_url(self, remote_field, remote_obj):
++        opts = remote_field.model._meta
++        admin_site = self.model_admin.admin_site
++        url_name = 'admin:%s_%s_change' % (opts.app_label, opts.model_name)
++        try:
++            url = reverse(
++                url_name,
++                args=[quote(remote_obj.pk)],
++                current_app=admin_site.name,
++            )
++        except NoReverseMatch:
++            return str(remote_obj)
++        return format_html('<a href="{}">{}</a>', url, remote_obj)
++
+     def contents(self):
+         from django.contrib.admin.templatetags.admin_list import _boolean_icon
+         field, obj, model_admin = self.field['field'], self.form.instance, self.model_admin
+@@ -212,6 +227,11 @@ class AdminReadonlyField:
+             else:
+                 if isinstance(f.remote_field, ManyToManyRel) and value is not None:
+                     result_repr = ", ".join(map(str, value.all()))
++                elif (
++                    isinstance(f.remote_field, ManyToOneRel) and
++                    value is not None
++                ):
++                    result_repr = self.get_admin_url(f.remote_field, value)
+                 else:
+                     result_repr = display_for_field(value, f, self.empty_value_display)
+                 result_repr = linebreaksbr(result_repr)

@@ -1,0 +1,15 @@
+diff --git a/django/views/generic/base.py b/django/views/generic/base.py
+index ab800eb..b829cad 100644
+--- a/django/views/generic/base.py
++++ b/django/views/generic/base.py
+@@ -76,7 +76,9 @@ class View:
+ 
+         # and possible attributes set by decorators
+         # like csrf_exempt from dispatch
+-        update_wrapper(view, cls.dispatch, assigned=())
++        # (copy __dict__ directly so __wrapped__ isn't set to dispatch(), which
++        # would make inspect.signature() report the wrong signature).
++        view.__dict__.update(cls.dispatch.__dict__)
+         return view
+ 
+     def setup(self, request, *args, **kwargs):

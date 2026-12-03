@@ -1,31 +1,31 @@
 {
   "memories": 10000,
-  "load_s": 12.9,
+  "load_s": 12.76,
   "write_one_memory": {
-    "p50_ms": 1.08,
-    "p95_ms": 1.44
-  },
-  "checkpoint_ms": 121.51,
-  "knowledge_for_file": {
-    "p50_ms": 0.31,
-    "p95_ms": 0.49
-  },
-  "session_context": {
-    "p50_ms": 7.99,
-    "p95_ms": 11.42
-  },
-  "lexical_search": {
-    "p50_ms": 0.03,
-    "p95_ms": 0.1
-  },
-  "vector_search": {
     "p50_ms": 1.05,
     "p95_ms": 1.56
   },
-  "recall_search_end_to_end": {
-    "p50_ms": 5.9,
-    "p95_ms": 7.9
+  "checkpoint_ms": 137.1,
+  "knowledge_for_file": {
+    "p50_ms": 0.22,
+    "p95_ms": 0.39
   },
-  "rss_mb": 250,
+  "session_context": {
+    "p50_ms": 8.01,
+    "p95_ms": 10.74
+  },
+  "lexical_search": {
+    "p50_ms": 0.04,
+    "p95_ms": 0.13
+  },
+  "vector_search": {
+    "p50_ms": 1.14,
+    "p95_ms": 1.67
+  },
+  "recall_search_end_to_end": {
+    "p50_ms": 5.91,
+    "p95_ms": 8.15
+  },
+  "rss_mb": 276,
   "vectors_file_mb": 14.69
 }

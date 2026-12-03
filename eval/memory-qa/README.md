@@ -33,7 +33,7 @@ the graph:
 | idem | the rationale of a decision (`why`) |
 | deploy | three versions of a policy (`history`) |
 | cache | two facts that contradict each other (`CONTRADICTS`) |
-| webhook | past work and the file it changed |
+| webhook | what an earlier fix learned, and the file it is about (a gotcha; until memory became knowledge only, an event) |
 | coupon | a rule scoped to a function (an entity `DEFINED_IN` a file) |
 | refund | a retracted claim and what replaced it |
 
@@ -90,19 +90,69 @@ Found while building this, and worth knowing for any plugin author:
 
 ## Results
 
-2026-11-30, Claude Code 2.1.332, `claude-sonnet-5-5`, 9 questions twice per
+2026-12-02, Claude Code 2.1.332, `claude-sonnet-5-5`, 9 questions twice per
 arm, judged by `claude-haiku-5-5` against the reference answer
-([judge.ts](judge.ts)); the keyword check is shown beside it.
+([judge.ts](judge.ts)); the keyword check is shown beside it. This is the run
+with memory as knowledge only: the fixture holds no events, and the webhook
+target is a gotcha.
+
+| Arm | Mode | Correct (judge) | Correct (keywords) | Sessions that used memory | Memory calls | Tool searches | Tokens per session |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| plain | headless | 7 / 18 | 14 / 18 | 7 / 18 | 9 | 7 | 69,400 |
+| tools | headless | **16 / 18** | 16 / 18 | **18 / 18** | 24 | 0 | 52,700 |
+| tools | interactive | 16 / 18 | 16 / 18 | 18 / 18 | 25 | 0 | 91,200 |
+| skill | interactive | 15 / 18 | 16 / 18 | 18 / 18 | 22 | 0 | 90,700 |
+
+Headless cost: $0.86 for the 18 plain sessions, $0.95 for the 18 tools
+sessions.
+
+The run before it (2026-11-30, same versions and models), when the store also
+held events and the webhook target was one:
 
 | Arm | Mode | Correct (judge) | Correct (keywords) | Sessions that used memory | Memory calls | Tool searches | Tokens per session |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | plain | headless | 10 / 18 | 15 / 18 | 8 / 18 | 11 | 8 | 74,800 |
-| tools | headless | **17 / 18** | 18 / 18 | **17 / 18** | 25 | 0 | 54,900 |
+| tools | headless | 17 / 18 | 18 / 18 | 17 / 18 | 25 | 0 | 54,900 |
 | tools | interactive | 18 / 18 | 18 / 18 | 18 / 18 | 26 | 0 | 92,200 |
 | skill | interactive | 17 / 18 | 18 / 18 | 18 / 18 | 26 | 1 | 92,700 |
 
-Headless cost: $0.74 for the 18 plain sessions, $0.69 for the 18 tools
-sessions.
+**The picture is the same, one question lower.** With the server-side changes
+the agent used memory in every session and answered 15 or 16 of 18; without
+them it used memory in 7 and answered 7. Eight of the nine questions are
+answered as before: of the 48 sessions on them with the new server, 46 were
+judged correct, and the two that were not are the disputed pair answered with
+one side only.
+
+**The webhook question now fails: 1 of 6 sessions with the new server, 6 of 6
+before.** It asks whether anyone fixed a problem with webhook retries, and in
+which file. Memory no longer holds that a fix was made; it holds what the fix
+learned, as a gotcha tied to `src/webhooks/retry.ts`. Every session found the
+gotcha with `search` and reported the problem correctly. Five then said that
+memory does not name the file, and that the code in the file shows no such
+fix (the fixture's code never had it). The one session that passed called
+`get`, which prints the files. Two things are in that result:
+
+- `search` lists an item without the files it applies to, so the agent
+  cannot tell where a gotcha lives without a second call. That is a gap in
+  what the tool prints, and it is not fixed yet.
+- "Who fixed what, and where" is a question about history, which memory now
+  leaves to the repository. In a real project `git log` answers it; this
+  fixture has no history to ask.
+
+**After that run `search` was changed to name the files of each result, and
+the eval was changed too.** With the new `search`, the new-server arm was run
+once more, headless: 16 of 18 again, and the two misses were again the webhook
+question, though both answers now named `src/webhooks/retry.ts`. They were
+marked wrong for saying, correctly, that the file holds no such guard, and
+because the keyword check wanted the word "duplicate". So the fixture's
+`retry.ts` now holds the guard the memory describes (`fixture.ts`), and the
+check also accepts "twice" and "second confirmation". On three more sessions
+of that question the keyword check passed 3 of 3 and the judge 2 of 3 (the
+third verdict contradicts the reason it gives). **The four arms were not
+rerun as a whole after these changes**, so the table above is still the last
+full run, and it was made with the old fixture and the old `search`.
+
+The paragraphs below describe the earlier run and still hold for the new one.
 
 **The server-side changes are what moved the agent.** With the tools as they
 were, the agent reached for memory in 8 of 18 sessions; it often answered

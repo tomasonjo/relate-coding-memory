@@ -1,0 +1,69 @@
+diff --git a/xarray/core/concat.py b/xarray/core/concat.py
+index 2eea2ec..a079d51 100644
+--- a/xarray/core/concat.py
++++ b/xarray/core/concat.py
+@@ -2,6 +2,7 @@ from __future__ import annotations
+ 
+ from typing import TYPE_CHECKING, Any, Hashable, Iterable, cast, overload
+ 
++import numpy as np
+ import pandas as pd
+ 
+ from xarray.core import dtypes, utils
+@@ -377,9 +378,8 @@ def _calc_concat_over(datasets, dim, dim_names, data_vars, coords, compat):
+                                 equals[k] = True
+ 
+             elif opt == "all":
+-                concat_over.update(
+-                    set(getattr(datasets[0], subset)) - set(datasets[0].dims)
+-                )
++                for ds in datasets:
++                    concat_over.update(set(getattr(ds, subset)) - set(ds.dims))
+             elif opt == "minimal":
+                 pass
+             else:
+@@ -528,13 +528,21 @@ def _dataset_concat(
+     def ensure_common_dims(vars):
+         # ensure each variable with the given name shares the same
+         # dimensions and the same shape for all of them except along the
+-        # concat dimension
+-        common_dims = tuple(pd.unique([d for v in vars for d in v.dims]))
++        # concat dimension. Missing variables (None) are filled with fill_value.
++        present = [v for v in vars if v is not None]
++        common_dims = tuple(pd.unique([d for v in present for d in v.dims]))
+         if dim not in common_dims:
+             common_dims = (dim,) + common_dims
+         for var, dim_len in zip(vars, concat_dim_lengths):
+-            if var.dims != common_dims:
+-                common_shape = tuple(dims_sizes.get(d, dim_len) for d in common_dims)
++            common_shape = tuple(dims_sizes.get(d, dim_len) for d in common_dims)
++            if var is None:
++                ref = present[0]
++                if fill_value is dtypes.NA:
++                    dtype, fv = dtypes.maybe_promote(ref.dtype)
++                else:
++                    dtype, fv = None, fill_value
++                var = Variable(common_dims, np.full(common_shape, fv, dtype=dtype))
++            elif var.dims != common_dims:
+                 var = var.set_dims(common_dims, common_shape)
+             yield var
+ 
+@@ -555,12 +563,14 @@ def _dataset_concat(
+ 
+     # stack up each variable and/or index to fill-out the dataset (in order)
+     # n.b. this loop preserves variable order, needed for groupby.
+-    for name in datasets[0].variables:
++    vars_order = list(pd.unique([k for ds in datasets for k in ds.variables]))
++    for name in vars_order:
+         if name in concat_over and name not in result_indexes:
+-            try:
+-                vars = ensure_common_dims([ds[name].variable for ds in datasets])
+-            except KeyError:
++            if name in coord_names and not all(name in ds.variables for ds in datasets):
+                 raise ValueError(f"{name!r} is not present in all datasets.")
++            vars = ensure_common_dims(
++                [ds.variables[name] if name in ds.variables else None for ds in datasets]
++            )
+ 
+             # Try concatenate the indexes, concatenate the variables when no index
+             # is found on all datasets.

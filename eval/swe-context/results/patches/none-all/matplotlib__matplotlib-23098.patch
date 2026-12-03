@@ -1,0 +1,27 @@
+diff --git a/lib/matplotlib/artist.py b/lib/matplotlib/artist.py
+index 1f33b9d..4791d06 100644
+--- a/lib/matplotlib/artist.py
++++ b/lib/matplotlib/artist.py
+@@ -1303,10 +1303,18 @@ class Artist:
+                 return "[]"
+             normed = self.norm(data)
+             if np.isfinite(normed):
+-                # Midpoints of neighboring color intervals.
+-                neighbors = self.norm.inverse(
+-                    (int(self.norm(data) * n) + np.array([0, 1])) / n)
+-                delta = abs(neighbors - data).max()
++                if isinstance(self.norm, mpl.colors.BoundaryNorm):
++                    # not an invertible normalization mapping
++                    boundaries = np.asarray(self.norm.boundaries)
++                    cur_idx = np.argmin(np.abs(boundaries - data))
++                    neigh_idx = max(0, cur_idx - 1)
++                    # use max diff to prevent delta == 0
++                    delta = np.diff(boundaries[neigh_idx:cur_idx + 2]).max()
++                else:
++                    # Midpoints of neighboring color intervals.
++                    neighbors = self.norm.inverse(
++                        (int(normed * n) + np.array([0, 1])) / n)
++                    delta = abs(neighbors - data).max()
+                 g_sig_digits = cbook._g_sig_digits(data, delta)
+             else:
+                 g_sig_digits = 3  # Consistent with default below.

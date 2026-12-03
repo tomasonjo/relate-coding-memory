@@ -5,6 +5,7 @@ import type {
   EvidenceType,
   FileTouch,
   HistoryEntry,
+  KnowledgeKind,
   KnowledgeMemory,
   LinkMeta,
   Memory,
@@ -13,6 +14,7 @@ import type {
   Prompt,
   Provenance,
   RelatedKnowledge,
+  Scope,
   ScopedKnowledge,
   Session,
 } from "./types.ts";
@@ -43,6 +45,8 @@ export interface MemoryStore {
   getMemories(ids: number[]): Memory[];
   /** The files each of these memories touched (TOUCHES), by memory id. Memories that touched none are left out. */
   touchedFiles(ids: number[]): Map<number, FileTouch[]>;
+  /** What each of these memories governs (APPLIES_TO): the files, and the entities by kind. Memories that govern nothing are left out. */
+  scopes(ids: number[]): Map<number, Scope>;
   /** Memories recorded in a session, oldest first. */
   sessionMemories(sessionId: string): Memory[];
   recentMemories(project: string, limit: number): Memory[];
@@ -51,6 +55,8 @@ export interface MemoryStore {
 
   // --- knowledge ---
   activeKnowledge(project: string, limit: number): KnowledgeMemory[];
+  /** The same items in the same order, as id and kind only: enough to choose from a large pool without reading every item. */
+  activeKnowledgeHeads(project: string, limit: number): { id: number; kind: KnowledgeKind }[];
   /** Active knowledge whose scope includes one of these entities, with the entity that matched. For commands and errors. */
   knowledgeForEntities(project: string, refs: EntityRef[]): ScopedKnowledge[];
   /** The entities of one kind a project knows. */

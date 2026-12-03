@@ -1,0 +1,86 @@
+diff --git a/sympy/assumptions/refine.py b/sympy/assumptions/refine.py
+index 3f39790..e625ea7 100644
+--- a/sympy/assumptions/refine.py
++++ b/sympy/assumptions/refine.py
+@@ -1,7 +1,8 @@
+ from typing import Dict, Callable
+ 
+ from sympy.core import S, Add, Expr, Basic, Mul
+-from sympy.logic.boolalg import Boolean
++from sympy.core.relational import Relational
++from sympy.logic.boolalg import Boolean, BooleanAtom
+ 
+ from sympy.assumptions import ask, Q  # type: ignore
+ 
+@@ -206,6 +207,63 @@ def refine_Pow(expr, assumptions):
+                     return expr
+ 
+ 
++def _ask_relational(rel, assumptions):
++    """Decide a relational using assumptions on ``lhs - rhs``; None if unknown."""
++    from sympy.core.relational import Eq, Ne, Lt, Le, Gt, Ge
++    d = rel.lhs - rel.rhs
++    if d.is_number:
++        return None
++    # (predicate that implies rel, predicate that implies not rel)
++    table = {
++        Gt: (Q.positive, Q.nonpositive),
++        Ge: (Q.nonnegative, Q.negative),
++        Lt: (Q.negative, Q.nonnegative),
++        Le: (Q.nonpositive, Q.positive),
++        Eq: (Q.zero, Q.nonzero),
++        Ne: (Q.nonzero, Q.zero),
++    }
++    pair = table.get(type(rel))
++    if pair is None:
++        return None
++    if ask(pair[0](d), assumptions):
++        return True
++    if ask(pair[1](d), assumptions):
++        return False
++    return None
++
++
++def refine_Piecewise(expr, assumptions):
++    """
++    Handler for Piecewise.
++
++    Examples
++    ========
++
++    >>> from sympy import Piecewise, Q
++    >>> from sympy.abc import x
++    >>> from sympy.assumptions.refine import refine_Piecewise
++    >>> refine_Piecewise(Piecewise((1, x < 0), (0, True)), Q.positive(x))
++    0
++    """
++    new_args = []
++    for e, c in expr.args:
++        c = refine(c, assumptions)
++        if isinstance(c, Relational):
++            val = _ask_relational(c, assumptions)
++            if val is not None:
++                c = S.true if val else S.false
++        elif not isinstance(c, (bool, BooleanAtom)):
++            val = ask(c, assumptions)
++            if val is not None:
++                c = S.true if val else S.false
++        if c == False:
++            continue
++        new_args.append((refine(e, assumptions), c))
++        if c == True:
++            break
++    return expr.func(*new_args)
++
++
+ def refine_atan2(expr, assumptions):
+     """
+     Handler for the atan2 function.
+@@ -398,6 +456,7 @@ def refine_matrixelement(expr, assumptions):
+ handlers_dict = {
+     'Abs': refine_abs,
+     'Pow': refine_Pow,
++    'Piecewise': refine_Piecewise,
+     'atan2': refine_atan2,
+     're': refine_re,
+     'im': refine_im,

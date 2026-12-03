@@ -1,0 +1,42 @@
+diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py
+index f14b981..0bb9093 100644
+--- a/sklearn/utils/multiclass.py
++++ b/sklearn/utils/multiclass.py
+@@ -20,7 +20,29 @@ from .validation import check_array, _assert_all_finite
+ from ..utils._array_api import get_namespace
+ 
+ 
++def _convert_pandas_nullable(y):
++    """Convert pandas nullable Int/Float/boolean data to a numpy array."""
++    dtype = getattr(y, "dtype", None)
++    name = getattr(dtype, "name", "")
++    if not isinstance(name, str) or not hasattr(y, "to_numpy"):
++        return y
++    if name.startswith(("Int", "UInt")):
++        np_dtype = "int64"
++    elif name.startswith("Float"):
++        np_dtype = "float64"
++    elif name == "boolean":
++        np_dtype = "bool"
++    else:
++        return y
++    try:
++        return y.to_numpy(dtype=np_dtype)
++    except (ValueError, TypeError):
++        # missing values present: fall back to float with NaN
++        return y.to_numpy(dtype="float64", na_value=np.nan)
++
++
+ def _unique_multiclass(y):
++    y = _convert_pandas_nullable(y)
+     xp, is_array_api = get_namespace(y)
+     if hasattr(y, "__array__") or is_array_api:
+         return xp.unique_values(xp.asarray(y))
+@@ -290,6 +312,7 @@ def type_of_target(y, input_name=""):
+     >>> type_of_target(np.array([[0, 1], [1, 1]]))
+     'multilabel-indicator'
+     """
++    y = _convert_pandas_nullable(y)
+     xp, is_array_api = get_namespace(y)
+     valid = (
+         (isinstance(y, Sequence) or issparse(y) or hasattr(y, "__array__"))

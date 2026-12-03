@@ -1,0 +1,24 @@
+diff --git a/requests/models.py b/requests/models.py
+index 2370b67..add66f8 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -19,6 +19,7 @@ from .cookies import cookiejar_from_dict, get_cookie_header
+ from .packages.urllib3.fields import RequestField
+ from .packages.urllib3.filepost import encode_multipart_formdata
+ from .packages.urllib3.util import parse_url
++from .packages.urllib3.exceptions import LocationParseError
+ from .packages.urllib3.exceptions import (
+     DecodeError, ReadTimeoutError, ProtocolError)
+ from .exceptions import (
+@@ -351,7 +352,10 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+             return
+ 
+         # Support for unicode domain names and paths.
+-        scheme, auth, host, port, path, query, fragment = parse_url(url)
++        try:
++            scheme, auth, host, port, path, query, fragment = parse_url(url)
++        except LocationParseError as e:
++            raise InvalidURL(*e.args)
+ 
+         if not scheme:
+             raise MissingSchema("Invalid URL {0!r}: No schema supplied. "

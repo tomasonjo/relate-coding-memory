@@ -12,8 +12,8 @@
 // marketplace checkout Claude Code keeps once the claude-mem marketplace has been added.
 //
 // What happens:
-// 1. A store is seeded with claude-mem's six observations, translated to this model
-//    (discovery -> fact, decision -> decision, feature and bugfix -> events), dated a day ago.
+// 1. A store is seeded with those of claude-mem's six observations that are knowledge, translated to this model
+//    (discovery -> fact, decision -> decision; a feature or a bug fix is left out), dated a day ago.
 // 2. A recall-only worker (RELATE_MEMORY_CAPTURE=off) is started on that store, so no run can
 //    write a memory that a later run would read.
 // 3. The cases are staged under plugin/evals-read-gate/ (gitignored, removed afterwards) and

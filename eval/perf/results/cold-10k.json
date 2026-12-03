@@ -1,1 +1,1 @@
-{"memories":10000,"store_open_ms":70.35,"first_context_query_ms":4.24,"context_rows":30,"index_rebuild_ms":1822.95,"vectors_loaded":10000,"rss_mb":289}
+{"memories":10000,"store_open_ms":80.87,"first_context_query_ms":8.61,"context_rows":30,"index_rebuild_ms":2122.02,"vectors_loaded":10000,"rss_mb":309}

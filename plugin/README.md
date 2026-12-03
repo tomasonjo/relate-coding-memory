@@ -209,24 +209,27 @@ into the worker, the whole stack measures as follows
 
 | Operation (p50) | 10k memories | 50k memories |
 | --- | ---: | ---: |
-| Store one memory with its edges | 1.1 ms | 1.2 ms |
-| Knowledge that applies to a file | 0.3 ms | 0.9 ms |
+| Store one memory with its edges | 1.1 ms | 1.1 ms |
+| Knowledge that applies to a file | 0.2 ms | 0.2 ms |
 | Session-start context | 8 ms | 32 ms |
-| Search end to end (seed, expand, rank) | 5.9 ms | 16.7 ms |
-| Graph on disk | 7.6 MB | 38 MB |
+| Search end to end (seed, expand, rank) | 5.9 ms | 11.3 ms |
+| Graph on disk | 8.1 MB | 40.5 MB |
+
+Session start is the one that grows: it reads a pool of 300 active items (ids
+and kinds only) so that conventions cannot scroll out behind newer facts, and
+its query sorts the project before the limit.
 
 A million mixed operations (mostly file context, a tenth new memories), run
 on a store that grew from 50k to 150k memories, took 44 minutes with no
 errors: file context 1.05 to 2.78 ms p50, search 12.7 to 26.9 ms, session
-start 54 to 107 ms, worker memory 1.1 to 2.1 GB. Session start is slower than
-in the table above because it now checks memories against the code, and two
-of its queries still scan the project before their limit.
+start 54 to 107 ms, worker memory 1.1 to 2.1 GB. That run was made while
+memory also held events and has not been repeated.
 
 Two of the queries the graph exists for. What applies to a file the agent is
 about to open:
 
 ```cypher
-MATCH (f:File {key: $key})<-[:APPLIES_TO]-(k:Knowledge)
+MATCH (f:File {key: $key})<-[:APPLIES_TO]-(k)
 WHERE k.status = 'active'
 RETURN k, f.path AS via
 ```
@@ -497,6 +500,14 @@ In the [memory Q&A eval](eval/memory-qa/README.md) these changes took the
 agent from using memory in 8 of 18 sessions to 17 of 18, and from 10 to 17
 correct answers. The skill was offered in every interactive session and
 loaded in none. (Measured when the server had an eighth tool, `timeline`.)
+Repeated with knowledge only: from 7 of 18 sessions to 18 of 18, and from 7
+to 16 correct. The two misses are one question, which asks in which file an
+earlier fix was made: `search` found the gotcha that fix left and did not
+print its file. `search` names the files of each result since then; on that
+question the agent then named the file in 5 of 5 sessions (the eval's fixture
+and its keyword check were corrected along the way, and the four setups were
+not rerun as a whole; `eval/RESULTS.md`, "Two iterations on the prompt and
+the system").
 
 ## SWE-ContextBench
 
@@ -508,11 +519,22 @@ task's recorded session (35 to 65 tool calls) is replayed through each plugin's
 hooks, then a fresh session solves the later task and hidden tests grade the
 patch. Full write-up: [eval/swe-context/README.md](eval/swe-context/README.md).
 
-These runs were made before memory became knowledge only: relate-memory then
-also recorded what each session did and a note for each session, and showed
-both at session start. They have not been repeated since.
+**All 97 tasks, one run per arm (2026-12-03):** no plugin 31, claude-mem 34,
+relate-memory as it is now 40, and the earlier relate-memory with events and
+session notes 35. Against no plugin, relate-memory now solved ten tasks that
+run did not and lost one (exact sign test p = 0.012, 0.035 corrected for three
+arms); claude-mem rescued eight and lost five, the version with events nine
+and five. It is one run of each arm; a second would say how much of the gap
+is chance. On two of the ten rescues, what memory showed at session start
+named the file of the fix, which the session without a plugin did not edit.
 
-20 tasks, one to three runs per arm, `claude-sonnet-5-5` solving,
+The 20-task runs below came first. Most of these runs were made before memory became knowledge only:
+relate-memory then also recorded what each session did and a note for each
+session, and showed both at session start. The last row of the table is the
+plugin as it is now, run twice on 2026-12-02; the other arms were not rerun
+with it.
+
+20 tasks, one to four runs per arm, `claude-sonnet-5-5` solving,
 `claude-haiku-5-5` for memory in both plugins:
 
 | Arm | Resolved | Turns | Solve cost |
@@ -522,6 +544,7 @@ both at session start. They have not been repeated since.
 | relate-memory, before the changes below | 7 / 20 | 156 | $1.48 |
 | relate-memory, after (two runs) | 6 and 7 / 20 | 172 and 165 | $1.56 and $1.39 |
 | relate-memory, with quoted lines (four runs) | 10, 8, 8 and 7 / 20 | 187, 180, 195 and 176 | $1.69, $1.50, $1.60 and $1.65 |
+| relate-memory, knowledge only (two runs) | 6 and 8 / 20 | 171 and 180 | $1.56 and $1.61 |
 
 **Task success, with the arms repeated:** no plugin 7, 6 and 7 of 20,
 claude-mem 7 and 8, relate-memory with quoted lines 10, 8, 8 and 7. The means
@@ -532,6 +555,26 @@ the reason can be read off: a fact the earlier session read in a later
 version of the code is no longer shown as true of this one. The rest is no
 more than three other tasks vary by themselves, so this is an effect on one
 task, not a general gain. Against claude-mem's two runs nothing is separated.
+
+**With knowledge only:** 6 and 8 of 20, inside every other arm's range, so
+the two runs separate it from nothing. The 16 tasks that never varied did not
+vary. On the one task above, the earlier session's change was again listed as
+not in the code in both runs; one session passed and the other also changed
+a file the issue does not ask for and failed. What did change is on the
+memory side: the memory model is called 40% less for the same replays (128
+and 126 calls against 213 to 220), extraction writes about twice as many
+items a session, and nearly half of what a session is shown as holding is now
+a note about the recording machine (which Python `python` is, what is not
+installed), filed as a gotcha. Among the items about code, 6 of 52 and 8 of
+52 were false of the checkout.
+
+**After two rounds of changes to the prompt and the plugin**, measured on the
+ten tuning tasks only: the notes about the machine are `environment` items
+under "Running things here", one for each cause, and went from 20 to 25 lines
+of what is listed as holding to 1; session start is a fifth shorter. Task
+success did not move (3 and 4 of 10 before, 4 and 3 after) and neither did
+the number of false statements (4 and 3 before, 6 and 4 after). The holdout
+tasks were not run with these changes.
 
 What the benchmark was useful for is finding what relate-memory got wrong on
 long sessions. The first 10 tasks were used to find and fix problems; the
@@ -569,7 +612,9 @@ one earlier session).
 
 Other evaluations are summarised in [eval/RESULTS.md](eval/RESULTS.md):
 performance at scale, retrieval quality, extraction behaviour, relation
-verdicts, and claude-mem's own read-gate suite run on relate-memory.
+verdicts, claude-mem's own read-gate suite run on relate-memory, and
+questions only memory can answer. Its section "Benchmarks repeated with
+knowledge only" has the four that were run again on the plugin as it is now.
 
 ## Configuration
 
@@ -651,12 +696,27 @@ The two `eval/llm` scripts make about 70 small model calls in total.
 
 ## Limitations
 
-- Tested end to end on one small throwaway project and on replays of 20 recorded
-  sessions. No benefit on task success has been measured.
-- The benchmark runs and the timings in this README were made when memory also
-  held events and session notes. Since it became knowledge only, the model
-  evals, the tests and about a dozen short live sessions have been run; the
-  benchmarks have not.
+- Tested end to end on one small throwaway project and on replays of 97
+  recorded sessions. A benefit on task success was measured in one run of
+  SWE-ContextBench's 97 tasks (40 against 31 without a plugin) and not yet
+  repeated.
+- Since memory became knowledge only, the tests, the model evals, about a
+  dozen short live sessions, the timings in this README and one benchmark arm
+  (relate-memory on SWE-ContextBench, two runs) have been run. The other arms
+  and the million-operation run have not. The last changes to the extraction
+  prompt and the server's instructions were checked on that benchmark's ten
+  tuning tasks, the read gate and the model evals, not on its holdout tasks.
+- A fact about code that quotes no line cannot be flagged when the code moves
+  on. The prompt says to leave such facts out and the model does so only in
+  part; in the benchmark replays they were false of the next checkout in 8 of
+  27 cases, against 5 of 75 for facts that quote a line they read.
+- How a working copy was made (a clone, a commit checked out) is still
+  written down as a procedure in some sessions, though the prompt says not to.
+- When the agent wants to know how something works, the MCP server's
+  instructions have it search memory first, whether or not memory has
+  anything: on claude-mem's read-gate questions that is one more turn and
+  about 4% of a session's cost in 4 of 6 sessions. Before an edit it no
+  longer asks: the hook hands over what applies to the file.
 - Pitfalls are tied to shell commands. What is known about another kind of
   tool (an MCP tool, a web fetch) reaches the agent only when a call fails
   with a recorded error. An error is recognised by its words occurring in the
@@ -688,7 +748,7 @@ The two `eval/llm` scripts make about 70 small model calls in total.
 - Entities are matched by exact key or unique name only; near-duplicates are not
   merged.
 - The worker uses about 250 MB with the embedding model loaded, and more as
-  memory grows (about 860 MB at 50,000 memories).
+  memory grows (about 910 MB at 50,000 memories).
 - Unprocessed tool calls are held in memory; if the worker dies mid-session they
   are lost. Stored memories are not.
 - The Codex, Cursor and Gemini CLI integrations have not been run in real

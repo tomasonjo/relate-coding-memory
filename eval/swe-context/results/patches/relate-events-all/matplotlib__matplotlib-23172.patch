@@ -1,0 +1,17 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+index c268a56..b1f2af1 100644
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1087,7 +1087,11 @@ def rc_context(rc=None, fname=None):
+              plt.plot(x, y)  # uses 'print.rc'
+ 
+     """
+-    orig = rcParams.copy()
++    orig = dict(rcParams.copy())
++    # Don't restore the backend: it may have been resolved (from the auto
++    # sentinel) while inside the context, and resetting it would trigger a
++    # re-resolution that closes all figures.
++    del orig['backend']
+     try:
+         if fname:
+             rc_file(fname)

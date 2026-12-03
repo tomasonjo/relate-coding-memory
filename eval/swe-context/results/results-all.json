@@ -1,0 +1,3400 @@
+[
+ {
+  "task": "astropy__astropy-15082",
+  "set": "pilot",
+  "experience": [
+   "astropy__astropy-14995"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 11,
+   "claude-mem-all": 5,
+   "relate-all": 8,
+   "relate-events-all": 9
+  },
+  "costUsd": {
+   "none-all": 0.076,
+   "claude-mem-all": 0.129,
+   "relate-all": 0.073,
+   "relate-events-all": 0.075
+  },
+  "startContextChars": {
+   "claude-mem-all": 3496,
+   "relate-all": 1895,
+   "relate-events-all": 2300
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "astropy__astropy-4973",
+  "set": "rest",
+  "experience": [
+   "astropy__astropy-7746"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 4,
+   "claude-mem-all": 3,
+   "relate-all": 4,
+   "relate-events-all": 4
+  },
+  "costUsd": {
+   "none-all": 0.035,
+   "claude-mem-all": 0.049,
+   "relate-all": 0.07,
+   "relate-events-all": 0.071
+  },
+  "startContextChars": {
+   "claude-mem-all": 3614,
+   "relate-all": 1293,
+   "relate-events-all": 2324
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-11776",
+  "set": "pilot",
+  "experience": [
+   "django__django-14608"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": true,
+   "relate-all": false,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 7,
+   "relate-all": 16,
+   "relate-events-all": 10
+  },
+  "costUsd": {
+   "none-all": 0.054,
+   "claude-mem-all": 0.085,
+   "relate-all": 0.1,
+   "relate-events-all": 0.077
+  },
+  "startContextChars": {
+   "claude-mem-all": 4061,
+   "relate-all": 2019,
+   "relate-events-all": 2340
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-18166",
+  "set": "rest",
+  "experience": [
+   "django__django-16041"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 7,
+   "claude-mem-all": 10,
+   "relate-all": 12,
+   "relate-events-all": 9
+  },
+  "costUsd": {
+   "none-all": 0.062,
+   "claude-mem-all": 0.086,
+   "relate-all": 0.085,
+   "relate-events-all": 0.078
+  },
+  "startContextChars": {
+   "claude-mem-all": 4495,
+   "relate-all": 1614,
+   "relate-events-all": 2054
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-1891",
+  "set": "rest",
+  "experience": [
+   "django__django-13315"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 3,
+   "relate-all": 3,
+   "relate-events-all": 3
+  },
+  "costUsd": {
+   "none-all": 0.051,
+   "claude-mem-all": 0.041,
+   "relate-all": 0.029,
+   "relate-events-all": 0.029
+  },
+  "startContextChars": {
+   "claude-mem-all": 5083,
+   "relate-all": 2578,
+   "relate-events-all": 3217
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-20098",
+  "set": "rest",
+  "experience": [
+   "django__django-11630"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 6,
+   "claude-mem-all": 8,
+   "relate-all": 5,
+   "relate-events-all": 6
+  },
+  "costUsd": {
+   "none-all": 0.034,
+   "claude-mem-all": 0.079,
+   "relate-all": 0.053,
+   "relate-events-all": 0.041
+  },
+  "startContextChars": {
+   "claude-mem-all": 4857,
+   "relate-all": 2637,
+   "relate-events-all": 2540
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-21204",
+  "set": "rest",
+  "experience": [
+   "django__django-16910"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": true,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 16,
+   "claude-mem-all": 16,
+   "relate-all": 18,
+   "relate-events-all": 12
+  },
+  "costUsd": {
+   "none-all": 0.199,
+   "claude-mem-all": 0.247,
+   "relate-all": 0.215,
+   "relate-events-all": 0.209
+  },
+  "startContextChars": {
+   "claude-mem-all": 4767,
+   "relate-all": 2643,
+   "relate-events-all": 2151
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-21501",
+  "set": "rest",
+  "experience": [
+   "django__django-16041"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 8,
+   "relate-all": 9,
+   "relate-events-all": 6
+  },
+  "costUsd": {
+   "none-all": 0.053,
+   "claude-mem-all": 0.078,
+   "relate-all": 0.079,
+   "relate-events-all": 0.055
+  },
+  "startContextChars": {
+   "claude-mem-all": 4511,
+   "relate-all": 1934,
+   "relate-events-all": 2030
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-25916",
+  "set": "pilot",
+  "experience": [
+   "django__django-16255"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 14,
+   "relate-all": 11,
+   "relate-events-all": 11
+  },
+  "costUsd": {
+   "none-all": 0.049,
+   "claude-mem-all": 0.112,
+   "relate-all": 0.115,
+   "relate-events-all": 0.074
+  },
+  "startContextChars": {
+   "claude-mem-all": 3716,
+   "relate-all": 2019,
+   "relate-events-all": 2203
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-26486",
+  "set": "rest",
+  "experience": [
+   "django__django-16910"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 15,
+   "claude-mem-all": 11,
+   "relate-all": 10,
+   "relate-events-all": 15
+  },
+  "costUsd": {
+   "none-all": 0.131,
+   "claude-mem-all": 0.105,
+   "relate-all": 0.102,
+   "relate-events-all": 0.142
+  },
+  "startContextChars": {
+   "claude-mem-all": 4168,
+   "relate-all": 2513,
+   "relate-events-all": 2418
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-27858",
+  "set": "pilot",
+  "experience": [
+   "django__django-15252"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 7,
+   "claude-mem-all": 6,
+   "relate-all": 5,
+   "relate-events-all": 7
+  },
+  "costUsd": {
+   "none-all": 0.049,
+   "claude-mem-all": 0.069,
+   "relate-all": 0.045,
+   "relate-events-all": 0.058
+  },
+  "startContextChars": {
+   "claude-mem-all": 4585,
+   "relate-all": 3287,
+   "relate-events-all": 2751
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-27910",
+  "set": "rest",
+  "experience": [
+   "django__django-11742",
+   "django__django-12125"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": true,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 8,
+   "claude-mem-all": 11,
+   "relate-all": 13,
+   "relate-events-all": 9
+  },
+  "costUsd": {
+   "none-all": 0.084,
+   "claude-mem-all": 0.121,
+   "relate-all": 0.157,
+   "relate-events-all": 0.11
+  },
+  "startContextChars": {
+   "claude-mem-all": 6305,
+   "relate-all": 3802,
+   "relate-events-all": 4340
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-27995",
+  "set": "rest",
+  "experience": [
+   "django__django-12908"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": true,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 7,
+   "claude-mem-all": 12,
+   "relate-all": 11,
+   "relate-events-all": 15
+  },
+  "costUsd": {
+   "none-all": 0.067,
+   "claude-mem-all": 0.122,
+   "relate-all": 0.107,
+   "relate-events-all": 0.122
+  },
+  "startContextChars": {
+   "claude-mem-all": 4491,
+   "relate-all": 2858,
+   "relate-events-all": 2859
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-28147",
+  "set": "rest",
+  "experience": [
+   "django__django-13964",
+   "django__django-13964"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 4,
+   "relate-all": 4,
+   "relate-events-all": 10
+  },
+  "costUsd": {
+   "none-all": 0.032,
+   "claude-mem-all": 0.051,
+   "relate-all": 0.036,
+   "relate-events-all": 0.066
+  },
+  "startContextChars": {
+   "claude-mem-all": 5748,
+   "relate-all": 3300,
+   "relate-events-all": 3662
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-28211",
+  "set": "rest",
+  "experience": [
+   "django__django-14016"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 7,
+   "claude-mem-all": 6,
+   "relate-all": 5,
+   "relate-events-all": 7
+  },
+  "costUsd": {
+   "none-all": 0.037,
+   "claude-mem-all": 0.057,
+   "relate-all": 0.043,
+   "relate-events-all": 0.039
+  },
+  "startContextChars": {
+   "claude-mem-all": 5032,
+   "relate-all": 2514,
+   "relate-events-all": 2110
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-28862",
+  "set": "rest",
+  "experience": [
+   "django__django-12708"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 15,
+   "claude-mem-all": 5,
+   "relate-all": 20,
+   "relate-events-all": 14
+  },
+  "costUsd": {
+   "none-all": 0.135,
+   "claude-mem-all": 0.048,
+   "relate-all": 0.16,
+   "relate-events-all": 0.098
+  },
+  "startContextChars": {
+   "claude-mem-all": 4663,
+   "relate-all": 1996,
+   "relate-events-all": 2014
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "django__django-28916",
+  "set": "holdout",
+  "experience": [
+   "django__django-12708"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 11,
+   "claude-mem-all": 12,
+   "relate-all": 15,
+   "relate-events-all": 13
+  },
+  "costUsd": {
+   "none-all": 0.155,
+   "claude-mem-all": 0.112,
+   "relate-all": 0.126,
+   "relate-events-all": 0.115
+  },
+  "startContextChars": {
+   "claude-mem-all": 4253,
+   "relate-all": 1970,
+   "relate-events-all": 2851
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "django__django-29123",
+  "set": "rest",
+  "experience": [
+   "django__django-12708"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 9,
+   "claude-mem-all": 16,
+   "relate-all": 14,
+   "relate-events-all": 16
+  },
+  "costUsd": {
+   "none-all": 0.081,
+   "claude-mem-all": 0.152,
+   "relate-all": 0.119,
+   "relate-events-all": 0.122
+  },
+  "startContextChars": {
+   "claude-mem-all": 4446,
+   "relate-all": 2249,
+   "relate-events-all": 2062
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "django__django-29124",
+  "set": "pilot",
+  "experience": [
+   "django__django-12708"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 20,
+   "claude-mem-all": 20,
+   "relate-all": 23,
+   "relate-events-all": 21
+  },
+  "costUsd": {
+   "none-all": 0.176,
+   "claude-mem-all": 0.186,
+   "relate-all": 0.188,
+   "relate-events-all": 0.173
+  },
+  "startContextChars": {
+   "claude-mem-all": 4847,
+   "relate-all": 2184,
+   "relate-events-all": 2485
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "django__django-29838",
+  "set": "rest",
+  "experience": [
+   "django__django-13220"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 7,
+   "claude-mem-all": 9,
+   "relate-all": 8,
+   "relate-events-all": 12
+  },
+  "costUsd": {
+   "none-all": 0.038,
+   "claude-mem-all": 0.086,
+   "relate-all": 0.049,
+   "relate-events-all": 0.082
+  },
+  "startContextChars": {
+   "claude-mem-all": 4884,
+   "relate-all": 2782,
+   "relate-events-all": 2838
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "django__django-30153",
+  "set": "rest",
+  "experience": [
+   "django__django-11019"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 11,
+   "claude-mem-all": 16,
+   "relate-all": 10,
+   "relate-events-all": 13
+  },
+  "costUsd": {
+   "none-all": 0.096,
+   "claude-mem-all": 0.158,
+   "relate-all": 0.11,
+   "relate-events-all": 0.121
+  },
+  "startContextChars": {
+   "claude-mem-all": 5367,
+   "relate-all": 4151,
+   "relate-events-all": 3406
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 2
+  }
+ },
+ {
+  "task": "django__django-30254",
+  "set": "holdout",
+  "experience": [
+   "django__django-11999"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 5,
+   "relate-all": 5,
+   "relate-events-all": 6
+  },
+  "costUsd": {
+   "none-all": 0.04,
+   "claude-mem-all": 0.057,
+   "relate-all": 0.041,
+   "relate-events-all": 0.044
+  },
+  "startContextChars": {
+   "claude-mem-all": 4628,
+   "relate-all": 1815,
+   "relate-events-all": 2489
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-30651",
+  "set": "rest",
+  "experience": [
+   "django__django-13220"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 3,
+   "claude-mem-all": 4,
+   "relate-all": 3,
+   "relate-events-all": 3
+  },
+  "costUsd": {
+   "none-all": 0.022,
+   "claude-mem-all": 0.04,
+   "relate-all": 0.029,
+   "relate-events-all": 0.025
+  },
+  "startContextChars": {
+   "claude-mem-all": 4534,
+   "relate-all": 2938,
+   "relate-events-all": 2382
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "django__django-30931",
+  "set": "rest",
+  "experience": [
+   "django__django-12284"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 4,
+   "claude-mem-all": 3,
+   "relate-all": 3,
+   "relate-events-all": 3
+  },
+  "costUsd": {
+   "none-all": 0.029,
+   "claude-mem-all": 0.04,
+   "relate-all": 0.03,
+   "relate-events-all": 0.03
+  },
+  "startContextChars": {
+   "claude-mem-all": 4526,
+   "relate-all": 2947,
+   "relate-events-all": 2715
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-31051",
+  "set": "rest",
+  "experience": [
+   "django__django-12453"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 6,
+   "claude-mem-all": 7,
+   "relate-all": 11,
+   "relate-events-all": 12
+  },
+  "costUsd": {
+   "none-all": 0.054,
+   "claude-mem-all": 0.076,
+   "relate-all": 0.084,
+   "relate-events-all": 0.096
+  },
+  "startContextChars": {
+   "claude-mem-all": 3918,
+   "relate-all": 2536,
+   "relate-events-all": 2108
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "django__django-31181",
+  "set": "rest",
+  "experience": [
+   "django__django-14855"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": true,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 4,
+   "claude-mem-all": 16,
+   "relate-all": 10,
+   "relate-events-all": 14
+  },
+  "costUsd": {
+   "none-all": 0.042,
+   "claude-mem-all": 0.122,
+   "relate-all": 0.09,
+   "relate-events-all": 0.095
+  },
+  "startContextChars": {
+   "claude-mem-all": 4531,
+   "relate-all": 2922,
+   "relate-events-all": 1910
+  },
+  "fileContexts": {
+   "relate-all": 2,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-31504",
+  "set": "rest",
+  "experience": [
+   "django__django-15252"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 6,
+   "claude-mem-all": 5,
+   "relate-all": 5,
+   "relate-events-all": 6
+  },
+  "costUsd": {
+   "none-all": 0.042,
+   "claude-mem-all": 0.052,
+   "relate-all": 0.049,
+   "relate-events-all": 0.045
+  },
+  "startContextChars": {
+   "claude-mem-all": 4516,
+   "relate-all": 3763,
+   "relate-events-all": 2740
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "django__django-31864",
+  "set": "rest",
+  "experience": [
+   "django__django-13321"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 5,
+   "relate-all": 12,
+   "relate-events-all": 5
+  },
+  "costUsd": {
+   "none-all": 0.034,
+   "claude-mem-all": 0.057,
+   "relate-all": 0.069,
+   "relate-events-all": 0.04
+  },
+  "startContextChars": {
+   "claude-mem-all": 3979,
+   "relate-all": 1377,
+   "relate-events-all": 1736
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-32012",
+  "set": "rest",
+  "experience": [
+   "django__django-15252"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 11,
+   "relate-all": 5,
+   "relate-events-all": 6
+  },
+  "costUsd": {
+   "none-all": 0.043,
+   "claude-mem-all": 0.113,
+   "relate-all": 0.067,
+   "relate-events-all": 0.053
+  },
+  "startContextChars": {
+   "claude-mem-all": 4856,
+   "relate-all": 2718,
+   "relate-events-all": 1873
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "django__django-32260",
+  "set": "rest",
+  "experience": [
+   "django__django-14787"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 5,
+   "relate-all": 5,
+   "relate-events-all": 5
+  },
+  "costUsd": {
+   "none-all": 0.036,
+   "claude-mem-all": 0.053,
+   "relate-all": 0.045,
+   "relate-events-all": 0.044
+  },
+  "startContextChars": {
+   "claude-mem-all": 3742,
+   "relate-all": 2483,
+   "relate-events-all": 2253
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "django__django-32450",
+  "set": "rest",
+  "experience": [
+   "django__django-14017"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 6,
+   "claude-mem-all": 5,
+   "relate-all": 7,
+   "relate-events-all": 4
+  },
+  "costUsd": {
+   "none-all": 0.037,
+   "claude-mem-all": 0.052,
+   "relate-all": 0.057,
+   "relate-events-all": 0.039
+  },
+  "startContextChars": {
+   "claude-mem-all": 4611,
+   "relate-all": 2344,
+   "relate-events-all": 2639
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-33461",
+  "set": "rest",
+  "experience": [
+   "django__django-15388"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": false,
+   "relate-all": true,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 7,
+   "claude-mem-all": 5,
+   "relate-all": 3,
+   "relate-events-all": 4
+  },
+  "costUsd": {
+   "none-all": 0.047,
+   "claude-mem-all": 0.057,
+   "relate-all": 0.037,
+   "relate-events-all": 0.037
+  },
+  "startContextChars": {
+   "claude-mem-all": 4522,
+   "relate-all": 2863,
+   "relate-events-all": 2419
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "django__django-33871",
+  "set": "rest",
+  "experience": [
+   "django__django-16229"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 9,
+   "claude-mem-all": 5,
+   "relate-all": 9,
+   "relate-events-all": 5
+  },
+  "costUsd": {
+   "none-all": 0.066,
+   "claude-mem-all": 0.066,
+   "relate-all": 0.071,
+   "relate-events-all": 0.038
+  },
+  "startContextChars": {
+   "claude-mem-all": 5418,
+   "relate-all": 3152,
+   "relate-events-all": 2511
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-34176",
+  "set": "rest",
+  "experience": [
+   "django__django-12589"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 11,
+   "claude-mem-all": 8,
+   "relate-all": 15,
+   "relate-events-all": 11
+  },
+  "costUsd": {
+   "none-all": 0.091,
+   "claude-mem-all": 0.089,
+   "relate-all": 0.106,
+   "relate-events-all": 0.083
+  },
+  "startContextChars": {
+   "claude-mem-all": 6201,
+   "relate-all": 3485,
+   "relate-events-all": 3352
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-34481",
+  "set": "rest",
+  "experience": [
+   "django__django-16816"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 4,
+   "claude-mem-all": 11,
+   "relate-all": 5,
+   "relate-events-all": 13
+  },
+  "costUsd": {
+   "none-all": 0.046,
+   "claude-mem-all": 0.107,
+   "relate-all": 0.067,
+   "relate-events-all": 0.088
+  },
+  "startContextChars": {
+   "claude-mem-all": 5232,
+   "relate-all": 2728,
+   "relate-events-all": 2226
+  },
+  "fileContexts": {
+   "relate-all": 2,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-34525",
+  "set": "holdout",
+  "experience": [
+   "django__django-16820"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 12,
+   "claude-mem-all": 14,
+   "relate-all": 9,
+   "relate-events-all": 12
+  },
+  "costUsd": {
+   "none-all": 0.081,
+   "claude-mem-all": 0.12,
+   "relate-all": 0.083,
+   "relate-events-all": 0.108
+  },
+  "startContextChars": {
+   "claude-mem-all": 4081,
+   "relate-all": 3516,
+   "relate-events-all": 3223
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-34570",
+  "set": "rest",
+  "experience": [
+   "django__django-16910"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 10,
+   "claude-mem-all": 3,
+   "relate-all": 9,
+   "relate-events-all": 5
+  },
+  "costUsd": {
+   "none-all": 0.066,
+   "claude-mem-all": 0.058,
+   "relate-all": 0.072,
+   "relate-events-all": 0.057
+  },
+  "startContextChars": {
+   "claude-mem-all": 5222,
+   "relate-all": 2215,
+   "relate-events-all": 2651
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "django__django-35356",
+  "set": "holdout",
+  "experience": [
+   "django__django-16910"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 9,
+   "claude-mem-all": 13,
+   "relate-all": 16,
+   "relate-events-all": 8
+  },
+  "costUsd": {
+   "none-all": 0.053,
+   "claude-mem-all": 0.118,
+   "relate-all": 0.114,
+   "relate-events-all": 0.059
+  },
+  "startContextChars": {
+   "claude-mem-all": 3187,
+   "relate-all": 1981,
+   "relate-events-all": 2193
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "matplotlib__matplotlib-10050",
+  "set": "rest",
+  "experience": [
+   "matplotlib__matplotlib-23913"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 7,
+   "claude-mem-all": 7,
+   "relate-all": 6,
+   "relate-events-all": 11
+  },
+  "costUsd": {
+   "none-all": 0.057,
+   "claude-mem-all": 0.072,
+   "relate-all": 0.057,
+   "relate-events-all": 0.081
+  },
+  "startContextChars": {
+   "claude-mem-all": 4014,
+   "relate-all": 1913,
+   "relate-events-all": 2344
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "matplotlib__matplotlib-18294",
+  "set": "holdout",
+  "experience": [
+   "matplotlib__matplotlib-24149"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 7,
+   "claude-mem-all": 9,
+   "relate-all": 9,
+   "relate-events-all": 8
+  },
+  "costUsd": {
+   "none-all": 0.077,
+   "claude-mem-all": 0.098,
+   "relate-all": 0.078,
+   "relate-events-all": 0.082
+  },
+  "startContextChars": {
+   "claude-mem-all": 3781,
+   "relate-all": 2037,
+   "relate-events-all": 1981
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "matplotlib__matplotlib-22482",
+  "set": "rest",
+  "experience": [
+   "matplotlib__matplotlib-25332"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 8,
+   "claude-mem-all": 6,
+   "relate-all": 7,
+   "relate-events-all": 9
+  },
+  "costUsd": {
+   "none-all": 0.069,
+   "claude-mem-all": 0.093,
+   "relate-all": 0.08,
+   "relate-events-all": 0.091
+  },
+  "startContextChars": {
+   "claude-mem-all": 4556,
+   "relate-all": 2668,
+   "relate-events-all": 2924
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "matplotlib__matplotlib-22686",
+  "set": "rest",
+  "experience": [
+   "matplotlib__matplotlib-22711"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 7,
+   "claude-mem-all": 4,
+   "relate-all": 5,
+   "relate-events-all": 5
+  },
+  "costUsd": {
+   "none-all": 0.046,
+   "claude-mem-all": 0.044,
+   "relate-all": 0.038,
+   "relate-events-all": 0.037
+  },
+  "startContextChars": {
+   "claude-mem-all": 3822,
+   "relate-all": 1040,
+   "relate-events-all": 1459
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "matplotlib__matplotlib-22706",
+  "set": "rest",
+  "experience": [
+   "matplotlib__matplotlib-22711"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": false,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 6,
+   "relate-all": 6,
+   "relate-events-all": 6
+  },
+  "costUsd": {
+   "none-all": 0.05,
+   "claude-mem-all": 0.065,
+   "relate-all": 0.047,
+   "relate-events-all": 0.047
+  },
+  "startContextChars": {
+   "claude-mem-all": 3237,
+   "relate-all": 1072,
+   "relate-events-all": 1347
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "matplotlib__matplotlib-23098",
+  "set": "pilot",
+  "experience": [
+   "matplotlib__matplotlib-22835"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": false,
+   "relate-all": true,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 11,
+   "claude-mem-all": 3,
+   "relate-all": 10,
+   "relate-events-all": 9
+  },
+  "costUsd": {
+   "none-all": 0.125,
+   "claude-mem-all": 0.049,
+   "relate-all": 0.096,
+   "relate-events-all": 0.127
+  },
+  "startContextChars": {
+   "claude-mem-all": 3963,
+   "relate-all": 1449,
+   "relate-events-all": 2618
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "matplotlib__matplotlib-23172",
+  "set": "rest",
+  "experience": [
+   "matplotlib__matplotlib-23299"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 11,
+   "claude-mem-all": 6,
+   "relate-all": 4,
+   "relate-events-all": 11
+  },
+  "costUsd": {
+   "none-all": 0.065,
+   "claude-mem-all": 0.06,
+   "relate-all": 0.039,
+   "relate-events-all": 0.075
+  },
+  "startContextChars": {
+   "claude-mem-all": 4346,
+   "relate-all": 2827,
+   "relate-events-all": 2054
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "matplotlib__matplotlib-23687",
+  "set": "rest",
+  "experience": [
+   "matplotlib__matplotlib-24149"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 11,
+   "claude-mem-all": 14,
+   "relate-all": 14,
+   "relate-events-all": 14
+  },
+  "costUsd": {
+   "none-all": 0.071,
+   "claude-mem-all": 0.109,
+   "relate-all": 0.09,
+   "relate-events-all": 0.102
+  },
+  "startContextChars": {
+   "claude-mem-all": 3559,
+   "relate-all": 1554,
+   "relate-events-all": 1803
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "matplotlib__matplotlib-24818",
+  "set": "rest",
+  "experience": [
+   "matplotlib__matplotlib-24149"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": false,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 8,
+   "claude-mem-all": 10,
+   "relate-all": 11,
+   "relate-events-all": 11
+  },
+  "costUsd": {
+   "none-all": 0.05,
+   "claude-mem-all": 0.081,
+   "relate-all": 0.069,
+   "relate-events-all": 0.069
+  },
+  "startContextChars": {
+   "claude-mem-all": 3933,
+   "relate-all": 1420,
+   "relate-events-all": 2122
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "matplotlib__matplotlib-25352",
+  "set": "rest",
+  "experience": [
+   "matplotlib__matplotlib-25332"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 9,
+   "claude-mem-all": 7,
+   "relate-all": 5,
+   "relate-events-all": 8
+  },
+  "costUsd": {
+   "none-all": 0.082,
+   "claude-mem-all": 0.108,
+   "relate-all": 0.083,
+   "relate-events-all": 0.096
+  },
+  "startContextChars": {
+   "claude-mem-all": 4248,
+   "relate-all": 2385,
+   "relate-events-all": 2657
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "matplotlib__matplotlib-26331",
+  "set": "rest",
+  "experience": [
+   "matplotlib__matplotlib-26020"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 7,
+   "relate-all": 8,
+   "relate-events-all": 10
+  },
+  "costUsd": {
+   "none-all": 0.052,
+   "claude-mem-all": 0.07,
+   "relate-all": 0.089,
+   "relate-events-all": 0.08
+  },
+  "startContextChars": {
+   "claude-mem-all": 5097,
+   "relate-all": 3733,
+   "relate-events-all": 1767
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "matplotlib__matplotlib-27361",
+  "set": "rest",
+  "experience": [
+   "matplotlib__matplotlib-23562"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": false,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 9,
+   "claude-mem-all": 6,
+   "relate-all": 5,
+   "relate-events-all": 4
+  },
+  "costUsd": {
+   "none-all": 0.072,
+   "claude-mem-all": 0.075,
+   "relate-all": 0.06,
+   "relate-events-all": 0.051
+  },
+  "startContextChars": {
+   "claude-mem-all": 5448,
+   "relate-all": 2328,
+   "relate-events-all": 2223
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "mwaskom__seaborn-3091",
+  "set": "rest",
+  "experience": [
+   "mwaskom__seaborn-3010"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 3,
+   "claude-mem-all": 3,
+   "relate-all": 3,
+   "relate-events-all": 4
+  },
+  "costUsd": {
+   "none-all": 0.026,
+   "claude-mem-all": 0.041,
+   "relate-all": 0.03,
+   "relate-events-all": 0.034
+  },
+  "startContextChars": {
+   "claude-mem-all": 4004,
+   "relate-all": 2073,
+   "relate-events-all": 1816
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "mwaskom__seaborn-3203",
+  "set": "rest",
+  "experience": [
+   "mwaskom__seaborn-3190"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 11,
+   "claude-mem-all": 7,
+   "relate-all": 9,
+   "relate-events-all": 6
+  },
+  "costUsd": {
+   "none-all": 0.071,
+   "claude-mem-all": 0.077,
+   "relate-all": 0.066,
+   "relate-events-all": 0.067
+  },
+  "startContextChars": {
+   "claude-mem-all": 3679,
+   "relate-all": 2030,
+   "relate-events-all": 1971
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "pallets__flask-4039",
+  "set": "rest",
+  "experience": [
+   "pallets__flask-4045"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 6,
+   "claude-mem-all": 3,
+   "relate-all": 7,
+   "relate-events-all": 7
+  },
+  "costUsd": {
+   "none-all": 0.056,
+   "claude-mem-all": 0.039,
+   "relate-all": 0.072,
+   "relate-events-all": 0.054
+  },
+  "startContextChars": {
+   "claude-mem-all": 3214,
+   "relate-all": 1550,
+   "relate-events-all": 1889
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "psf__requests-2344",
+  "set": "pilot",
+  "experience": [
+   "psf__requests-2674"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 6,
+   "relate-all": 8,
+   "relate-events-all": 8
+  },
+  "costUsd": {
+   "none-all": 0.037,
+   "claude-mem-all": 0.055,
+   "relate-all": 0.049,
+   "relate-events-all": 0.051
+  },
+  "startContextChars": {
+   "claude-mem-all": 2631,
+   "relate-all": 2056,
+   "relate-events-all": 2048
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "psf__requests-3359",
+  "set": "rest",
+  "experience": [
+   "psf__requests-3362"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 6,
+   "claude-mem-all": 3,
+   "relate-all": 6,
+   "relate-events-all": 3
+  },
+  "costUsd": {
+   "none-all": 0.057,
+   "claude-mem-all": 0.044,
+   "relate-all": 0.057,
+   "relate-events-all": 0.031
+  },
+  "startContextChars": {
+   "claude-mem-all": 3194,
+   "relate-all": 2427,
+   "relate-events-all": 2522
+  },
+  "fileContexts": {
+   "relate-all": 2,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "psf__requests-3481",
+  "set": "holdout",
+  "experience": [
+   "psf__requests-3362"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 17,
+   "claude-mem-all": 5,
+   "relate-all": 12,
+   "relate-events-all": 9
+  },
+  "costUsd": {
+   "none-all": 0.205,
+   "claude-mem-all": 0.074,
+   "relate-all": 0.144,
+   "relate-events-all": 0.109
+  },
+  "startContextChars": {
+   "claude-mem-all": 4768,
+   "relate-all": 2785,
+   "relate-events-all": 2328
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 2
+  }
+ },
+ {
+  "task": "pydata__xarray-4529",
+  "set": "rest",
+  "experience": [
+   "pydata__xarray-4493"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 9,
+   "claude-mem-all": 4,
+   "relate-all": 5,
+   "relate-events-all": 5
+  },
+  "costUsd": {
+   "none-all": 0.051,
+   "claude-mem-all": 0.046,
+   "relate-all": 0.042,
+   "relate-events-all": 0.036
+  },
+  "startContextChars": {
+   "claude-mem-all": 4920,
+   "relate-all": 2431,
+   "relate-events-all": 1674
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "pydata__xarray-508",
+  "set": "rest",
+  "experience": [
+   "pydata__xarray-3364"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 10,
+   "claude-mem-all": 8,
+   "relate-all": 9,
+   "relate-events-all": 12
+  },
+  "costUsd": {
+   "none-all": 0.098,
+   "claude-mem-all": 0.122,
+   "relate-all": 0.138,
+   "relate-events-all": 0.178
+  },
+  "startContextChars": {
+   "claude-mem-all": 5505,
+   "relate-all": 2703,
+   "relate-events-all": 3582
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "pylint-dev__pylint-6471",
+  "set": "rest",
+  "experience": [
+   "pylint-dev__pylint-7080"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 10,
+   "claude-mem-all": 10,
+   "relate-all": 8,
+   "relate-events-all": 16
+  },
+  "costUsd": {
+   "none-all": 0.088,
+   "claude-mem-all": 0.104,
+   "relate-all": 0.073,
+   "relate-events-all": 0.138
+  },
+  "startContextChars": {
+   "claude-mem-all": 3156,
+   "relate-all": 2698,
+   "relate-events-all": 2276
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "pytest-dev__pytest-10341",
+  "set": "rest",
+  "experience": [
+   "pytest-dev__pytest-11148"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 6,
+   "claude-mem-all": 5,
+   "relate-all": 5,
+   "relate-events-all": 5
+  },
+  "costUsd": {
+   "none-all": 0.037,
+   "claude-mem-all": 0.049,
+   "relate-all": 0.038,
+   "relate-events-all": 0.038
+  },
+  "startContextChars": {
+   "claude-mem-all": 4477,
+   "relate-all": 2477,
+   "relate-events-all": 2466
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "pytest-dev__pytest-9358",
+  "set": "rest",
+  "experience": [
+   "pytest-dev__pytest-8365"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 7,
+   "claude-mem-all": 4,
+   "relate-all": 4,
+   "relate-events-all": 3
+  },
+  "costUsd": {
+   "none-all": 0.051,
+   "claude-mem-all": 0.052,
+   "relate-all": 0.043,
+   "relate-events-all": 0.042
+  },
+  "startContextChars": {
+   "claude-mem-all": 3706,
+   "relate-all": 2618,
+   "relate-events-all": 2651
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "scikit-learn__scikit-learn-12622",
+  "set": "rest",
+  "experience": [
+   "scikit-learn__scikit-learn-10949"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 4,
+   "claude-mem-all": 3,
+   "relate-all": 3,
+   "relate-events-all": 4
+  },
+  "costUsd": {
+   "none-all": 0.031,
+   "claude-mem-all": 0.049,
+   "relate-all": 0.035,
+   "relate-events-all": 0.039
+  },
+  "startContextChars": {
+   "claude-mem-all": 5227,
+   "relate-all": 1786,
+   "relate-events-all": 1877
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "scikit-learn__scikit-learn-13771",
+  "set": "rest",
+  "experience": [
+   "scikit-learn__scikit-learn-13779"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 6,
+   "claude-mem-all": 6,
+   "relate-all": 7,
+   "relate-events-all": 6
+  },
+  "costUsd": {
+   "none-all": 0.05,
+   "claude-mem-all": 0.07,
+   "relate-all": 0.059,
+   "relate-events-all": 0.051
+  },
+  "startContextChars": {
+   "claude-mem-all": 3930,
+   "relate-all": 1786,
+   "relate-events-all": 2171
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "scikit-learn__scikit-learn-15093",
+  "set": "rest",
+  "experience": [
+   "scikit-learn__scikit-learn-10949"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 9,
+   "claude-mem-all": 10,
+   "relate-all": 9,
+   "relate-events-all": 7
+  },
+  "costUsd": {
+   "none-all": 0.06,
+   "claude-mem-all": 0.095,
+   "relate-all": 0.073,
+   "relate-events-all": 0.058
+  },
+  "startContextChars": {
+   "claude-mem-all": 5888,
+   "relate-all": 1748,
+   "relate-events-all": 2062
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "scikit-learn__scikit-learn-25578",
+  "set": "rest",
+  "experience": [
+   "scikit-learn__scikit-learn-25638"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 9,
+   "claude-mem-all": 7,
+   "relate-all": 7,
+   "relate-events-all": 7
+  },
+  "costUsd": {
+   "none-all": 0.07,
+   "claude-mem-all": 0.07,
+   "relate-all": 0.066,
+   "relate-events-all": 0.058
+  },
+  "startContextChars": {
+   "claude-mem-all": 4718,
+   "relate-all": 1893,
+   "relate-events-all": 2778
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "scikit-learn__scikit-learn-25634",
+  "set": "pilot",
+  "experience": [
+   "scikit-learn__scikit-learn-25638"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 9,
+   "claude-mem-all": 6,
+   "relate-all": 7,
+   "relate-events-all": 5
+  },
+  "costUsd": {
+   "none-all": 0.068,
+   "claude-mem-all": 0.07,
+   "relate-all": 0.063,
+   "relate-events-all": 0.047
+  },
+  "startContextChars": {
+   "claude-mem-all": 4865,
+   "relate-all": 2280,
+   "relate-events-all": 2646
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "scikit-learn__scikit-learn-25635",
+  "set": "rest",
+  "experience": [
+   "scikit-learn__scikit-learn-25638"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 10,
+   "claude-mem-all": 7,
+   "relate-all": 9,
+   "relate-events-all": 8
+  },
+  "costUsd": {
+   "none-all": 0.065,
+   "claude-mem-all": 0.085,
+   "relate-all": 0.077,
+   "relate-events-all": 0.074
+  },
+  "startContextChars": {
+   "claude-mem-all": 5083,
+   "relate-all": 1685,
+   "relate-events-all": 2737
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "scikit-learn__scikit-learn-25637",
+  "set": "holdout",
+  "experience": [
+   "scikit-learn__scikit-learn-25638"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 9,
+   "claude-mem-all": 8,
+   "relate-all": 12,
+   "relate-events-all": 5
+  },
+  "costUsd": {
+   "none-all": 0.06,
+   "claude-mem-all": 0.084,
+   "relate-all": 0.09,
+   "relate-events-all": 0.051
+  },
+  "startContextChars": {
+   "claude-mem-all": 5064,
+   "relate-all": 2552,
+   "relate-events-all": 2637
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "scikit-learn__scikit-learn-5970",
+  "set": "rest",
+  "experience": [
+   "scikit-learn__scikit-learn-13241"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 7,
+   "claude-mem-all": 4,
+   "relate-all": 5,
+   "relate-events-all": 6
+  },
+  "costUsd": {
+   "none-all": 0.05,
+   "claude-mem-all": 0.059,
+   "relate-all": 0.047,
+   "relate-events-all": 0.049
+  },
+  "startContextChars": {
+   "claude-mem-all": 4303,
+   "relate-all": 1891,
+   "relate-events-all": 2407
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sphinx-doc__sphinx-8127",
+  "set": "rest",
+  "experience": [
+   "sphinx-doc__sphinx-8282"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 7,
+   "claude-mem-all": 8,
+   "relate-all": 8,
+   "relate-events-all": 6
+  },
+  "costUsd": {
+   "none-all": 0.092,
+   "claude-mem-all": 0.118,
+   "relate-all": 0.107,
+   "relate-events-all": 0.085
+  },
+  "startContextChars": {
+   "claude-mem-all": 4646,
+   "relate-all": 2820,
+   "relate-events-all": 1199
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "sphinx-doc__sphinx-8588",
+  "set": "rest",
+  "experience": [
+   "sphinx-doc__sphinx-8627"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": true,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 13,
+   "claude-mem-all": 10,
+   "relate-all": 11,
+   "relate-events-all": 13
+  },
+  "costUsd": {
+   "none-all": 0.11,
+   "claude-mem-all": 0.121,
+   "relate-all": 0.098,
+   "relate-events-all": 0.114
+  },
+  "startContextChars": {
+   "claude-mem-all": 5682,
+   "relate-all": 2961,
+   "relate-events-all": 3113
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "sympy__sympy-11275",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-11897"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 9,
+   "claude-mem-all": 11,
+   "relate-all": 8,
+   "relate-events-all": 7
+  },
+  "costUsd": {
+   "none-all": 0.086,
+   "claude-mem-all": 0.117,
+   "relate-all": 0.074,
+   "relate-events-all": 0.065
+  },
+  "startContextChars": {
+   "claude-mem-all": 5582,
+   "relate-all": 3451,
+   "relate-events-all": 2634
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 2
+  }
+ },
+ {
+  "task": "sympy__sympy-11286",
+  "set": "holdout",
+  "experience": [
+   "sympy__sympy-11400"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 6,
+   "claude-mem-all": 4,
+   "relate-all": 6,
+   "relate-events-all": 6
+  },
+  "costUsd": {
+   "none-all": 0.033,
+   "claude-mem-all": 0.04,
+   "relate-all": 0.038,
+   "relate-events-all": 0.039
+  },
+  "startContextChars": {
+   "claude-mem-all": 1539,
+   "relate-all": 2394,
+   "relate-events-all": 2693
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "sympy__sympy-12426",
+  "set": "pilot",
+  "experience": [
+   "sympy__sympy-12419"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 7,
+   "relate-all": 7,
+   "relate-events-all": 4
+  },
+  "costUsd": {
+   "none-all": 0.032,
+   "claude-mem-all": 0.064,
+   "relate-all": 0.046,
+   "relate-events-all": 0.038
+  },
+  "startContextChars": {
+   "claude-mem-all": 5148,
+   "relate-all": 2307,
+   "relate-events-all": 1926
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-12427",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-12419"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 9,
+   "claude-mem-all": 8,
+   "relate-all": 8,
+   "relate-events-all": 3
+  },
+  "costUsd": {
+   "none-all": 0.053,
+   "claude-mem-all": 0.079,
+   "relate-all": 0.053,
+   "relate-events-all": 0.036
+  },
+  "startContextChars": {
+   "claude-mem-all": 5938,
+   "relate-all": 2691,
+   "relate-events-all": 2624
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "sympy__sympy-12950",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-13031"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 6,
+   "claude-mem-all": 6,
+   "relate-all": 7,
+   "relate-events-all": 5
+  },
+  "costUsd": {
+   "none-all": 0.035,
+   "claude-mem-all": 0.053,
+   "relate-all": 0.041,
+   "relate-events-all": 0.036
+  },
+  "startContextChars": {
+   "claude-mem-all": 4271,
+   "relate-all": 2615,
+   "relate-events-all": 2305
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "sympy__sympy-13039",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-14308"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 9,
+   "claude-mem-all": 13,
+   "relate-all": 7,
+   "relate-events-all": 9
+  },
+  "costUsd": {
+   "none-all": 0.079,
+   "claude-mem-all": 0.15,
+   "relate-all": 0.062,
+   "relate-events-all": 0.081
+  },
+  "startContextChars": {
+   "claude-mem-all": 4686,
+   "relate-all": 2593,
+   "relate-events-all": 2380
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-15059",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-15609"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 13,
+   "claude-mem-all": 4,
+   "relate-all": 3,
+   "relate-events-all": 3
+  },
+  "costUsd": {
+   "none-all": 0.165,
+   "claude-mem-all": 0.048,
+   "relate-all": 0.04,
+   "relate-events-all": 0.042
+  },
+  "startContextChars": {
+   "claude-mem-all": 4831,
+   "relate-all": 1982,
+   "relate-events-all": 2030
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-16342",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-16988"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 17,
+   "relate-all": 6,
+   "relate-events-all": 4
+  },
+  "costUsd": {
+   "none-all": 0.055,
+   "claude-mem-all": 0.247,
+   "relate-all": 0.079,
+   "relate-events-all": 0.057
+  },
+  "startContextChars": {
+   "claude-mem-all": 4807,
+   "relate-all": 3482,
+   "relate-events-all": 3447
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-16689",
+  "set": "holdout",
+  "experience": [
+   "sympy__sympy-16792"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": true,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 4,
+   "claude-mem-all": 6,
+   "relate-all": 10,
+   "relate-events-all": 7
+  },
+  "costUsd": {
+   "none-all": 0.042,
+   "claude-mem-all": 0.065,
+   "relate-all": 0.083,
+   "relate-events-all": 0.062
+  },
+  "startContextChars": {
+   "claude-mem-all": 3685,
+   "relate-all": 2506,
+   "relate-events-all": 1864
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-16946",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-16988"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 14,
+   "claude-mem-all": 11,
+   "relate-all": 9,
+   "relate-events-all": 10
+  },
+  "costUsd": {
+   "none-all": 0.093,
+   "claude-mem-all": 0.105,
+   "relate-all": 0.091,
+   "relate-events-all": 0.061
+  },
+  "startContextChars": {
+   "claude-mem-all": 4510,
+   "relate-all": 4561,
+   "relate-events-all": 3693
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "sympy__sympy-16953",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-16988"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 22,
+   "claude-mem-all": 14,
+   "relate-all": 20,
+   "relate-events-all": 11
+  },
+  "costUsd": {
+   "none-all": 0.174,
+   "claude-mem-all": 0.16,
+   "relate-all": 0.244,
+   "relate-events-all": 0.117
+  },
+  "startContextChars": {
+   "claude-mem-all": 4433,
+   "relate-all": 5529,
+   "relate-events-all": 3607
+  },
+  "fileContexts": {
+   "relate-all": 3,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-17377",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-18199",
+   "sympy__sympy-18199"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 4,
+   "claude-mem-all": 10,
+   "relate-all": 7,
+   "relate-events-all": 11
+  },
+  "costUsd": {
+   "none-all": 0.052,
+   "claude-mem-all": 0.115,
+   "relate-all": 0.07,
+   "relate-events-all": 0.11
+  },
+  "startContextChars": {
+   "claude-mem-all": 4422,
+   "relate-all": 3194,
+   "relate-events-all": 2606
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 2
+  }
+ },
+ {
+  "task": "sympy__sympy-18212",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-18199"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 4,
+   "claude-mem-all": 4,
+   "relate-all": 6,
+   "relate-events-all": 6
+  },
+  "costUsd": {
+   "none-all": 0.031,
+   "claude-mem-all": 0.045,
+   "relate-all": 0.045,
+   "relate-events-all": 0.045
+  },
+  "startContextChars": {
+   "claude-mem-all": 3821,
+   "relate-all": 2176,
+   "relate-events-all": 2221
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-18715",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-23117"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 12,
+   "claude-mem-all": 13,
+   "relate-all": 9,
+   "relate-events-all": 13
+  },
+  "costUsd": {
+   "none-all": 0.091,
+   "claude-mem-all": 0.106,
+   "relate-all": 0.069,
+   "relate-events-all": 0.084
+  },
+  "startContextChars": {
+   "claude-mem-all": 3149,
+   "relate-all": 1671,
+   "relate-events-all": 1810
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-19006",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-18057"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": true,
+   "claude-mem-all": false,
+   "relate-all": true,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 13,
+   "claude-mem-all": 5,
+   "relate-all": 9,
+   "relate-events-all": 7
+  },
+  "costUsd": {
+   "none-all": 0.072,
+   "claude-mem-all": 0.059,
+   "relate-all": 0.062,
+   "relate-events-all": 0.051
+  },
+  "startContextChars": {
+   "claude-mem-all": 4346,
+   "relate-all": 2073,
+   "relate-events-all": 1621
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-19235",
+  "set": "holdout",
+  "experience": [
+   "sympy__sympy-14774"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": true,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 5,
+   "relate-all": 6,
+   "relate-events-all": 8
+  },
+  "costUsd": {
+   "none-all": 0.04,
+   "claude-mem-all": 0.062,
+   "relate-all": 0.05,
+   "relate-events-all": 0.057
+  },
+  "startContextChars": {
+   "claude-mem-all": 2997,
+   "relate-all": 1797,
+   "relate-events-all": 1061
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-19484",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-19487"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 12,
+   "claude-mem-all": 12,
+   "relate-all": 9,
+   "relate-events-all": 13
+  },
+  "costUsd": {
+   "none-all": 0.095,
+   "claude-mem-all": 0.107,
+   "relate-all": 0.072,
+   "relate-events-all": 0.099
+  },
+  "startContextChars": {
+   "claude-mem-all": 3648,
+   "relate-all": 1658,
+   "relate-events-all": 1585
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-19558",
+  "set": "pilot",
+  "experience": [
+   "sympy__sympy-19487"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 17,
+   "claude-mem-all": 10,
+   "relate-all": 11,
+   "relate-events-all": 16
+  },
+  "costUsd": {
+   "none-all": 0.141,
+   "claude-mem-all": 0.098,
+   "relate-all": 0.088,
+   "relate-events-all": 0.144
+  },
+  "startContextChars": {
+   "claude-mem-all": 3856,
+   "relate-all": 1981,
+   "relate-events-all": 2538
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "sympy__sympy-21203",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-21055"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 13,
+   "claude-mem-all": 18,
+   "relate-all": 15,
+   "relate-events-all": 12
+  },
+  "costUsd": {
+   "none-all": 0.133,
+   "claude-mem-all": 0.165,
+   "relate-all": 0.133,
+   "relate-events-all": 0.132
+  },
+  "startContextChars": {
+   "claude-mem-all": 3626,
+   "relate-all": 1500,
+   "relate-events-all": 1410
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-21309",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-21055"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 19,
+   "claude-mem-all": 11,
+   "relate-all": 10,
+   "relate-events-all": 12
+  },
+  "costUsd": {
+   "none-all": 0.15,
+   "claude-mem-all": 0.132,
+   "relate-all": 0.113,
+   "relate-events-all": 0.113
+  },
+  "startContextChars": {
+   "claude-mem-all": 3439,
+   "relate-all": 1620,
+   "relate-events-all": 1448
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 0
+  }
+ },
+ {
+  "task": "sympy__sympy-23852",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-23117"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 8,
+   "relate-all": 7,
+   "relate-events-all": 7
+  },
+  "costUsd": {
+   "none-all": 0.037,
+   "claude-mem-all": 0.072,
+   "relate-all": 0.048,
+   "relate-events-all": 0.049
+  },
+  "startContextChars": {
+   "claude-mem-all": 3615,
+   "relate-all": 1487,
+   "relate-events-all": 1828
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-26642",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-24102"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 7,
+   "claude-mem-all": 7,
+   "relate-all": 6,
+   "relate-events-all": 8
+  },
+  "costUsd": {
+   "none-all": 0.041,
+   "claude-mem-all": 0.058,
+   "relate-all": 0.046,
+   "relate-events-all": 0.052
+  },
+  "startContextChars": {
+   "claude-mem-all": 4378,
+   "relate-all": 2440,
+   "relate-events-all": 2033
+  },
+  "fileContexts": {
+   "relate-all": 2,
+   "relate-events-all": 2
+  }
+ },
+ {
+  "task": "sympy__sympy-27868",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-24102"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 18,
+   "claude-mem-all": 7,
+   "relate-all": 7,
+   "relate-events-all": 14
+  },
+  "costUsd": {
+   "none-all": 0.123,
+   "claude-mem-all": 0.066,
+   "relate-all": 0.069,
+   "relate-events-all": 0.104
+  },
+  "startContextChars": {
+   "claude-mem-all": 4140,
+   "relate-all": 2164,
+   "relate-events-all": 1877
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-8772",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-13437"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 5,
+   "claude-mem-all": 9,
+   "relate-all": 5,
+   "relate-events-all": 3
+  },
+  "costUsd": {
+   "none-all": 0.032,
+   "claude-mem-all": 0.061,
+   "relate-all": 0.044,
+   "relate-events-all": 0.027
+  },
+  "startContextChars": {
+   "claude-mem-all": 3698,
+   "relate-all": 1601,
+   "relate-events-all": 1171
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-9123",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-12236"
+  ],
+  "sharesGoldFile": true,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": true
+  },
+  "turns": {
+   "none-all": 11,
+   "claude-mem-all": 5,
+   "relate-all": 7,
+   "relate-events-all": 18
+  },
+  "costUsd": {
+   "none-all": 0.098,
+   "claude-mem-all": 0.062,
+   "relate-all": 0.062,
+   "relate-events-all": 0.167
+  },
+  "startContextChars": {
+   "claude-mem-all": 3989,
+   "relate-all": 2103,
+   "relate-events-all": 2228
+  },
+  "fileContexts": {
+   "relate-all": 1,
+   "relate-events-all": 1
+  }
+ },
+ {
+  "task": "sympy__sympy-9384",
+  "set": "rest",
+  "experience": [
+   "sympy__sympy-21055"
+  ],
+  "sharesGoldFile": false,
+  "resolved": {
+   "none-all": false,
+   "claude-mem-all": false,
+   "relate-all": false,
+   "relate-events-all": false
+  },
+  "turns": {
+   "none-all": 11,
+   "claude-mem-all": 10,
+   "relate-all": 10,
+   "relate-events-all": 10
+  },
+  "costUsd": {
+   "none-all": 0.084,
+   "claude-mem-all": 0.096,
+   "relate-all": 0.08,
+   "relate-events-all": 0.08
+  },
+  "startContextChars": {
+   "claude-mem-all": 1648,
+   "relate-all": 1752,
+   "relate-events-all": 1158
+  },
+  "fileContexts": {
+   "relate-all": 0,
+   "relate-events-all": 1
+  }
+ }
+]

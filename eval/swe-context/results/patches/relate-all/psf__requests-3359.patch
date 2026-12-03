@@ -1,0 +1,32 @@
+diff --git a/requests/utils.py b/requests/utils.py
+index 6a3ed90..82b08a0 100644
+--- a/requests/utils.py
++++ b/requests/utils.py
+@@ -368,12 +368,24 @@ def get_encoding_from_headers(headers):
+ def stream_decode_response_unicode(iterator, r):
+     """Stream decodes a iterator."""
+ 
+-    if r.encoding is None:
++    encoding = r.encoding
++    if encoding is None:
++        # Mirror Response.text: fall back to the detected encoding.
++        # Only possible when the full content is already available.
++        if getattr(r, '_content_consumed', False) and \
++                not isinstance(r._content, bool):
++            encoding = r.apparent_encoding
++        if encoding is None:
++            for item in iterator:
++                yield item
++            return
++
++    try:
++        decoder = codecs.getincrementaldecoder(encoding)(errors='replace')
++    except (LookupError, TypeError):
+         for item in iterator:
+             yield item
+         return
+-
+-    decoder = codecs.getincrementaldecoder(r.encoding)(errors='replace')
+     for chunk in iterator:
+         rv = decoder.decode(chunk)
+         if rv:

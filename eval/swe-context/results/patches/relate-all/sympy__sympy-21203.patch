@@ -1,0 +1,71 @@
+diff --git a/sympy/assumptions/handlers/sets.py b/sympy/assumptions/handlers/sets.py
+index 8911bc0..21d42b7 100644
+--- a/sympy/assumptions/handlers/sets.py
++++ b/sympy/assumptions/handlers/sets.py
+@@ -343,7 +343,12 @@ def _(expr, assumptions):
+ 
+ @ExtendedRealPredicate.register(object)
+ def _(expr, assumptions):
+-    return ask(Q.real(expr), assumptions)
++    return ask(Q.negative_infinite(expr)
++               | Q.negative(expr)
++               | Q.zero(expr)
++               | Q.positive(expr)
++               | Q.positive_infinite(expr),
++               assumptions)
+ 
+ @ExtendedRealPredicate.register_many(Infinity, NegativeInfinity)
+ def _(expr, assumptions):
+diff --git a/sympy/assumptions/refine.py b/sympy/assumptions/refine.py
+index 3f39790..38a64bb 100644
+--- a/sympy/assumptions/refine.py
++++ b/sympy/assumptions/refine.py
+@@ -395,7 +395,29 @@ def refine_matrixelement(expr, assumptions):
+             return expr
+         return MatrixElement(matrix, j, i)
+ 
++def refine_Eq(expr, assumptions):
++    """Handler for Eq; evaluates using the given assumptions."""
++    from sympy.core.relational import is_eq
++    lhs, rhs = expr.args
++    res = is_eq(lhs, rhs, assumptions)
++    if res is None:
++        return expr
++    return S.true if res else S.false
++
++
++def refine_Ne(expr, assumptions):
++    """Handler for Ne; evaluates using the given assumptions."""
++    from sympy.core.relational import is_neq
++    lhs, rhs = expr.args
++    res = is_neq(lhs, rhs, assumptions)
++    if res is None:
++        return expr
++    return S.true if res else S.false
++
++
+ handlers_dict = {
++    'Equality': refine_Eq,
++    'Unequality': refine_Ne,
+     'Abs': refine_abs,
+     'Pow': refine_Pow,
+     'atan2': refine_atan2,
+diff --git a/sympy/core/relational.py b/sympy/core/relational.py
+index 6c4b5ea..4a108f0 100644
+--- a/sympy/core/relational.py
++++ b/sympy/core/relational.py
+@@ -1242,12 +1242,12 @@ def is_ge(lhs, rhs):
+                     return rv
+ 
+ 
+-def is_neq(lhs, rhs):
++def is_neq(lhs, rhs, assumptions=None):
+     """Fuzzy bool for lhs does not equal rhs.
+ 
+     See the docstring for is_eq for more
+     """
+-    return fuzzy_not(is_eq(lhs, rhs))
++    return fuzzy_not(is_eq(lhs, rhs, assumptions))
+ 
+ 
+ def is_eq(lhs, rhs, assumptions=None):

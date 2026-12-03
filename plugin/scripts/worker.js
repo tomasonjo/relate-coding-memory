@@ -25,7 +25,8 @@ function loadConfig(env = process.env) {
     ...env.RELATE_MEMORY_COMPARISON_LOG ? { comparisonLog: env.RELATE_MEMORY_COMPARISON_LOG } : {},
     capture: env.RELATE_MEMORY_CAPTURE !== "off",
     agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off",
-    extract: env.RELATE_MEMORY_EXTRACT === "always" ? "always" : "edits"
+    extract: env.RELATE_MEMORY_EXTRACT === "always" ? "always" : "edits",
+    links: env.RELATE_MEMORY_LINKS === "no-entities" || env.RELATE_MEMORY_LINKS === "no-files" ? env.RELATE_MEMORY_LINKS : "all"
   };
 }
 
@@ -77,7 +78,7 @@ Knowledge must still be true when the request is finished. The fault the agent w
 
 Environment and procedure items are what the next session needs before it can run anything, so record them when the session shows them: a command it ran that worked, with the flags and the directory that mattered, or a requirement it found, usually because something failed without it. Record a command only as it was seen to work, and give the command and what it needs, never what it printed: no counts of tests or files, no timings. One item for each task or requirement, stated so that it can be followed as written ("Run one test file with: node --test test/store.test.ts"). The same command with another path or filter is not a new item, and neither is one already listed as known. When a command failed first and another worked, the working one is the procedure and the failure is its reason. These items mostly govern the whole project, so they name no file unless they are about one.
 
-A pitfall of a command (what goes wrong when it is run a certain way here, and what to do instead) is a gotcha. State it, and an environment item that was found through a failure, as the symptom and the remedy: name the command as it was typed, and quote the part of the error message that identifies it ("npm test fails with 'jest: command not found' because jest is not installed; run the tests with node --test"). Such an item is shown again before that command runs, and when a call fails with that message.
+A pitfall of a command (what goes wrong when it is run a certain way here, and what to do instead) is a gotcha when the project causes it: its scripts, its configuration, its code. When the machine causes it (the wrong interpreter comes first on the PATH, a tool or a package is not installed), it is environment: one item for each such cause, however many commands ran into it. State either one as the symptom and the remedy: name the command as it was typed, and quote the part of the error message that identifies it ("npm test fails with 'jest: command not found' because jest is not installed; run the tests with node --test"). Such an item is shown again before that command runs, and when a call fails with that message.
 
 For every item:
 - title: a short specific label. Name the thing, not the activity ("Token refresh race in session.ts", not "Fixed a bug").
@@ -88,14 +89,14 @@ For every item:
 - files: files this item is about, as paths relative to the project root, each marked read or modified. A file that was created or edited is modified, whichever tool did it. Leave out files that were only skimmed.
 - entities: named things that will come up again: a symbol (function, class, type), module, dependency, config key, command, or error message. For a symbol, give defined_in when you know the file.
 - from_change: true when it holds only because of code this session wrote or changed (how the new code behaves, a choice the session put into the code); false when it was already so before the session changed anything, or is not about code at all.
-- evidence: for a statement about code, the one to three lines of code that show it, copied exactly from a tool call without line numbers, each with its file. Choose lines that would have to change for the statement to stop being true (the call, the condition, the definition), not comments or imports. A later session treats the statement as out of date when they are gone from the file. Leave it empty when no line shows it or the statement is not about code. Evidence is no reason to write down again something that is already listed as recorded or known.
+- evidence: for a statement about code, the one to three lines of code that show it, copied exactly from a tool call without line numbers, each with its file. Choose lines that would have to change for the statement to stop being true (the call, the condition, the definition), not comments or imports. A later session treats the statement as out of date when they are gone from the file, which is the only way it can find out that the code has moved on. So a fact about how code behaves quotes at least one line: when no tool call showed you a line for it, you are inferring, and the fact is left out. Claim no more than the calls showed: that something is the only one, that it always or never happens, that nothing else does it, or a list given as complete, needs a call that showed the whole of it (the whole file, every match of a search). Otherwise say what the lines you saw do. Leave evidence empty only when the statement is not about code. Evidence is no reason to write down again something that is already listed as recorded or known.
 - applies_to_files and applies_to_entities: the code this governs. Someone opening one of these files should be shown this knowledge. Be selective: list where it bites, not everything touched. A rule for the whole project governs no file in particular: leave both lists empty, and it is shown at the start of every session instead.
 
 The user's request and the agent's closing message are sources too. A rule the user states, or a choice the agent explains there, is knowledge even when no tool call shows it. Where they disagree with the tool calls, trust the tool calls about what was done and the user about what is wanted.
 
 What the agent wrote before a call, shown in <agent> tags, is a source in the same way: a choice it explains there is knowledge, with the reason it gives. It is also only what the agent thought or meant to do at that point, so take what was done from the tool calls.
 
-Leave the session's own bookkeeping out of every field, narrative and facts included: that a command was run, that the tests were run or passed, how many tests there are, that the work was committed, to which branch and with what message, commit hashes, how files were staged, timings. None of it helps a later session. A command or a version belongs in memory only as a procedure or as the environment: something a later session needs in order to run things, not a record that this session did. Leave out advice of your own as well; record what the session shows.
+Leave the session's own bookkeeping out of every field, narrative and facts included: that a command was run, that the tests were run or passed, how many tests there are, that the work was committed, to which branch and with what message, commit hashes, how files were staged, timings, how this working copy was made (a clone, a commit fetched or checked out), where the session saved its own output, a scratch file or a patch it wrote, what happens to be missing or unbuilt in this working copy. None of it helps a later session. A command or a version belongs in memory only as a procedure or as the environment: something a later session needs in order to run things, not a record that this session did. Leave out advice of your own as well; record what the session shows.
 
 When a list of knowledge already recorded in this session is given, do not write those items again. Write about the same subject only to add or change something, and then state the new part. Some of them carry an id. When this stretch of the session changed the code so that one of those is no longer true (it described the behaviour before the change), write the knowledge that is true now and give that id in replaces.
 
@@ -2452,7 +2453,6 @@ function formatSessionNotes(input) {
 var NOT_IN_CODE_TITLE = "## Not in the code now";
 var SETUP_TITLE = "## Running things here";
 var KIND_ORDER = { convention: 0, decision: 1, gotcha: 2, fact: 3 };
-var isSetup = (k) => k.kind === "environment" || k.kind === "procedure";
 var SESSION_WHY_CHARS = 160;
 var sessionWhy = (k) => (k.kind === "decision" || k.kind === "gotcha") && k.rationale ? ` Why: ${oneLine(k.rationale, SESSION_WHY_CHARS)}` : "";
 function formatSessionContext(input) {
@@ -2464,12 +2464,14 @@ function formatSessionContext(input) {
   const isGone = (memory) => (input.gone?.get(memory.id)?.length ?? 0) > 0;
   const where = (memory) => ` \u2014 ${(input.gone?.get(memory.id) ?? []).join(", ")}`;
   const line = (k) => `- ${memoryLine(k, 260, input.disputes)}`;
+  const isPitfall = (k) => input.pitfalls?.has(k.id) ?? false;
+  const isSetup = (k) => k.kind === "environment" || k.kind === "procedure" || isPitfall(k);
   const holds = input.knowledge.filter((k) => !isGone(k));
   const rest = holds.filter((k) => !isSetup(k)).sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9));
   const sections = [
     { title: "## What currently holds", lines: rest.map((k) => ({ text: line(k), why: sessionWhy(k) })) },
-    // What the environment needs comes before the commands that rely on it.
-    { title: SETUP_TITLE, lines: [...holds.filter((k) => k.kind === "environment"), ...holds.filter((k) => k.kind === "procedure")].map((k) => ({ text: line(k), why: "" })) },
+    // What the environment needs comes first, then what goes wrong when a command is run a certain way, then the commands.
+    { title: SETUP_TITLE, lines: [...holds.filter((k) => k.kind === "environment"), ...holds.filter(isPitfall), ...holds.filter((k) => k.kind === "procedure")].map((k) => ({ text: line(k), why: "" })) },
     {
       title: NOT_IN_CODE_TITLE,
       intro: "The lines these rest on, written or read by earlier sessions, are not in the files named now: reverted, rewritten, or on another branch. They say how the code was, not how it behaves now. If the same problem comes up here they are a starting point, not a verdict (get #id has the detail).",
@@ -2516,10 +2518,12 @@ function formatFailureContext(items, disputes, gone) {
   });
   return ["Memory about this failure (recorded in earlier sessions; it may be a different cause, so check):", ...lines].join("\n");
 }
+var SEARCH_FILES = 3;
 function formatSearchResults(query2, results) {
   if (results.length === 0) return `No memories found for "${query2}".`;
+  const where = (files2) => files2 && files2.length > 0 ? ` \xB7 files: ${files2.slice(0, SEARCH_FILES).join(", ")}${files2.length > SEARCH_FILES ? ` and ${files2.length - SEARCH_FILES} more` : ""}` : "";
   const lines = results.map((r) => `- ${memoryLine(r.memory)}
-  ${day(r.memory.createdAt)} \xB7 ${r.why.join("; ")}`);
+  ${day(r.memory.createdAt)} \xB7 ${r.why.join("; ")}${where(r.files)}`);
   return [`${results.length} memories for "${query2}" (use get for full detail, why for evidence):`, ...lines].join("\n");
 }
 function formatMemory(memory, files2 = []) {
@@ -2575,6 +2579,7 @@ var FILE_CONTEXT_ITEMS = 8;
 var COMMAND_CONTEXT_ITEMS = 5;
 var FAILURE_CONTEXT_ITEMS = 4;
 var MIN_ERROR_NAME_CHARS2 = 8;
+var onlyCommands = (scope) => scope !== void 0 && scope.files.length === 0 && scope.entities.length > 0 && scope.entities.every((e) => e.kind === "command" || e.kind === "error");
 var RecallService = class {
   store;
   lexical;
@@ -2684,7 +2689,16 @@ var RecallService = class {
       }
     }
     for (const candidate of candidates.values()) candidate.score *= 1 + 0.05 * Math.min(candidate.memory.seenCount - 1, 5);
-    return [...candidates.values()].sort((a, b) => b.score - a.score || b.memory.id - a.memory.id).slice(0, limit);
+    const results = [...candidates.values()].sort((a, b) => b.score - a.score || b.memory.id - a.memory.id).slice(0, limit);
+    const ids = results.map((r) => r.memory.id);
+    const scopes = this.store.scopes(ids);
+    const touched = this.store.touchedFiles(ids.filter((id2) => (scopes.get(id2)?.files.length ?? 0) === 0));
+    for (const result of results) {
+      const governed = scopes.get(result.memory.id)?.files ?? [];
+      const files2 = governed.length > 0 ? governed : (touched.get(result.memory.id) ?? []).map((f) => f.path);
+      if (files2.length > 0) result.files = files2;
+    }
+    return results;
   }
   /** Memories among these whose lines (written or quoted, see CodeAnchor) are no longer in the code under `root`, with the files concerned. */
   gone(memories, root) {
@@ -2702,14 +2716,17 @@ var RecallService = class {
    * `root` is the checkout the session works in: memories whose edits are not in it are listed apart.
    */
   sessionContext(project, where = {}) {
-    const active = this.store.activeKnowledge(project, SESSION_KNOWLEDGE_POOL);
-    const conventions = active.filter((k) => k.kind === "convention").slice(0, SESSION_CONVENTIONS);
-    const setup = active.filter((k) => k.kind === "environment" || k.kind === "procedure").slice(0, SESSION_SETUP);
-    const others = active.filter((k) => k.kind !== "convention" && k.kind !== "environment" && k.kind !== "procedure").slice(0, Math.max(0, SESSION_KNOWLEDGE - conventions.length - setup.length));
-    const knowledge = [...conventions, ...setup, ...others];
+    const pool = this.store.activeKnowledgeHeads(project, SESSION_KNOWLEDGE_POOL);
+    const scopes = this.store.scopes(pool.filter((k) => k.kind === "gotcha").map((k) => k.id));
+    const pitfalls = new Set(pool.filter((k) => k.kind === "gotcha" && onlyCommands(scopes.get(k.id))).map((k) => k.id));
+    const isSetup = (k) => k.kind === "environment" || k.kind === "procedure" || pitfalls.has(k.id);
+    const conventions = pool.filter((k) => k.kind === "convention").slice(0, SESSION_CONVENTIONS);
+    const setup = pool.filter(isSetup).slice(0, SESSION_SETUP);
+    const others = pool.filter((k) => k.kind !== "convention" && !isSetup(k)).slice(0, Math.max(0, SESSION_KNOWLEDGE - conventions.length - setup.length));
+    const knowledge = this.store.getMemories([...conventions, ...setup, ...others].map((k) => k.id));
     const disputes = this.store.disputes(knowledge.map((k) => k.id));
     const gone = this.gone(knowledge, where.root);
-    const text3 = formatSessionContext({ project, knowledge, disputes, gone, budget: SESSION_CONTEXT_BUDGET });
+    const text3 = formatSessionContext({ project, knowledge, pitfalls, disputes, gone, budget: SESSION_CONTEXT_BUDGET });
     if (gone.size > 0) this.log("session context: lines not in the code", { project, ids: [...gone.keys()] });
     return text3;
   }
@@ -3013,10 +3030,14 @@ var RelateMemoryStore = class _RelateMemoryStore {
   db;
   conn;
   now;
-  constructor(db, now) {
+  fileLinks;
+  entityLinks;
+  constructor(db, now, links = "all") {
     this.db = db;
     this.conn = db.connect();
     this.now = now;
+    this.fileLinks = links !== "no-files";
+    this.entityLinks = links !== "no-entities";
   }
   /** Opens (and if needed creates) a store. `path` is a directory or ":memory:". */
   static open(path8, options = {}) {
@@ -3029,7 +3050,7 @@ var RelateMemoryStore = class _RelateMemoryStore {
         `Could not open the memory store at ${path8}. Another process may already have it open for writing. (${err.message})`
       );
     }
-    const store2 = new _RelateMemoryStore(db, options.now ?? Date.now);
+    const store2 = new _RelateMemoryStore(db, options.now ?? Date.now, options.links);
     store2.bootstrap();
     return store2;
   }
@@ -3143,10 +3164,10 @@ var RelateMemoryStore = class _RelateMemoryStore {
   addMemory(input) {
     validateNewMemory(input);
     const createdAt = input.createdAt ?? this.now();
-    const files2 = dedupeTouches(input.files ?? []);
-    const mentioned = input.entities ?? [];
-    const scopeFiles = [...new Set(input.appliesTo?.files ?? [])];
-    const scopeEntities = input.appliesTo?.entities ?? [];
+    const files2 = this.fileLinks ? dedupeTouches(input.files ?? []) : [];
+    const mentioned = this.entityLinks ? input.entities ?? [] : [];
+    const scopeFiles = this.fileLinks ? [...new Set(input.appliesTo?.files ?? [])] : [];
+    const scopeEntities = this.entityLinks ? input.appliesTo?.entities ?? [] : [];
     const id2 = this.tx(() => {
       const id3 = Number(this.run("MATCH (x:Meta {key: 'memory_seq'}) SET x.value = x.value + 1 RETURN x.value AS id")[0].id);
       const props = {
@@ -3250,6 +3271,19 @@ var RelateMemoryStore = class _RelateMemoryStore {
     }
     return out;
   }
+  scopes(ids) {
+    const out = /* @__PURE__ */ new Map();
+    if (ids.length === 0) return out;
+    const rows = this.run("MATCH (m:Memory) WHERE m.id IN $ids MATCH (m)-[:APPLIES_TO]->(x) RETURN m.id AS id, x.path AS path, x.kind AS kind, x.name AS name ORDER BY id", { ids });
+    for (const row of rows) {
+      const id2 = Number(row.id);
+      const scope = out.get(id2) ?? { files: [], entities: [] };
+      if (typeof row.path === "string") scope.files.push(row.path);
+      else if (typeof row.name === "string") scope.entities.push({ kind: row.kind, name: row.name });
+      out.set(id2, scope);
+    }
+    return out;
+  }
   sessionMemories(sessionId) {
     return this.run("MATCH (s:Session {id: $sessionId})<-[:IN_SESSION]-(m:Memory) RETURN m ORDER BY m.id", { sessionId }).map(
       (row) => toMemory(row.m)
@@ -3274,19 +3308,26 @@ var RelateMemoryStore = class _RelateMemoryStore {
       { project, limit }
     ).map((row) => toMemory(row.k));
   }
+  activeKnowledgeHeads(project, limit) {
+    return this.run(
+      `MATCH (k:Knowledge) WHERE k.project = $project AND k.status = 'active'
+       RETURN k.id AS id, k.kind AS kind ORDER BY k.last_seen DESC, k.id DESC LIMIT $limit`,
+      { project, limit }
+    ).map((row) => ({ id: Number(row.id), kind: row.kind }));
+  }
   knowledgeForFile(project, path8) {
     const key = fileKey(project, path8);
     const direct = this.run(
-      "MATCH (f:File {key: $key})<-[:APPLIES_TO]-(k:Knowledge) WHERE k.status = 'active' RETURN k, f.path AS via",
+      "MATCH (f:File {key: $key})<-[:APPLIES_TO]-(k) WHERE k.status = 'active' RETURN k, f.path AS via",
       { key }
     );
     const viaEntity = this.run(
-      `MATCH (f:File {key: $key})<-[:DEFINED_IN]-(e:Entity)<-[:APPLIES_TO]-(k:Knowledge)
+      `MATCH (f:File {key: $key})<-[:DEFINED_IN]-(e)<-[:APPLIES_TO]-(k)
        WHERE k.status = 'active' RETURN k, e.name AS via`,
       { key }
     );
     const viaRename = this.run(
-      `MATCH (f:File {key: $key})<-[:RENAMED_TO*1..${MAX_RENAMES}]-(old:File)<-[:APPLIES_TO]-(k:Knowledge)
+      `MATCH (f:File {key: $key})<-[:RENAMED_TO*1..${MAX_RENAMES}]-(old)<-[:APPLIES_TO]-(k)
        WHERE k.status = 'active' RETURN k, old.path AS via`,
       { key }
     );
@@ -3331,7 +3372,7 @@ var RelateMemoryStore = class _RelateMemoryStore {
     const keys = (scope.entities ?? []).map((ref) => entityKey(project, ref));
     if (keys.length > 0) {
       for (const row of this.run(
-        "MATCH (e:Entity) WHERE e.key IN $keys MATCH (e)<-[:APPLIES_TO]-(k:Knowledge) WHERE k.status = 'active' RETURN k",
+        "MATCH (e:Entity) WHERE e.key IN $keys MATCH (e)<-[:APPLIES_TO]-(k) WHERE k.status = 'active' RETURN k",
         { keys }
       )) {
         const knowledge = toMemory(row.k);
@@ -3480,7 +3521,8 @@ var RelateMemoryStore = class _RelateMemoryStore {
   }
   addScope(id2, scope) {
     const knowledge = this.requireKnowledge(id2);
-    const files2 = [...new Set(scope.files ?? [])];
+    const files2 = this.fileLinks ? [...new Set(scope.files ?? [])] : [];
+    const entities2 = this.entityLinks ? scope.entities ?? [] : [];
     this.tx(() => {
       if (files2.length > 0) {
         this.run(
@@ -3491,7 +3533,7 @@ var RelateMemoryStore = class _RelateMemoryStore {
           { id: id2, project: knowledge.project, files: files2.map((path8) => ({ path: path8, key: fileKey(knowledge.project, path8) })) }
         );
       }
-      this.linkEntities(id2, knowledge.project, scope.entities ?? [], "APPLIES_TO");
+      this.linkEntities(id2, knowledge.project, entities2, "APPLIES_TO");
     });
   }
   // --- entities ---
@@ -4071,7 +4113,8 @@ function log(message, detail) {
 }
 var store;
 try {
-  store = RelateMemoryStore.open(config.storePath);
+  store = RelateMemoryStore.open(config.storePath, { links: config.links });
+  if (config.links !== "all") log(`RELATE_MEMORY_LINKS=${config.links}: an evaluation setting, knowledge is not linked to ${config.links === "no-files" ? "files" : "entities"}`);
 } catch (err) {
   log(err instanceof MemoryStoreError ? err.message : String(err));
   process.exit(err instanceof MemoryStoreError && err.code === "locked" ? 0 : 1);

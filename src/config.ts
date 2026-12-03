@@ -44,7 +44,14 @@ export interface Config {
    * talked costs no model call and leaves no memory. "always": every turn is extracted.
    */
   extract: "edits" | "always";
+  /**
+   * Which links from knowledge to code are written. "all" in normal use. "no-entities" and "no-files" are
+   * for evaluations that measure what each kind of scope is worth: knowledge then links to no entities, or to no files.
+   */
+  links: StoreLinks;
 }
+
+export type StoreLinks = "all" | "no-entities" | "no-files";
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const dataDir = env.RELATE_MEMORY_DATA_DIR || path.join(os.homedir(), ".relate-memory");
@@ -62,5 +69,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     capture: env.RELATE_MEMORY_CAPTURE !== "off",
     agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off",
     extract: env.RELATE_MEMORY_EXTRACT === "always" ? "always" : "edits",
+    links: env.RELATE_MEMORY_LINKS === "no-entities" || env.RELATE_MEMORY_LINKS === "no-files" ? env.RELATE_MEMORY_LINKS : "all",
   };
 }

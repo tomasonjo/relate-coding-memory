@@ -1,0 +1,35 @@
+diff --git a/sympy/calculus/util.py b/sympy/calculus/util.py
+index 50a9be1..10d0be5 100644
+--- a/sympy/calculus/util.py
++++ b/sympy/calculus/util.py
+@@ -1159,14 +1159,11 @@ def __rsub__(self, other):
+     def __mul__(self, other):
+         if isinstance(other, Expr):
+             if isinstance(other, AccumBounds):
+-                return AccumBounds(Min(Mul(self.min, other.min),
+-                                       Mul(self.min, other.max),
+-                                       Mul(self.max, other.min),
+-                                       Mul(self.max, other.max)),
+-                                   Max(Mul(self.min, other.min),
+-                                       Mul(self.min, other.max),
+-                                       Mul(self.max, other.min),
+-                                       Mul(self.max, other.max)))
++                # in interval arithmetic oo*0 is taken to be 0
++                prods = [Mul(a, b) for a in (self.min, self.max)
++                         for b in (other.min, other.max)]
++                prods = [S.Zero if p is S.NaN else p for p in prods]
++                return AccumBounds(Min(*prods), Max(*prods))
+             if other is S.Infinity:
+                 if self.min.is_zero:
+                     return AccumBounds(0, oo)
+@@ -1282,8 +1279,8 @@ def __rdiv__(self, other):
+                             return AccumBounds(Mul(other, 1 / self.min), oo)
+                     return AccumBounds(-oo, oo)
+                 else:
+-                    return AccumBounds(Min(other / self.min, other / self.max),
+-                                       Max(other / self.min, other / self.max))
++                    inv = (1 / self.min, 1 / self.max)
++                    return other * AccumBounds(Min(*inv), Max(*inv))
+             return Mul(other, 1 / self, evaluate=False)
+         else:
+             return NotImplemented

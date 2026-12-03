@@ -1,0 +1,27 @@
+diff --git a/astropy/nddata/mixins/ndarithmetic.py b/astropy/nddata/mixins/ndarithmetic.py
+index 9727950..c803bca 100644
+--- a/astropy/nddata/mixins/ndarithmetic.py
++++ b/astropy/nddata/mixins/ndarithmetic.py
+@@ -326,8 +326,10 @@ class NDArithmeticMixin:
+             # if numpy.ma or astropy.utils.masked is being used, the constructor
+             # will pick up the mask from the masked object:
+             kwargs["mask"] = None
++        elif operand is None:
++            kwargs["mask"] = deepcopy(self.mask)
+         elif handle_mask in ["ff", "first_found"]:
+-            if self.mask is None:
++            if self.mask is None and operand is not None:
+                 kwargs["mask"] = deepcopy(operand.mask)
+             else:
+                 kwargs["mask"] = deepcopy(self.mask)
+@@ -376,7 +378,9 @@ class NDArithmeticMixin:
+         """
+         # Do the calculation with or without units
+         if self.unit is None:
+-            if operand.unit is None:
++            if operand is None:
++                result = operation(self.data, axis=kwds["axis"])
++            elif operand.unit is None:
+                 result = operation(self.data, operand.data)
+             else:
+                 result = operation(

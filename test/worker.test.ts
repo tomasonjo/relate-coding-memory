@@ -6,7 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 import type { Extractor } from "../src/core/capture.ts";
 import { compactToolResponse, toContextRequest, toWorkerRequest } from "../src/hosts/claude-code/adapter.ts";
-import { runTool, TOOLS } from "../src/mcp/tools.ts";
+import { runTool, serverInstructions, TOOLS } from "../src/mcp/tools.ts";
 import { CaptureService } from "../src/pipeline/capture.ts";
 import { EvolutionService } from "../src/pipeline/evolution.ts";
 import { RecallService } from "../src/pipeline/recall.ts";
@@ -439,4 +439,11 @@ test("what is known about a command is shown before it runs, and what is known a
   } finally {
     close();
   }
+});
+
+test("the server tells the agent to ask about a file only where no hook hands it over", () => {
+  assert.match(serverInstructions(false), /Before changing a file, `decisions` with `file`/);
+  assert.doesNotMatch(serverInstructions(true), /Before changing a file/);
+  assert.match(serverInstructions(true), /added by itself when you open or run it/);
+  for (const hooks of [true, false]) assert.match(serverInstructions(hooks), /search memory/);
 });

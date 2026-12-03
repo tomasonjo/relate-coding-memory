@@ -1,0 +1,40 @@
+diff --git a/lib/matplotlib/widgets.py b/lib/matplotlib/widgets.py
+index ed130e6..da3425d 100644
+--- a/lib/matplotlib/widgets.py
++++ b/lib/matplotlib/widgets.py
+@@ -131,9 +131,10 @@ class AxesWidget(Widget):
+ 
+     def __init__(self, ax):
+         self.ax = ax
+-        self.canvas = ax.figure.canvas
+         self._cids = []
+ 
++    canvas = property(lambda self: self.ax.figure.canvas)
++
+     def connect_event(self, event, callback):
+         """
+         Connect a callback function with an event.
+@@ -2574,7 +2575,7 @@ class SpanSelector(_SelectorWidget):
+         self.ignore_event_outside = ignore_event_outside
+ 
+         # Reset canvas so that `new_axes` connects events.
+-        self.canvas = None
++        self._connected_canvas = None
+         self.new_axes(ax, _props=props)
+ 
+         # Setup handles
+@@ -2591,11 +2592,11 @@ class SpanSelector(_SelectorWidget):
+     def new_axes(self, ax, *, _props=None):
+         """Set SpanSelector to operate on a new Axes."""
+         self.ax = ax
+-        if self.canvas is not ax.figure.canvas:
+-            if self.canvas is not None:
++        if self._connected_canvas is not ax.figure.canvas:
++            if self._connected_canvas is not None:
+                 self.disconnect_events()
+ 
+-            self.canvas = ax.figure.canvas
++            self._connected_canvas = ax.figure.canvas
+             self.connect_default_events()
+ 
+         # Reset

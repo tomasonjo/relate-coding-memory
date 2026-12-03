@@ -16,7 +16,42 @@ Two sets of 10 tasks were drawn with a fixed seed. The **pilot** set was used to
 find what was wrong with relate-memory and to change it. The **holdout** set was
 drawn next in the same order and only used to check the changes.
 
-## Result
+## All 97 tasks, four arms (2026-12-03)
+
+Every Lite task whose earlier tasks were all recorded, one run per arm.
+Labels `none-all`, `claude-mem-all`, `relate-all` and `relate-events-all`.
+Per task in [results/results-all.json](results/results-all.json).
+
+| Tasks resolved of 97 | All | Rescued against no plugin | Lost |
+| --- | ---: | ---: | ---: |
+| No plugin | 31 | | |
+| claude-mem 17.0.0 | 34 | 8 | 5 |
+| relate-memory now (knowledge only) | **40** | 10 | 1 |
+| relate-memory with events and notes (`fe1cbb5`) | 35 | 9 | 5 |
+
+relate-memory as it is now is the only arm clearly ahead of no plugin. The
+exact sign test gives p = 0.012, or 0.035 corrected for three comparisons.
+It is one run, and a second run of no plugin and of this arm would say how
+much of the gap is real. On the pilot and holdout sets the four arms solved
+7, 7, 8 and 8, in line with the earlier runs below. Details and what this
+does not show: [../RESULTS.md](../RESULTS.md), "All 97 tasks, four arms".
+
+To run it:
+
+```bash
+python3 -P tools/all.py $SWECB_WORK/hf $SWECB_WORK/repo $SWECB_WORK      # writes tasks-all.json
+node run.ts solve --work $SWECB_WORK --tasks-file tasks-all.json --slim -j 3 --arm none --label none-all
+PATH=$SWECB_WORK/pyenv/bin:$PATH python3 -P tools/grade_each.py --labels none-all,relate-all -j 2
+node run.ts report --work $SWECB_WORK --tasks-file tasks-all.json
+```
+
+`--slim` deletes each run's checkout and environment once its patch is
+saved. `grade_each.py` grades all given runs of one task, then removes that
+task's image, keeping the 20 of `tasks.json`. That keeps Docker at about 30
+GB; grade.sh keeps every image, which would need more than Docker Desktop's
+60 GB disk. About $7 of solves an arm and 4 hours of grading for four arms.
+
+## Result on the first 20 tasks
 
 2026-11-27, Claude Code 2.1.325, solver `claude-sonnet-5-5`, memory model
 `claude-haiku-5-5` for both plugins, claude-mem 17.0.0. "relate-memory before"
@@ -29,6 +64,11 @@ are in [results/results.json](results/results.json) under the labels `none`,
 `none-2`, `none-3`, `claude-mem`, `claude-mem-2`, `relate`, `relate-v2`,
 `relate-final`, `relate-quoted`, `relate-quoted-2`, `relate-quoted-3` and
 `relate-quoted-4`, the patches in [results/patches](results/patches).
+
+All of those runs were made while memory also held events and a note for each
+session. The last two rows (`relate-know`, `relate-know-2`, 2026-12-02, Claude
+Code 2.1.332) are the plugin with knowledge only; see
+[Knowledge only](#knowledge-only) below. No other arm was rerun with them.
 
 | Arm | Pilot resolved | Holdout resolved | Turns (20 tasks) | Solve cost (20 tasks) |
 | --- | ---: | ---: | ---: | ---: |
@@ -44,6 +84,8 @@ are in [results/results.json](results/results.json) under the labels `none`,
 | relate-memory quoted lines, run 2 | 4 / 10 | 4 / 10 | 180 | $1.50 |
 | relate-memory quoted lines, run 3 | 5 / 10 | 3 / 10 | 195 | $1.60 |
 | relate-memory quoted lines, run 4 (every line) | 4 / 10 | 3 / 10 | 176 | $1.65 |
+| relate-memory knowledge only, run 1 | 3 / 10 | 3 / 10 | 171 | $1.56 |
+| relate-memory knowledge only, run 2 | 4 / 10 | 4 / 10 | 180 | $1.61 |
 
 The grader's reference fixes pass 20 / 20 on this machine, and regrading the
 pilot predictions a second time gave the same verdicts.
@@ -56,7 +98,8 @@ the 20 tasks had the same outcome in all twelve runs. Of the difference of
 in none without a plugin; the rest is no more than three other tasks vary by
 themselves. The runs support an effect on that one task, described under
 "Quoted lines" below, not a general gain. Against claude-mem's two runs
-nothing is separated.
+nothing is separated. With knowledge only, two runs solved 6 and 8, inside
+every other arm's range.
 
 The first five runs (one per arm, and the three relate-memory versions before
 quoted lines) solved 6 or 7 each, and differed on two tasks:
@@ -197,6 +240,97 @@ these seven runs; nothing was varied to test it.
 The other three tasks give no such reading. [RESULTS.md](../RESULTS.md) has
 the detail.
 
+### Knowledge only
+
+After these runs memory stopped recording what a session did and a note for
+each session, extraction and the judge became two calls a turn at most, and a
+decision or a gotcha is shown with its reason at session start. The
+relate-memory arm was run twice more on the same 20 tasks.
+
+| | Every line, with events (run 4 above) | Knowledge only, run 1 | Run 2 |
+| --- | ---: | ---: | ---: |
+| Resolved of 20 | 7 | 6 | 8 |
+| Memories after the replays | 106 | 182 | 174 |
+| Listed as currently holding | 52 | 97 | 88 |
+| of which false of the checkout | 2 | 6 | 8 |
+| of which not about code | 14 | 45 | 36 |
+| Listed as not in the code | 26 | 22 | 26 |
+| of which really absent | 22 | 20 | 19 |
+| Session-start context, characters per task | 2,100 | 2,670 | 2,650 |
+| Memory model for a full run | $0.60, 213 calls | $0.43, 128 calls | $0.42, 126 calls |
+
+- Task success is where it was. The 16 tasks that never varied did not vary;
+  of the other four, `django__django-11776` and `sympy__sympy-19235` were
+  solved in one run of two, and the other two in neither.
+- On `django__django-11776` the earlier session's change was listed as not in
+  the code in both runs, and both sessions wrote the constructor the way that
+  Django needs. One also changed `formsets.py`, as the sessions without a
+  plugin do, and failed.
+- The memory model is called 40% less for the same replays.
+- Extraction writes about twice as many items a session, and nearly half of
+  what is listed as holding is now a note about the recording machine (which
+  Python `python` is, what is not installed), filed as a gotcha. This
+  benchmark's recordings were made on a machine with a broken default
+  interpreter, so every session has such notes to write; the prompt now asks
+  for what it took to get a failing command to work.
+- False claims among what is about code: 6 of 52 and 8 of 52.
+
+The checker was given each statement without its reason
+([verify.ts](verify.ts)), so the counts compare with the earlier ones. The
+full account is in [../RESULTS.md](../RESULTS.md), under "Benchmarks repeated
+with knowledge only".
+
+### Two rounds of changes after that, on the pilot set only
+
+The extraction prompt and the plugin were then changed twice
+([../RESULTS.md](../RESULTS.md), "Two iterations on the prompt and the
+system"), and each round was run on the ten pilot tasks. The holdout tasks
+were not run: task success had not moved, so the full run was held back.
+
+| Pilot set, 10 tasks | Knowledge only, run 1 | Run 2 | Round 1 | Round 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Resolved | 3 | 4 | 4 | 3 |
+| Listed as currently holding | 51 | 43 | 17 | 22 |
+| of which false of the checkout | 4 | 3 | 6 | 4 |
+| of which not about code | 25 | 20 | 1 | 1 |
+| Listed as not in the code | 12 | 15 | 13 | 11 |
+| of which really absent | 11 | 12 | 12 | 10 |
+| Session-start context, characters per task | 2,682 | 2,620 | 2,209 | 2,042 |
+| Solve cost | $0.77 | $0.74 | $0.69 | $0.77 |
+
+Notes about the machine are now `environment` items under "Running things
+here", one for each cause, so what is listed as holding is about the code.
+Task success and the number of false statements are where they were.
+
+Round 2 was graded 2 of 10 at first: `psf__requests-2344` failed one test
+that needs the network, with a patch identical to the one that passed in
+round 1. Graded again by itself (`combine_instances` output cut down to the
+one instance, a new run id), it passed all 102 tests and is counted as
+resolved. Labels in the work folder: `iter1`, `iter2`.
+
+### The ceiling: a summary of the earlier session, no plugin
+
+The benchmark's authors found one condition that clearly helped: the right
+earlier task's summary handed to the solver. The `summary` arm does that with
+no plugin: `node summarize.ts --work $SWECB_WORK --set pilot` writes a Haiku
+summary of each linked earlier session from its recording (not from the
+reference patch) into `$SWECB_WORK/summaries`, and `run.ts solve --arm
+summary` appends it to the solver's system prompt.
+
+| Pilot set, 10 tasks | No plugin | claude-mem | relate-memory, knowledge only | Summary |
+| --- | --- | --- | --- | --- |
+| Resolved, per run | 4, 3, 3 | 3, 4 | 3, 4, 4, 3 | 3, 2 |
+
+It did worse than nothing. On `django__django-11776` both sessions re-did
+the earlier task (the `nonform` class on formsets) and nothing the issue
+asks for. On `django__django-27858`, solved in every earlier run, one session
+followed what the summary said was "left open" and broke two tests. Nothing
+was rescued, including `sympy__sympy-19558`, whose fix the summary names.
+On the holdout set it solved 3 and 4, as no plugin does (3, 3, 4); over all
+20 tasks, 6 and 6 against 7, 6 and 7. Details in
+[../RESULTS.md](../RESULTS.md), "The ceiling". Labels `summary`, `summary-2`
+(the holdout runs were made as `summary-h` and `summary-h2`).
+
 ### What did not change
 
 - **Task success** in the first five runs, as above.
@@ -250,9 +384,10 @@ For each task and arm ([run.ts](run.ts)):
 ```bash
 export SWECB_WORK=/path/to/work                 # outside any repository with a CLAUDE.md
 git clone --depth 1 https://github.com/jiayuanz3/SWEContextBench.git $SWECB_WORK/repo
-# download the three parquet files from the Hugging Face dataset into $SWECB_WORK/hf, then:
-uv run --with pyarrow python eval/swe-context/tools/links.py $SWECB_WORK/hf $SWECB_WORK/repo
-python3 eval/swe-context/tools/select.py $SWECB_WORK/hf $SWECB_WORK/repo $SWECB_WORK   # writes tasks.json: 10 pilot, 10 holdout
+# download the three parquet files from the Hugging Face dataset into $SWECB_WORK/hf, then
+# (-P keeps tools/select.py from shadowing Python's own select module):
+uv run --with pyarrow python -P eval/swe-context/tools/links.py $SWECB_WORK/hf $SWECB_WORK/repo
+python3 -P eval/swe-context/tools/select.py $SWECB_WORK/hf $SWECB_WORK/repo $SWECB_WORK   # writes tasks.json: 10 pilot, 10 holdout
 for arm in none relate claude-mem; do node eval/swe-context/run.ts solve --work $SWECB_WORK --arm $arm -j 2; done
 for arm in none relate claude-mem; do eval/swe-context/tools/grade.sh $SWECB_WORK/runs/$arm $arm; done
 node eval/swe-context/run.ts report --work $SWECB_WORK

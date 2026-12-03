@@ -31,7 +31,8 @@ function log(message: string, detail?: unknown): void {
 
 let store: RelateMemoryStore;
 try {
-  store = RelateMemoryStore.open(config.storePath);
+  store = RelateMemoryStore.open(config.storePath, { links: config.links });
+  if (config.links !== "all") log(`RELATE_MEMORY_LINKS=${config.links}: an evaluation setting, knowledge is not linked to ${config.links === "no-files" ? "files" : "entities"}`);
 } catch (err) {
   // Usually another worker already owns the store. That one keeps serving; this one steps aside.
   log(err instanceof MemoryStoreError ? err.message : String(err));

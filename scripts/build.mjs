@@ -43,7 +43,7 @@ const hooks = JSON.parse(fs.readFileSync(path.join(src, "hooks/hooks.json"), "ut
 // Installs the native packages into the plugin folder when they are missing.
 hooks.hooks = { Setup: [{ matcher: "*", hooks: [{ type: "command", command: 'node "${CLAUDE_PLUGIN_ROOT}/scripts/setup.js"', timeout: 300 }] }], ...hooks.hooks };
 fs.writeFileSync(path.join(out, "hooks/hooks.json"), JSON.stringify(hooks, null, 2) + "\n");
-fs.writeFileSync(path.join(out, ".mcp.json"), JSON.stringify({ mcpServers: { memory: { command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/scripts/mcp.js"] } } }, null, 2) + "\n");
+fs.writeFileSync(path.join(out, ".mcp.json"), JSON.stringify({ mcpServers: { memory: { command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/scripts/mcp.js"], env: { RELATE_MEMORY_HOOKS: "1" } } } }, null, 2) + "\n");
 // Skills the MCP server serves over MCP (read at its start from ../mcp-skills). Not "skills/", which Claude Code
 // would also load as the plugin's own skills: these reach every MCP client, plugin or not.
 fs.cpSync(path.join(root, "src/mcp/skills"), path.join(out, "mcp-skills"), { recursive: true });

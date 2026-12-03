@@ -1,0 +1,41 @@
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index 076bc8a..b3910c7 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -334,8 +334,34 @@ def _print_Mul(self, expr):
+         else:
+             tex = ""
+ 
+-        from sympy.simplify import fraction
+-        numer, denom = fraction(expr, exact=True)
++        # split into numerator and denominator the same way the pretty
++        # printer does
++        from sympy import Pow, Rational
++        if self.order not in ('old', 'none'):
++            _args = expr.as_ordered_factors()
++        else:
++            _args = list(expr.args)
++        _n, _d = [], []
++        for item in _args:
++            if item.is_commutative and item.is_Pow and item.exp.is_Rational \
++                    and item.exp.is_negative:
++                if item.exp != -1:
++                    _d.append(Pow(item.base, -item.exp, evaluate=False))
++                else:
++                    _d.append(item.base)
++            elif item.is_Rational and item is not S.Infinity:
++                if item.p != 1:
++                    _n.append(Rational(item.p))
++                if item.q != 1:
++                    _d.append(Rational(item.q))
++            else:
++                _n.append(item)
++        numer = Mul._from_args(_n) if _n else S.One
++        denom = Mul._from_args(_d) if _d else S.One
++        if len(_n) == 1:
++            numer = _n[0]
++        if len(_d) == 1:
++            denom = _d[0]
+         separator = self._settings['mul_symbol_latex']
+         numbersep = self._settings['mul_symbol_latex_numbers']
+ 

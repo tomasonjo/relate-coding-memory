@@ -1,0 +1,21 @@
+diff --git a/requests/utils.py b/requests/utils.py
+index 6a3ed90..98b2caf 100644
+--- a/requests/utils.py
++++ b/requests/utils.py
+@@ -368,12 +368,11 @@ def get_encoding_from_headers(headers):
+ def stream_decode_response_unicode(iterator, r):
+     """Stream decodes a iterator."""
+ 
+-    if r.encoding is None:
+-        for item in iterator:
+-            yield item
+-        return
++    # Fall back to UTF-8 when no encoding is known, so that text is always
++    # returned when decode_unicode is requested.
++    encoding = r.encoding or 'utf-8'
+ 
+-    decoder = codecs.getincrementaldecoder(r.encoding)(errors='replace')
++    decoder = codecs.getincrementaldecoder(encoding)(errors='replace')
+     for chunk in iterator:
+         rv = decoder.decode(chunk)
+         if rv:

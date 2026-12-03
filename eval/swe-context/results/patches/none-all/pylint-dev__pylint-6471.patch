@@ -1,0 +1,42 @@
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+index 53345a6..da5a012 100644
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -564,8 +564,15 @@ class PyLinter(
+             if not msg.may_be_emitted():
+                 self._msgs_state[msg.msgid] = False
+ 
+-    @staticmethod
+-    def _discover_files(files_or_modules: Sequence[str]) -> Iterator[str]:
++    def _is_path_ignored(self, path: str) -> bool:
++        base = os.path.basename(os.path.normpath(path))
++        return (
++            base in self.config.ignore
++            or any(p.match(base) for p in self.config.ignore_patterns)
++            or any(p.match(path) for p in self._ignore_paths)
++        )
++
++    def _discover_files(self, files_or_modules: Sequence[str]) -> Iterator[str]:
+         """Discover python modules and packages in sub-directory.
+ 
+         Returns iterator of paths to discovered modules and packages.
+@@ -575,7 +582,10 @@ class PyLinter(
+                 os.path.join(something, "__init__.py")
+             ):
+                 skip_subtrees: list[str] = []
+-                for root, _, files in os.walk(something):
++                for root, dirs, files in os.walk(something):
++                    dirs[:] = [
++                        d for d in dirs if not self._is_path_ignored(os.path.join(root, d))
++                    ]
+                     if any(root.startswith(s) for s in skip_subtrees):
+                         # Skip subtree of already discovered package.
+                         continue
+@@ -587,6 +597,7 @@ class PyLinter(
+                             os.path.join(root, file)
+                             for file in files
+                             if file.endswith(".py")
++                            and not self._is_path_ignored(os.path.join(root, file))
+                         )
+             else:
+                 yield something

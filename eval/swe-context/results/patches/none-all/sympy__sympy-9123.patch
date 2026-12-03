@@ -1,0 +1,18 @@
+diff --git a/sympy/polys/partfrac.py b/sympy/polys/partfrac.py
+index 612b8f4..30b6e98 100644
+--- a/sympy/polys/partfrac.py
++++ b/sympy/polys/partfrac.py
+@@ -74,8 +74,11 @@ def apart(f, x=None, full=False, **options):
+ 
+     if f.is_Atom:
+         return f
+-    else:
+-        P, Q = f.as_numer_denom()
++    if x is not None:
++        x = sympify(x)
++        if x.is_Symbol and f.is_commutative and not f.has(x):
++            return f
++    P, Q = f.as_numer_denom()
+ 
+     _options = options.copy()
+     options = set_defaults(options, extension=True)

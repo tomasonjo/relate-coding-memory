@@ -318,3 +318,41 @@ test("a project is recorded unless switched off, and recording it again keeps th
   store.setProjectMemory("notes", "on");
   assert.equal(store.projectMemory("notes"), "on");
 });
+
+test("an evaluation store can leave out the links to entities, or to files", () => {
+  const item = (store: RelateMemoryStore) =>
+    store.addMemory(
+      decision("Coupons are applied before tax", {
+        files: [{ path: "src/cart.ts", mode: "modified" }],
+        entities: [{ kind: "symbol", name: "applyCoupon", definedIn: "src/coupons.ts" }],
+        appliesTo: { files: ["src/cart.ts"], entities: [{ kind: "symbol", name: "applyCoupon", definedIn: "src/coupons.ts" }, { kind: "command", name: "npm test" }] },
+      }),
+    ).id;
+  const open = (links: "all" | "no-entities" | "no-files") => {
+    const store = RelateMemoryStore.open(":memory:", { links });
+    store.startSession({ id: SESSION, project: PROJECT, host: "claude-code", startedAt: 1 });
+    return store;
+  };
+  const seen = (store: RelateMemoryStore, id: number) => ({
+    cart: store.knowledgeForFile(PROJECT, "src/cart.ts").some((k) => k.knowledge.id === id),
+    // Reached through the symbol, which is defined in this file.
+    coupons: store.knowledgeForFile(PROJECT, "src/coupons.ts").some((k) => k.knowledge.id === id),
+    command: store.knowledgeForEntities(PROJECT, [{ kind: "command", name: "npm test" }]).some((k) => k.knowledge.id === id),
+  });
+
+  const all = open("all");
+  assert.deepEqual(seen(all, item(all)), { cart: true, coupons: true, command: true });
+
+  const noEntities = open("no-entities");
+  const a = item(noEntities);
+  assert.deepEqual(seen(noEntities, a), { cart: true, coupons: false, command: false });
+  noEntities.addScope(a, { entities: [{ kind: "command", name: "npm test" }] });
+  assert.equal(seen(noEntities, a).command, false);
+
+  const noFiles = open("no-files");
+  const b = item(noFiles);
+  assert.deepEqual(seen(noFiles, b), { cart: false, coupons: true, command: true });
+  noFiles.addScope(b, { files: ["src/cart.ts"] });
+  assert.equal(seen(noFiles, b).cart, false);
+  assert.deepEqual(noFiles.touchedFiles([b]).get(b) ?? [], []);
+});

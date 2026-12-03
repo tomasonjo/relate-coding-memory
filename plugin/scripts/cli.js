@@ -25,7 +25,8 @@ function loadConfig(env = process.env) {
     ...env.RELATE_MEMORY_COMPARISON_LOG ? { comparisonLog: env.RELATE_MEMORY_COMPARISON_LOG } : {},
     capture: env.RELATE_MEMORY_CAPTURE !== "off",
     agentText: env.RELATE_MEMORY_AGENT_TEXT !== "off",
-    extract: env.RELATE_MEMORY_EXTRACT === "always" ? "always" : "edits"
+    extract: env.RELATE_MEMORY_EXTRACT === "always" ? "always" : "edits",
+    links: env.RELATE_MEMORY_LINKS === "no-entities" || env.RELATE_MEMORY_LINKS === "no-files" ? env.RELATE_MEMORY_LINKS : "all"
   };
 }
 

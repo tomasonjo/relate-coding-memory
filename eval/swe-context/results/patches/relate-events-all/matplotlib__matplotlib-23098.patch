@@ -1,0 +1,24 @@
+diff --git a/lib/mpl_toolkits/mplot3d/art3d.py b/lib/mpl_toolkits/mplot3d/art3d.py
+index 4f551fe..11785a9 100644
+--- a/lib/mpl_toolkits/mplot3d/art3d.py
++++ b/lib/mpl_toolkits/mplot3d/art3d.py
+@@ -795,6 +795,10 @@ class Poly3DCollection(PolyCollection):
+         # This extra fuss is to re-order face / edge colors
+         cface = self._facecolor3d
+         cedge = self._edgecolor3d
++        no_face = len(cface) == 0
++        if no_face:
++            # facecolor is 'none'; use a placeholder so the zip below works
++            cface = np.zeros((1, 4))
+         if len(cface) != len(xyzlist):
+             cface = cface.repeat(len(xyzlist), axis=0)
+         if len(cedge) != len(xyzlist):
+@@ -825,6 +829,8 @@ class Poly3DCollection(PolyCollection):
+         else:
+             PolyCollection.set_verts(self, segments_2d, self._closed)
+ 
++        if no_face:
++            self._facecolors2d = np.empty((0, 4))
+         if len(self._edgecolor3d) != len(cface):
+             self._edgecolors2d = self._edgecolor3d
+ 

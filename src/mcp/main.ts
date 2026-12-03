@@ -15,7 +15,7 @@ import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { VERSION } from "../config.ts";
 import { callWorker } from "../worker/client.ts";
 import { projectDirFrom } from "./project-dir.ts";
-import { runTool, SERVER_INSTRUCTIONS, TOOLS, type ToolDefinition } from "./tools.ts";
+import { runTool, serverInstructions, TOOLS, type ToolDefinition } from "./tools.ts";
 
 // Lookups answer in milliseconds. remember waits for a model verdict on how the new item relates to
 // what is known, which has taken 7 to 13 seconds; a timeout below that makes the agent retry a write that succeeded.
@@ -25,6 +25,8 @@ const ROOTS_TIMEOUT_MS = 2_000;
 const features = process.env.RELATE_MEMORY_MCP_FEATURES ?? "all";
 const plain = features === "plain";
 const withSkill = features === "all";
+// Set by a host whose hooks hand over what applies to a file or a command (the Claude Code plugin).
+const hooks = process.env.RELATE_MEMORY_HOOKS === "1";
 
 /** The skills folder: beside this file in the source tree, `../mcp-skills` in the built plugin. */
 function skillsDir(): string | undefined {
@@ -35,7 +37,7 @@ const skills = withSkill && skillsDir() ? await loadSkills(skillsDir()!) : undef
 const confirmation = { type: "object" as const, properties: { confirm: { type: "boolean" as const, title: "Retract it" } }, required: ["confirm"] };
 
 function build(): McpServer {
-  const server = new McpServer({ name: "relate-memory", version: VERSION }, { capabilities: { tools: {} }, ...(plain ? {} : { instructions: SERVER_INSTRUCTIONS }) });
+  const server = new McpServer({ name: "relate-memory", version: VERSION }, { capabilities: { tools: {} }, ...(plain ? {} : { instructions: serverInstructions(hooks) }) });
   let projectDir: string | undefined;
 
   /**

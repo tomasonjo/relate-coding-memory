@@ -1,0 +1,29 @@
+diff --git a/sympy/simplify/simplify.py b/sympy/simplify/simplify.py
+index b79aba3..ec8f4a3 100644
+--- a/sympy/simplify/simplify.py
++++ b/sympy/simplify/simplify.py
+@@ -598,6 +598,24 @@ def done(e):
+         expr = nsimplify(expr, rational=True)
+ 
+     expr = bottom_up(expr, lambda w: getattr(w, 'normal', lambda: w)())
++
++    def _sign_abs(m):
++        # sign(a)*Abs(a) -> a
++        from sympy.functions.elementary.complexes import sign, Abs
++        rest = list(m.args)
++        out = []
++        for a in m.args:
++            if isinstance(a, Abs):
++                s = sign(a.args[0])
++                if s in rest and a in rest:
++                    rest.remove(s)
++                    rest.remove(a)
++                    out.append(a.args[0])
++        if not out:
++            return m
++        return Mul(*(rest + out))
++
++    expr = expr.replace(lambda w: w.is_Mul, _sign_abs)
+     expr = Mul(*powsimp(expr).as_content_primitive())
+     _e = cancel(expr)
+     expr1 = shorter(_e, _mexpand(_e).cancel())  # issue 6829

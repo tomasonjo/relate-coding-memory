@@ -1,12 +1,7 @@
 # Memory for project "home"
-Recorded by relate-memory from earlier sessions. It can be out of date: check the code before relying on it. Use the memory tools (search, decisions, why, history) for detail by #id.
+Recorded by relate-memory from earlier sessions. It can be out of date: check the code before relying on it. Use the memory tools (get, search, why, history) for detail by #id.
 
 ## What currently holds
-- [decision #4] Oversize and insurance stay per parcel; the volume discount covers transportation only
-- [fact #5] quoteCarrierRate prices a shipment with the carrier's own functions, then the cross-carrier surcharges
+- [decision #2] Oversize and insurance stay per parcel; the volume discount covers transportation only Why: Multi-parcel quotes list oversize handling and coverage once per parcel instead of pooling them
+- [fact #3] quoteCarrierRate prices a shipment with the carrier's own functions, then the cross-carrier surcharges
 - [fact #1] quoteShipment builds a ShippingQuote from zone rates plus one line per surcharge
-
-## Recent work
-- 2026-11-25 [feature #6] Lithium battery handling surcharge added to every carrier quote
-- 2026-11-25 [bugfix #3] Fuel surcharge steps now counted in whole cents
-- 2026-11-25 [feature #2] Remote-area surcharge applies a percentage with a minimum fee

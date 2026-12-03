@@ -1,0 +1,17 @@
+diff --git a/django/urls/resolvers.py b/django/urls/resolvers.py
+index 0912a82..09c4226 100644
+--- a/django/urls/resolvers.py
++++ b/django/urls/resolvers.py
+@@ -435,7 +435,11 @@ class URLResolver:
+                 ).format(status_code=status_code, path=path)
+                 messages.append(Error(msg, hint=str(e), id='urls.E008'))
+                 continue
+-            signature = inspect.signature(handler)
++            # as_view() sets __wrapped__ to the class; inspect the view
++            # function itself for class-based views.
++            signature = inspect.signature(
++                handler, follow_wrapped=not hasattr(handler, 'view_class'),
++            )
+             args = [None] * num_parameters
+             try:
+                 signature.bind(*args)

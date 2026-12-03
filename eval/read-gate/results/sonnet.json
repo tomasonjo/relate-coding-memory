@@ -1,8 +1,8 @@
 {
   "model": "claude-sonnet-5-5",
   "runs": 3,
-  "claudeVersion": "2.1.325",
-  "costUsd": 1.4747,
+  "claudeVersion": "2.1.334",
+  "costUsd": 1.4849024,
   "rows": [
     {
       "case": "edits-file",
@@ -15,10 +15,10 @@
       "turns": 3,
       "reads": 0,
       "memoryTools": 0,
-      "cacheWrite": 5160.666666666667,
-      "cacheRead": 30623,
-      "output": 442,
-      "cost": 0.02813696666666667
+      "cacheWrite": 5027,
+      "cacheRead": 33659.333333333336,
+      "output": 498,
+      "cost": 0.028465933333333332
     },
     {
       "case": "edits-file",
@@ -31,10 +31,10 @@
       "turns": 3,
       "reads": 0,
       "memoryTools": 0,
-      "cacheWrite": 4659.333333333333,
-      "cacheRead": 30743,
-      "output": 499,
-      "cost": 0.026713633333333334
+      "cacheWrite": 4525.333333333333,
+      "cacheRead": 31534,
+      "output": 473.6666666666667,
+      "cost": 0.0260034
     },
     {
       "case": "large-file",
@@ -45,13 +45,13 @@
         "answer-rate": "3/3",
         "read-used": "3/3"
       },
-      "turns": 3,
+      "turns": 3.6666666666666665,
       "reads": 2,
-      "memoryTools": 0,
-      "cacheWrite": 32327,
-      "cacheRead": 54474,
-      "output": 1396.3333333333333,
-      "cost": 0.1487307333333333
+      "memoryTools": 0.6666666666666666,
+      "cacheWrite": 32326,
+      "cacheRead": 57655.333333333336,
+      "output": 1401.6666666666667,
+      "cost": 0.1490982
     },
     {
       "case": "large-file",
@@ -65,10 +65,10 @@
       "turns": 3,
       "reads": 2,
       "memoryTools": 0,
-      "cacheWrite": 30703.333333333332,
-      "cacheRead": 53836.333333333336,
-      "output": 1383.3333333333333,
-      "cost": 0.14204229999999998
+      "cacheWrite": 30914,
+      "cacheRead": 54831.333333333336,
+      "output": 1400,
+      "cost": 0.14315113333333332
     },
     {
       "case": "small-file",
@@ -79,13 +79,13 @@
         "answer-rate": "3/3",
         "read-used": "3/3"
       },
-      "turns": 2,
+      "turns": 2.6666666666666665,
       "reads": 1,
-      "memoryTools": 0,
-      "cacheWrite": 14512.333333333334,
-      "cacheRead": 19164.666666666668,
-      "output": 1382,
-      "cost": 0.07379379999999999
+      "memoryTools": 0.6666666666666666,
+      "cacheWrite": 14971.333333333334,
+      "cacheRead": 20696.333333333332,
+      "output": 1371.6666666666667,
+      "cost": 0.07567963333333334
     },
     {
       "case": "small-file",
@@ -99,10 +99,10 @@
       "turns": 2,
       "reads": 1,
       "memoryTools": 0,
-      "cacheWrite": 13822.333333333334,
-      "cacheRead": 18685.666666666668,
-      "output": 1498.3333333333333,
-      "cost": 0.07214923333333333
+      "cacheWrite": 13888,
+      "cacheRead": 19325,
+      "output": 1507.6666666666667,
+      "cost": 0.07256916666666667
     }
   ]
 }

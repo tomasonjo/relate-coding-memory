@@ -3,7 +3,7 @@ import type { CodeProbe } from "../core/anchors.ts";
 import type { SearchHit, SearchIndex } from "../core/search.ts";
 import type { MemoryStore } from "../core/store.ts";
 import { commandNames, squashError } from "../core/keys.ts";
-import type { KnowledgeMemory, Memory, ScopedKnowledge } from "../core/types.ts";
+import type { KnowledgeMemory, Memory, Scope, ScopedKnowledge } from "../core/types.ts";
 import { formatCommandContext, formatFailureContext, formatFileContext, formatSessionContext } from "./format.ts";
 import type { Gone, SearchResult } from "./format.ts";
 
@@ -44,6 +44,10 @@ const COMMAND_CONTEXT_ITEMS = 5;
 const FAILURE_CONTEXT_ITEMS = 4;
 // An error is recognised by a part of its message. Anything shorter than this would match by accident.
 const MIN_ERROR_NAME_CHARS = 8;
+
+/** Whether a scope names commands and their errors and nothing else: no file, no symbol. */
+const onlyCommands = (scope: Scope | undefined): boolean =>
+  scope !== undefined && scope.files.length === 0 && scope.entities.length > 0 && scope.entities.every((e) => e.kind === "command" || e.kind === "error");
 
 interface Candidate {
   memory: Memory;
@@ -184,7 +188,18 @@ export class RecallService {
 
     // 4. Rank: knowledge confirmed again and again gets a small lift.
     for (const candidate of candidates.values()) candidate.score *= 1 + 0.05 * Math.min(candidate.memory.seenCount - 1, 5);
-    return [...candidates.values()].sort((a, b) => b.score - a.score || b.memory.id - a.memory.id).slice(0, limit);
+    const results: SearchResult[] = [...candidates.values()].sort((a, b) => b.score - a.score || b.memory.id - a.memory.id).slice(0, limit);
+    // Where each result lives: the files it governs, or failing that the ones it was learned from. Without them the
+    // agent can say what is known and not where, and has to ask again with `get`.
+    const ids = results.map((r) => r.memory.id);
+    const scopes = this.store.scopes(ids);
+    const touched = this.store.touchedFiles(ids.filter((id) => (scopes.get(id)?.files.length ?? 0) === 0));
+    for (const result of results) {
+      const governed = scopes.get(result.memory.id)?.files ?? [];
+      const files = governed.length > 0 ? governed : (touched.get(result.memory.id) ?? []).map((f) => f.path);
+      if (files.length > 0) result.files = files;
+    }
+    return results;
   }
 
   /** Memories among these whose lines (written or quoted, see CodeAnchor) are no longer in the code under `root`, with the files concerned. */
@@ -205,14 +220,20 @@ export class RecallService {
    */
   sessionContext(project: string, where: { root?: string } = {}): string | null {
     // Conventions and how things are run apply to every task, so they are not allowed to scroll out behind newer facts.
-    const active = this.store.activeKnowledge(project, SESSION_KNOWLEDGE_POOL);
-    const conventions = active.filter((k) => k.kind === "convention").slice(0, SESSION_CONVENTIONS);
-    const setup = active.filter((k) => k.kind === "environment" || k.kind === "procedure").slice(0, SESSION_SETUP);
-    const others = active.filter((k) => k.kind !== "convention" && k.kind !== "environment" && k.kind !== "procedure").slice(0, Math.max(0, SESSION_KNOWLEDGE - conventions.length - setup.length));
-    const knowledge: KnowledgeMemory[] = [...conventions, ...setup, ...others];
+    // The pool is read as id and kind only, and the items are read once chosen: reading 300 whole items cost more than the rest.
+    const pool = this.store.activeKnowledgeHeads(project, SESSION_KNOWLEDGE_POOL);
+    // A gotcha that governs only commands and their errors is a pitfall of running something. It is listed with how
+    // things are run, whatever the model called it, so that it does not crowd out what holds about the code.
+    const scopes = this.store.scopes(pool.filter((k) => k.kind === "gotcha").map((k) => k.id));
+    const pitfalls = new Set(pool.filter((k) => k.kind === "gotcha" && onlyCommands(scopes.get(k.id))).map((k) => k.id));
+    const isSetup = (k: { id: number; kind: string }) => k.kind === "environment" || k.kind === "procedure" || pitfalls.has(k.id);
+    const conventions = pool.filter((k) => k.kind === "convention").slice(0, SESSION_CONVENTIONS);
+    const setup = pool.filter(isSetup).slice(0, SESSION_SETUP);
+    const others = pool.filter((k) => k.kind !== "convention" && !isSetup(k)).slice(0, Math.max(0, SESSION_KNOWLEDGE - conventions.length - setup.length));
+    const knowledge = this.store.getMemories([...conventions, ...setup, ...others].map((k) => k.id)) as KnowledgeMemory[];
     const disputes = this.store.disputes(knowledge.map((k) => k.id));
     const gone = this.gone(knowledge, where.root);
-    const text = formatSessionContext({ project, knowledge, disputes, gone, budget: SESSION_CONTEXT_BUDGET });
+    const text = formatSessionContext({ project, knowledge, pitfalls, disputes, gone, budget: SESSION_CONTEXT_BUDGET });
     if (gone.size > 0) this.log("session context: lines not in the code", { project, ids: [...gone.keys()] });
     return text;
   }

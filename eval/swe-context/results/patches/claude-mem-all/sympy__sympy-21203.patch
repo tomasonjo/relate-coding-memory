@@ -1,0 +1,97 @@
+diff --git a/sympy/assumptions/handlers/sets.py b/sympy/assumptions/handlers/sets.py
+index 8911bc0..21d42b7 100644
+--- a/sympy/assumptions/handlers/sets.py
++++ b/sympy/assumptions/handlers/sets.py
+@@ -343,7 +343,12 @@ def _(expr, assumptions):
+ 
+ @ExtendedRealPredicate.register(object)
+ def _(expr, assumptions):
+-    return ask(Q.real(expr), assumptions)
++    return ask(Q.negative_infinite(expr)
++               | Q.negative(expr)
++               | Q.zero(expr)
++               | Q.positive(expr)
++               | Q.positive_infinite(expr),
++               assumptions)
+ 
+ @ExtendedRealPredicate.register_many(Infinity, NegativeInfinity)
+ def _(expr, assumptions):
+diff --git a/sympy/assumptions/refine.py b/sympy/assumptions/refine.py
+index 3f39790..c82efa8 100644
+--- a/sympy/assumptions/refine.py
++++ b/sympy/assumptions/refine.py
+@@ -395,6 +395,22 @@ def refine_matrixelement(expr, assumptions):
+             return expr
+         return MatrixElement(matrix, j, i)
+ 
++def refine_Relational(expr, assumptions):
++    """
++    Handler for Relational
++
++    Examples
++    ========
++
++    >>> from sympy.assumptions.refine import refine_Relational
++    >>> from sympy.abc import x
++    >>> from sympy import Q, Eq
++    >>> refine_Relational(Eq(x, 0), ~Q.zero(x))
++    False
++    """
++    return ask(expr, assumptions)
++
++
+ handlers_dict = {
+     'Abs': refine_abs,
+     'Pow': refine_Pow,
+@@ -403,5 +419,9 @@ def refine_matrixelement(expr, assumptions):
+     'im': refine_im,
+     'arg': refine_arg,
+     'sign': refine_sign,
+-    'MatrixElement': refine_matrixelement
++    'MatrixElement': refine_matrixelement,
++    'Eq': refine_Relational,
++    'Ne': refine_Relational,
++    'Equality': refine_Relational,
++    'Unequality': refine_Relational,
+ }  # type: Dict[str, Callable[[Expr, Boolean], Expr]]
+diff --git a/sympy/assumptions/relation/equality.py b/sympy/assumptions/relation/equality.py
+index 43687e9..d93505c 100644
+--- a/sympy/assumptions/relation/equality.py
++++ b/sympy/assumptions/relation/equality.py
+@@ -60,7 +60,7 @@ def negated(self):
+         return Q.ne
+ 
+     def eval(self, args, assumptions=True):
+-        return is_eq(*args)
++        return is_eq(*args, assumptions)
+ 
+ 
+ class UnequalityPredicate(BinaryRelation):
+@@ -101,7 +101,7 @@ def negated(self):
+         return Q.eq
+ 
+     def eval(self, args, assumptions=True):
+-        return is_neq(*args)
++        return is_neq(*args, assumptions)
+ 
+ 
+ class StrictGreaterThanPredicate(BinaryRelation):
+diff --git a/sympy/core/relational.py b/sympy/core/relational.py
+index 6c4b5ea..4a108f0 100644
+--- a/sympy/core/relational.py
++++ b/sympy/core/relational.py
+@@ -1242,12 +1242,12 @@ def is_ge(lhs, rhs):
+                     return rv
+ 
+ 
+-def is_neq(lhs, rhs):
++def is_neq(lhs, rhs, assumptions=None):
+     """Fuzzy bool for lhs does not equal rhs.
+ 
+     See the docstring for is_eq for more
+     """
+-    return fuzzy_not(is_eq(lhs, rhs))
++    return fuzzy_not(is_eq(lhs, rhs, assumptions))
+ 
+ 
+ def is_eq(lhs, rhs, assumptions=None):

@@ -1,0 +1,111 @@
+diff --git a/lib/matplotlib/backends/qt_editor/figureoptions.py b/lib/matplotlib/backends/qt_editor/figureoptions.py
+index 0269ef6..6620f58 100644
+--- a/lib/matplotlib/backends/qt_editor/figureoptions.py
++++ b/lib/matplotlib/backends/qt_editor/figureoptions.py
+@@ -242,7 +242,7 @@ def figure_edit(axes, parent=None):
+                 ncol = old_legend._ncol
+             new_legend = axes.legend(ncol=ncol)
+             if new_legend:
+-                new_legend.draggable(draggable)
++                new_legend.set_draggable(draggable)
+ 
+         # Redraw
+         figure = axes.get_figure()
+diff --git a/lib/matplotlib/legend.py b/lib/matplotlib/legend.py
+index 60b6075..5fc958d 100644
+--- a/lib/matplotlib/legend.py
++++ b/lib/matplotlib/legend.py
+@@ -28,7 +28,7 @@ import warnings
+ 
+ import numpy as np
+ 
+-from matplotlib import rcParams
++from matplotlib import cbook, rcParams
+ from matplotlib import docstring
+ from matplotlib.artist import Artist, allow_rasterization
+ from matplotlib.cbook import silent_list, is_hashable
+@@ -1110,42 +1110,63 @@ class Legend(Artist):
+     def contains(self, event):
+         return self.legendPatch.contains(event)
+ 
++    @cbook.deprecated("3.1", alternative="set_draggable()")
+     def draggable(self, state=None, use_blit=False, update="loc"):
+         """
+-        Set the draggable state -- if state is
++        Enable or disable mouse dragging support of the legend.
+ 
+-          * None : toggle the current state
+-
+-          * True : turn draggable on
+-
+-          * False : turn draggable off
+-
+-        If draggable is on, you can drag the legend on the canvas with
+-        the mouse. The `.DraggableLegend` helper instance is returned if
+-        draggable is on.
+-
+-        The update parameter control which parameter of the legend changes
+-        when dragged. If update is "loc", the *loc* parameter of the legend
+-        is changed. If "bbox", the *bbox_to_anchor* parameter is changed.
++        Parameters
++        ----------
++        state : bool or None
++            True/False enables/disables dragging; None toggles the state.
++        use_blit : bool, optional
++            Use blitting for faster image composition.
++        update : {'loc', 'bbox'}, optional
++            Whether dragging changes *loc* or *bbox_to_anchor*.
++
++        Returns
++        -------
++        The `.DraggableLegend` instance if enabled, else None.
+         """
+-        is_draggable = self._draggable is not None
+-
+-        # if state is None we'll toggle
+         if state is None:
+-            state = not is_draggable
++            state = not self.get_draggable()
++        self.set_draggable(state, use_blit, update)
++        return self._draggable
+ 
++    def set_draggable(self, state, use_blit=False, update='loc'):
++        """
++        Enable or disable mouse dragging support of the legend.
++
++        Parameters
++        ----------
++        state : bool
++            Whether mouse dragging is enabled.
++        use_blit : bool, optional
++            Use blitting for faster image composition. For details see
++            :ref:`func-animation`.
++        update : {'loc', 'bbox'}, optional
++            The legend parameter to be changed when dragged: 'loc' changes
++            *loc*, 'bbox' changes *bbox_to_anchor*.
++
++        Returns
++        -------
++        `.DraggableLegend` or None
++            The draggable helper if enabled, else None.
++        """
+         if state:
+             if self._draggable is None:
+-                self._draggable = DraggableLegend(self,
+-                                                  use_blit,
++                self._draggable = DraggableLegend(self, use_blit,
+                                                   update=update)
+         else:
+             if self._draggable is not None:
+                 self._draggable.disconnect()
+             self._draggable = None
+-
+         return self._draggable
+ 
++    def get_draggable(self):
++        """Return ``True`` if the legend is draggable, ``False`` otherwise."""
++        return self._draggable is not None
++
+ 
+ # Helper functions to parse legend arguments for both `figure.legend` and
+ # `axes.legend`:

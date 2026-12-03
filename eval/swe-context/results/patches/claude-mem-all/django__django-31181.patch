@@ -1,0 +1,51 @@
+diff --git a/django/contrib/admin/helpers.py b/django/contrib/admin/helpers.py
+index 56d7970..35cba54 100644
+--- a/django/contrib/admin/helpers.py
++++ b/django/contrib/admin/helpers.py
+@@ -3,12 +3,13 @@ import json
+ from django import forms
+ from django.contrib.admin.utils import (
+     display_for_field, flatten_fieldsets, help_text_for_field, label_for_field,
+-    lookup_field,
++    lookup_field, quote,
+ )
+ from django.core.exceptions import ObjectDoesNotExist
+-from django.db.models import ManyToManyRel
++from django.db.models import ForeignKey, ManyToManyRel
+ from django.forms.utils import flatatt
+ from django.template.defaultfilters import capfirst, linebreaksbr
++from django.urls import NoReverseMatch, reverse
+ from django.utils.html import conditional_escape, format_html
+ from django.utils.safestring import mark_safe
+ from django.utils.translation import gettext, gettext_lazy as _
+@@ -212,11 +213,29 @@ class AdminReadonlyField:
+             else:
+                 if isinstance(f.remote_field, ManyToManyRel) and value is not None:
+                     result_repr = ", ".join(map(str, value.all()))
++                elif isinstance(f, ForeignKey) and value is not None:
++                    result_repr = self.get_admin_url(f.remote_field, value)
+                 else:
+                     result_repr = display_for_field(value, f, self.empty_value_display)
+-                result_repr = linebreaksbr(result_repr)
++                if not hasattr(result_repr, '__html__'):
++                    result_repr = linebreaksbr(result_repr)
+         return conditional_escape(result_repr)
+ 
++    def get_admin_url(self, remote_field, remote_obj):
++        url_name = 'admin:%s_%s_change' % (
++            remote_field.model._meta.app_label,
++            remote_field.model._meta.model_name,
++        )
++        try:
++            url = reverse(
++                url_name,
++                args=[quote(remote_obj.pk)],
++                current_app=self.model_admin.admin_site.name,
++            )
++            return format_html('<a href="{}">{}</a>', url, remote_obj)
++        except NoReverseMatch:
++            return str(remote_obj)
++
+ 
+ class InlineAdminFormSet:
+     """

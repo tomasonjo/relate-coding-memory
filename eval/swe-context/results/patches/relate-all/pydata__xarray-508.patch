@@ -1,0 +1,57 @@
+diff --git a/xarray/core/concat.py b/xarray/core/concat.py
+index 2eea2ec..a86cddf 100644
+--- a/xarray/core/concat.py
++++ b/xarray/core/concat.py
+@@ -2,6 +2,7 @@ from __future__ import annotations
+ 
+ from typing import TYPE_CHECKING, Any, Hashable, Iterable, cast, overload
+ 
++import numpy as np
+ import pandas as pd
+ 
+ from xarray.core import dtypes, utils
+@@ -489,10 +490,44 @@ def _dataset_concat(
+         # TODO: Overriding type because .expand_dims has incorrect typing:
+         datasets = [cast(T_Dataset, ds.expand_dims(dim)) for ds in datasets]
+ 
++    # data variables missing from some datasets are filled (outer join)
++    missing_vars: set[Hashable] = set()
++    for name in data_names:
++        if all(name in ds.variables for ds in datasets):
++            continue
++        ref = next(ds.variables[name] for ds in datasets if name in ds.variables)
++        if not (
++            dim in ref.dims
++            or (isinstance(data_vars, str) and data_vars in ("all", "different"))
++            or (not isinstance(data_vars, str) and name in data_vars)
++        ):
++            continue
++        missing_vars.add(name)
++        if isinstance(fill_value, dict):
++            fv = fill_value.get(name, dtypes.NA)
++        else:
++            fv = fill_value
++        dtype, fv = dtypes.maybe_promote(ref.dtype) if fv is dtypes.NA else (
++            np.result_type(ref.dtype, np.asarray(fv).dtype)
++            if ref.dtype.kind in "iufb" and np.asarray(fv).dtype.kind in "iufb"
++            else ref.dtype,
++            fv,
++        )
++        for i, ds in enumerate(datasets):
++            if name in ds.variables:
++                continue
++            shape = tuple(
++                ds.dims.get(d, 1) if d == dim else ref.sizes[d] for d in ref.dims
++            )
++            datasets[i] = ds.assign(
++                {name: (ref.dims, np.full(shape, fv, dtype=dtype), ref.attrs)}
++            )
++
+     # determine which variables to concatenate
+     concat_over, equals, concat_dim_lengths = _calc_concat_over(
+         datasets, dim, dim_names, data_vars, coords, compat
+     )
++    concat_over |= missing_vars
+ 
+     # determine which variables to merge, and then merge them according to compat
+     variables_to_merge = (coord_names | data_names) - concat_over - unlabeled_dims

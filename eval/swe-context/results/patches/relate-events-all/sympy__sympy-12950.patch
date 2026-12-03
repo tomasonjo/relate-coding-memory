@@ -1,0 +1,14 @@
+diff --git a/sympy/matrices/expressions/matmul.py b/sympy/matrices/expressions/matmul.py
+index f5b95ee..779bdf1 100644
+--- a/sympy/matrices/expressions/matmul.py
++++ b/sympy/matrices/expressions/matmul.py
+@@ -64,7 +64,8 @@ def _entry(self, i, j, expand=True):
+         if X.has(ImmutableMatrix) or Y.has(ImmutableMatrix):
+             return coeff*Add(*[X[i, k]*Y[k, j] for k in range(X.cols)])
+         result = Sum(coeff*X[i, k]*Y[k, j], (k, 0, X.cols - 1))
+-        if not X.cols.is_number:
++        from sympy.core.sympify import sympify
++        if not sympify(X.cols).is_number:
+             # Don't waste time in result.doit() if the sum bounds are symbolic
+             expand = False
+         return result.doit() if expand else result

@@ -1,0 +1,12 @@
+diff --git a/django/db/models/query_utils.py b/django/db/models/query_utils.py
+index 7162c4f..0c17206 100644
+--- a/django/db/models/query_utils.py
++++ b/django/db/models/query_utils.py
+@@ -368,6 +368,7 @@ def select_related_descend(field, restricted, requested, select_mask, reverse=Fa
+         return False
+     if (
+         restricted
++        and not reverse
+         and select_mask
+         and field.name in requested
+         and field not in select_mask

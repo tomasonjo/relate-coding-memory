@@ -1,0 +1,50 @@
+diff --git a/sympy/assumptions/refine.py b/sympy/assumptions/refine.py
+index 3f39790..0839779 100644
+--- a/sympy/assumptions/refine.py
++++ b/sympy/assumptions/refine.py
+@@ -372,6 +372,38 @@ def refine_sign(expr, assumptions):
+     return expr
+ 
+ 
++def refine_Piecewise(expr, assumptions):
++    """
++    Handler for Piecewise.
++
++    Examples
++    ========
++
++    >>> from sympy import Piecewise, Q, refine
++    >>> from sympy.abc import x
++    >>> refine(Piecewise((1, x < 0), (0, True)), Q.positive(x))
++    0
++    """
++    from sympy import Piecewise, S, Lt, Le, Gt, Ge
++    new_args = []
++    for e, c in expr.args:
++        c_ref = ask(c, assumptions)
++        if c_ref is None and isinstance(c, (Lt, Le, Gt, Ge)):
++            d = c.lhs - c.rhs
++            q = {Lt: Q.negative, Le: Q.nonpositive,
++                 Gt: Q.positive, Ge: Q.nonnegative}[type(c)]
++            c_ref = ask(q(d), assumptions)
++        if c_ref is False:
++            continue
++        if c_ref is True:
++            new_args.append((e, S.true))
++            break
++        new_args.append((e, c))
++    if not new_args:
++        return expr
++    return Piecewise(*new_args)
++
++
+ def refine_matrixelement(expr, assumptions):
+     """
+     Handler for symmetric part.
+@@ -403,5 +435,6 @@ def refine_matrixelement(expr, assumptions):
+     'im': refine_im,
+     'arg': refine_arg,
+     'sign': refine_sign,
++    'Piecewise': refine_Piecewise,
+     'MatrixElement': refine_matrixelement
+ }  # type: Dict[str, Callable[[Expr, Boolean], Expr]]

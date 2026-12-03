@@ -1,0 +1,60 @@
+diff --git a/sklearn/preprocessing/_label.py b/sklearn/preprocessing/_label.py
+index b9da225..7c1d922 100644
+--- a/sklearn/preprocessing/_label.py
++++ b/sklearn/preprocessing/_label.py
+@@ -21,7 +21,7 @@ from ..utils.sparsefuncs import min_max_axis
+ from ..utils import column_or_1d
+ from ..utils.validation import _num_samples, check_array, check_is_fitted
+ from ..utils.multiclass import unique_labels
+-from ..utils.multiclass import type_of_target
++from ..utils.multiclass import type_of_target, _convert_pandas_nullable
+ from ..utils._encode import _encode, _unique
+ 
+ 
+@@ -485,6 +485,7 @@ def label_binarize(y, *, classes, neg_label=0, pos_label=1, sparse_output=False)
+     if not isinstance(y, list):
+         # XXX Workaround that will be removed when list of list format is
+         # dropped
++        y = _convert_pandas_nullable(y)
+         y = check_array(
+             y, input_name="y", accept_sparse="csr", ensure_2d=False, dtype=None
+         )
+diff --git a/sklearn/utils/multiclass.py b/sklearn/utils/multiclass.py
+index f14b981..a117f25 100644
+--- a/sklearn/utils/multiclass.py
++++ b/sklearn/utils/multiclass.py
+@@ -20,7 +20,25 @@ from .validation import check_array, _assert_all_finite
+ from ..utils._array_api import get_namespace
+ 
+ 
++def _convert_pandas_nullable(y):
++    """Convert a pandas Series with a nullable dtype to a numpy dtype."""
++    if hasattr(y, "dtype") and hasattr(y, "to_numpy"):
++        name = str(y.dtype)
++        if name in {
++            "Int8", "Int16", "Int32", "Int64",
++            "UInt8", "UInt16", "UInt32", "UInt64",
++            "Float32", "Float64", "boolean",
++        }:  # fmt: skip
++            try:
++                return y.to_numpy(dtype=name.lower() if name != "boolean" else "bool")
++            except (ValueError, TypeError):
++                # contains missing values: fall back to float with NaN
++                return y.to_numpy(dtype="float64", na_value=np.nan)
++    return y
++
++
+ def _unique_multiclass(y):
++    y = _convert_pandas_nullable(y)
+     xp, is_array_api = get_namespace(y)
+     if hasattr(y, "__array__") or is_array_api:
+         return xp.unique_values(xp.asarray(y))
+@@ -306,6 +324,8 @@ def type_of_target(y, input_name=""):
+     if sparse_pandas:
+         raise ValueError("y cannot be class 'SparseSeries' or 'SparseArray'")
+ 
++    y = _convert_pandas_nullable(y)
++
+     if is_multilabel(y):
+         return "multilabel-indicator"
+ 

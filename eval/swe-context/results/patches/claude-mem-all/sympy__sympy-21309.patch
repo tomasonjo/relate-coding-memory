@@ -1,0 +1,386 @@
+diff --git a/sympy/assumptions/relation/equality.py-E b/sympy/assumptions/relation/equality.py-E
+new file mode 100644
+index 0000000..cd5c159
+--- /dev/null
++++ b/sympy/assumptions/relation/equality.py-E
+@@ -0,0 +1,290 @@
++"""
++Module for mathematical equality [1] and inequalities [2].
++
++The purpose of this module is to provide the instances which represent the
++binary predicates in order to combine the relationals into logical inference
++system. Objects such as ``Q.eq``, ``Q.lt`` should remain internal to
++assumptions module, and user must use the classes such as :obj:`~.Eq()`,
++:obj:`~.Lt()` instead to construct the relational expressions.
++
++References
++==========
++
++.. [1] https://en.wikipedia.org/wiki/Equality_(mathematics)
++.. [2] https://en.wikipedia.org/wiki/Inequality_(mathematics)
++"""
++from sympy.assumptions import Q
++from sympy.core.relational import is_eq, is_neq, is_gt, is_ge, is_lt, is_le
++
++from .binrel import BinaryRelation
++
++__all__ = ['EqualityPredicate', 'UnequalityPredicate', 'StrictGreaterThanPredicate',
++    'GreaterThanPredicate', 'StrictLessThanPredicate', 'LessThanPredicate']
++
++
++class EqualityPredicate(BinaryRelation):
++    """
++    Binary predicate for $=$.
++
++    The purpose of this class is to provide the instance which represent
++    the equality predicate in order to allow the logical inference.
++    This class must remain internal to assumptions module and user must
++    use :obj:`~.Eq()` instead to construct the equality expression.
++
++    Evaluating this predicate to ``True`` or ``False`` is done by
++    :func:`~.core.relational.is_eq()`
++
++    Examples
++    ========
++
++    >>> from sympy import ask, Q
++    >>> Q.eq(0, 0)
++    Q.eq(0, 0)
++    >>> ask(_)
++    True
++
++    See Also
++    ========
++
++    sympy.core.relational.Eq
++
++    """
++    is_reflexive = True
++    is_symmetric = True
++
++    name = 'eq'
++    handler = None  # Do not allow dispatching by this predicate
++
++    @property
++    def negated(self):
++        return Q.ne
++
++    def eval(self, args, assumptions=True):
++        if assumptions == True:
++            # default assumptions for is_eq is None
++            assumptions = None
++        return is_eq(*args, assumptions)
++
++
++class UnequalityPredicate(BinaryRelation):
++    r"""
++    Binary predicate for $\neq$.
++
++    The purpose of this class is to provide the instance which represent
++    the inequation predicate in order to allow the logical inference.
++    This class must remain internal to assumptions module and user must
++    use :obj:`~.Ne()` instead to construct the inequation expression.
++
++    Evaluating this predicate to ``True`` or ``False`` is done by
++    :func:`~.core.relational.is_neq()`
++
++    Examples
++    ========
++
++    >>> from sympy import ask, Q
++    >>> Q.ne(0, 0)
++    Q.ne(0, 0)
++    >>> ask(_)
++    False
++
++    See Also
++    ========
++
++    sympy.core.relational.Ne
++
++    """
++    is_reflexive = False
++    is_symmetric = True
++
++    name = 'ne'
++    handler = None
++
++    @property
++    def negated(self):
++        return Q.eq
++
++    def eval(self, args, assumptions=True):
++        if assumptions == True:
++            # default assumptions for is_neq is None
++            assumptions = None
++        return is_neq(*args, assumptions)
++
++
++class StrictGreaterThanPredicate(BinaryRelation):
++    """
++    Binary predicate for $>$.
++
++    The purpose of this class is to provide the instance which represent
++    the ">" predicate in order to allow the logical inference.
++    This class must remain internal to assumptions module and user must
++    use :obj:`~.Gt()` instead to construct the equality expression.
++
++    Evaluating this predicate to ``True`` or ``False`` is done by
++    :func:`~.core.relational.is_gt()`
++
++    Examples
++    ========
++
++    >>> from sympy import ask, Q
++    >>> Q.gt(0, 0)
++    Q.gt(0, 0)
++    >>> ask(_)
++    False
++
++    See Also
++    ========
++
++    sympy.core.relational.Gt
++
++    """
++    is_reflexive = False
++    is_symmetric = False
++
++    name = 'gt'
++    handler = None
++
++    @property
++    def reversed(self):
++        return Q.lt
++
++    @property
++    def negated(self):
++        return Q.le
++
++    def eval(self, args, assumptions=True):
++        return is_gt(*args)
++
++
++class GreaterThanPredicate(BinaryRelation):
++    """
++    Binary predicate for $>=$.
++
++    The purpose of this class is to provide the instance which represent
++    the ">=" predicate in order to allow the logical inference.
++    This class must remain internal to assumptions module and user must
++    use :obj:`~.Ge()` instead to construct the equality expression.
++
++    Evaluating this predicate to ``True`` or ``False`` is done by
++    :func:`~.core.relational.is_ge()`
++
++    Examples
++    ========
++
++    >>> from sympy import ask, Q
++    >>> Q.ge(0, 0)
++    Q.ge(0, 0)
++    >>> ask(_)
++    True
++
++    See Also
++    ========
++
++    sympy.core.relational.Ge
++
++    """
++    is_reflexive = True
++    is_symmetric = False
++
++    name = 'ge'
++    handler = None
++
++    @property
++    def reversed(self):
++        return Q.le
++
++    @property
++    def negated(self):
++        return Q.lt
++
++    def eval(self, args, assumptions=True):
++        return is_ge(*args)
++
++
++class StrictLessThanPredicate(BinaryRelation):
++    """
++    Binary predicate for $<$.
++
++    The purpose of this class is to provide the instance which represent
++    the "<" predicate in order to allow the logical inference.
++    This class must remain internal to assumptions module and user must
++    use :obj:`~.Lt()` instead to construct the equality expression.
++
++    Evaluating this predicate to ``True`` or ``False`` is done by
++    :func:`~.core.relational.is_lt()`
++
++    Examples
++    ========
++
++    >>> from sympy import ask, Q
++    >>> Q.lt(0, 0)
++    Q.lt(0, 0)
++    >>> ask(_)
++    False
++
++    See Also
++    ========
++
++    sympy.core.relational.Lt
++
++    """
++    is_reflexive = False
++    is_symmetric = False
++
++    name = 'lt'
++    handler = None
++
++    @property
++    def reversed(self):
++        return Q.gt
++
++    @property
++    def negated(self):
++        return Q.ge
++
++    def eval(self, args, assumptions=True):
++        return is_lt(*args)
++
++
++class LessThanPredicate(BinaryRelation):
++    """
++    Binary predicate for $<=$.
++
++    The purpose of this class is to provide the instance which represent
++    the "<=" predicate in order to allow the logical inference.
++    This class must remain internal to assumptions module and user must
++    use :obj:`~.Le()` instead to construct the equality expression.
++
++    Evaluating this predicate to ``True`` or ``False`` is done by
++    :func:`~.core.relational.is_le()`
++
++    Examples
++    ========
++
++    >>> from sympy import ask, Q
++    >>> Q.le(0, 0)
++    Q.le(0, 0)
++    >>> ask(_)
++    True
++
++    See Also
++    ========
++
++    sympy.core.relational.Le
++
++    """
++    is_reflexive = True
++    is_symmetric = False
++
++    name = 'le'
++    handler = None
++
++    @property
++    def reversed(self):
++        return Q.ge
++
++    @property
++    def negated(self):
++        return Q.gt
++
++    def eval(self, args, assumptions=True):
++        return is_le(*args)
+diff --git a/sympy/core/relational.py b/sympy/core/relational.py
+index 7bdbab1..501c3a2 100644
+--- a/sympy/core/relational.py
++++ b/sympy/core/relational.py
+@@ -1108,31 +1108,31 @@ def _eval_is_eq(lhs, rhs):  # noqa:F811
+     return fuzzy_and(fuzzy_bool(is_eq(s, o)) for s, o in zip(lhs, rhs))
+ 
+ 
+-def is_lt(lhs, rhs):
++def is_lt(lhs, rhs, assumptions=None):
+     """Fuzzy bool for lhs is strictly less than rhs.
+ 
+     See the docstring for :func:`~.is_ge` for more.
+     """
+-    return fuzzy_not(is_ge(lhs, rhs))
++    return fuzzy_not(is_ge(lhs, rhs, assumptions))
+ 
+ 
+-def is_gt(lhs, rhs):
++def is_gt(lhs, rhs, assumptions=None):
+     """Fuzzy bool for lhs is strictly greater than rhs.
+ 
+     See the docstring for :func:`~.is_ge` for more.
+     """
+-    return fuzzy_not(is_le(lhs, rhs))
++    return fuzzy_not(is_le(lhs, rhs, assumptions))
+ 
+ 
+-def is_le(lhs, rhs):
++def is_le(lhs, rhs, assumptions=None):
+     """Fuzzy bool for lhs is less than or equal to rhs.
+ 
+     See the docstring for :func:`~.is_ge` for more.
+     """
+-    return is_ge(rhs, lhs)
++    return is_ge(rhs, lhs, assumptions)
+ 
+ 
+-def is_ge(lhs, rhs):
++def is_ge(lhs, rhs, assumptions=None):
+     """
+     Fuzzy bool for *lhs* is greater than or equal to *rhs*.
+ 
+@@ -1149,6 +1149,9 @@ def is_ge(lhs, rhs):
+         and an instance of expression. Throws an exception if
+         lhs is not an instance of expression.
+ 
++    assumptions: Boolean, optional
++        Assumptions taken to evaluate the inequality.
++
+     Returns
+     =======
+ 
+@@ -1209,6 +1212,9 @@ def is_ge(lhs, rhs):
+     False
+     >>> is_ge(S(0), x)
+ 
++    >>> from sympy import Q
++    >>> is_ge(x, S(0), Q.positive(x))
++    True
+     >>> is_gt(S(2), S(0))
+     True
+     >>> is_gt(S(0), S(2))
+@@ -1222,6 +1228,8 @@ def is_ge(lhs, rhs):
+     if not (isinstance(lhs, Expr) and isinstance(rhs, Expr)):
+         raise TypeError("Can only compare inequalities with Expr")
+ 
++    from sympy.assumptions.wrapper import AssumptionsWrapper
++
+     retval = _eval_is_ge(lhs, rhs)
+ 
+     if retval is not None:
+@@ -1234,12 +1242,14 @@ def is_ge(lhs, rhs):
+             if n2 in (S.Infinity, S.NegativeInfinity):
+                 n2 = float(n2)
+             return _sympify(n2 >= 0)
+-        if lhs.is_extended_real and rhs.is_extended_real:
+-            if (lhs.is_infinite and lhs.is_extended_positive) or (rhs.is_infinite and rhs.is_extended_negative):
++        _lhs = AssumptionsWrapper(lhs, assumptions)
++        _rhs = AssumptionsWrapper(rhs, assumptions)
++        if _lhs.is_extended_real and _rhs.is_extended_real:
++            if (_lhs.is_infinite and _lhs.is_extended_positive) or (_rhs.is_infinite and _rhs.is_extended_negative):
+                 return True
+             diff = lhs - rhs
+             if diff is not S.NaN:
+-                rv = diff.is_extended_nonnegative
++                rv = AssumptionsWrapper(diff, assumptions).is_extended_nonnegative
+                 if rv is not None:
+                     return rv
+ 

@@ -1,0 +1,19 @@
+diff --git a/sklearn/utils/validation.py b/sklearn/utils/validation.py
+index 4b953cd..663aadd 100644
+--- a/sklearn/utils/validation.py
++++ b/sklearn/utils/validation.py
+@@ -462,7 +462,13 @@ def check_array(array, accept_sparse=False, accept_large_sparse=True,
+             dtype = None
+ 
+     if isinstance(dtype, (list, tuple)):
+-        if dtype_orig is not None and dtype_orig in dtype:
++        if dtype_orig is None and dtypes_orig is not None:
++            # DataFrame-like input: no conversion if all columns are accepted
++            if all(any(dt == d for d in dtype) for dt in dtypes_orig):
++                dtype = None
++            else:
++                dtype = dtype[0]
++        elif dtype_orig is not None and dtype_orig in dtype:
+             # no dtype conversion required
+             dtype = None
+         else:

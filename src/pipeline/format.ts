@@ -6,6 +6,8 @@ export interface SearchResult {
   score: number;
   /** Why this result is here, most important reason first. */
   why: string[];
+  /** The files it governs, or was learned from when it governs none. */
+  files?: string[];
 }
 
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -57,6 +59,8 @@ export function formatSessionNotes(input: { sayWhy: boolean }): string | null {
 export interface SessionContextInput {
   project: string;
   knowledge: KnowledgeMemory[];
+  /** Gotchas that are about running a command and nothing else. They are listed with how things are run. */
+  pitfalls?: ReadonlySet<number>;
   disputes?: Disputes;
   /** Memories whose lines are no longer in the code. They are listed apart from what holds. */
   gone?: Gone;
@@ -71,7 +75,6 @@ export const NOT_IN_CODE_TITLE = "## Not in the code now";
 export const SETUP_TITLE = "## Running things here";
 
 const KIND_ORDER: Record<string, number> = { convention: 0, decision: 1, gotcha: 2, fact: 3 };
-const isSetup = (k: KnowledgeMemory) => k.kind === "environment" || k.kind === "procedure";
 // At session start a decision and a gotcha carry their reason: it is what tells the agent whether the item bears on
 // the task, and whether it may be set aside. Shorter than on file access, since every session pays for it.
 const SESSION_WHY_CHARS = 160;
@@ -86,14 +89,16 @@ export function formatSessionContext(input: SessionContextInput): string | null 
   const isGone = (memory: Memory) => (input.gone?.get(memory.id)?.length ?? 0) > 0;
   const where = (memory: Memory) => ` — ${(input.gone?.get(memory.id) ?? []).join(", ")}`;
   const line = (k: KnowledgeMemory) => `- ${memoryLine(k, 260, input.disputes)}`;
+  const isPitfall = (k: KnowledgeMemory) => input.pitfalls?.has(k.id) ?? false;
+  const isSetup = (k: KnowledgeMemory) => k.kind === "environment" || k.kind === "procedure" || isPitfall(k);
   const holds = input.knowledge.filter((k) => !isGone(k));
   // Conventions first: they apply to every task. Within a kind the store's order (most recently seen) is kept.
   const rest = holds.filter((k) => !isSetup(k)).sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9));
   // A line and, apart from it, the reason that follows it, so that the reason can be dropped before the line is.
   const sections: { title: string; intro?: string; lines: { text: string; why: string }[] }[] = [
     { title: "## What currently holds", lines: rest.map((k) => ({ text: line(k), why: sessionWhy(k) })) },
-    // What the environment needs comes before the commands that rely on it.
-    { title: SETUP_TITLE, lines: [...holds.filter((k) => k.kind === "environment"), ...holds.filter((k) => k.kind === "procedure")].map((k) => ({ text: line(k), why: "" })) },
+    // What the environment needs comes first, then what goes wrong when a command is run a certain way, then the commands.
+    { title: SETUP_TITLE, lines: [...holds.filter((k) => k.kind === "environment"), ...holds.filter(isPitfall), ...holds.filter((k) => k.kind === "procedure")].map((k) => ({ text: line(k), why: "" })) },
     {
       title: NOT_IN_CODE_TITLE,
       intro:
@@ -150,9 +155,13 @@ export function formatFailureContext(items: ScopedKnowledge[], disputes?: Disput
   return ["Memory about this failure (recorded in earlier sessions; it may be a different cause, so check):", ...lines].join("\n");
 }
 
+// A search result names this many of its files; `get` has all of them.
+const SEARCH_FILES = 3;
+
 export function formatSearchResults(query: string, results: SearchResult[]): string {
   if (results.length === 0) return `No memories found for "${query}".`;
-  const lines = results.map((r) => `- ${memoryLine(r.memory)}\n  ${day(r.memory.createdAt)} · ${r.why.join("; ")}`);
+  const where = (files: string[] | undefined) => (files && files.length > 0 ? ` · files: ${files.slice(0, SEARCH_FILES).join(", ")}${files.length > SEARCH_FILES ? ` and ${files.length - SEARCH_FILES} more` : ""}` : "");
+  const lines = results.map((r) => `- ${memoryLine(r.memory)}\n  ${day(r.memory.createdAt)} · ${r.why.join("; ")}${where(r.files)}`);
   return [`${results.length} memories for "${query}" (use get for full detail, why for evidence):`, ...lines].join("\n");
 }
 

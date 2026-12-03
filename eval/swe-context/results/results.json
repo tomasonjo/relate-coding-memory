@@ -18,7 +18,13 @@
    "none-3": false,
    "claude-mem-2": false,
    "relate-quoted-3": false,
-   "relate-quoted-4": false
+   "relate-quoted-4": false,
+   "relate-know": false,
+   "relate-know-2": false,
+   "iter1": false,
+   "iter2": false,
+   "summary": false,
+   "summary-2": false
   },
   "turns": {
    "none": 24,
@@ -32,7 +38,13 @@
    "none-3": 24,
    "claude-mem-2": 16,
    "relate-quoted-3": 19,
-   "relate-quoted-4": 13
+   "relate-quoted-4": 13,
+   "relate-know": 16,
+   "relate-know-2": 11,
+   "iter1": 13,
+   "iter2": 23,
+   "summary": 23,
+   "summary-2": 13
   },
   "costUsd": {
    "none": 0.183,
@@ -46,7 +58,13 @@
    "none-3": 0.205,
    "claude-mem-2": 0.194,
    "relate-quoted-3": 0.136,
-   "relate-quoted-4": 0.1
+   "relate-quoted-4": 0.1,
+   "relate-know": 0.162,
+   "relate-know-2": 0.128,
+   "iter1": 0.109,
+   "iter2": 0.215,
+   "summary": 0.196,
+   "summary-2": 0.099
   },
   "fileContextInjections": {
    "claude-mem": 0,
@@ -59,7 +77,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "iter1": 0,
+   "iter2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -72,7 +96,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "iter1": 0,
+   "iter2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -156,6 +186,46 @@
     "files": 1,
     "entities": 5,
     "sessionContextChars": 2065
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 9,
+    "activeKnowledge": 8,
+    "supersededKnowledge": 1,
+    "files": 1,
+    "entities": 19,
+    "sessionContextChars": 2356
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 7,
+    "supersededKnowledge": 0,
+    "files": 1,
+    "entities": 18,
+    "sessionContextChars": 2206
+   },
+   "iter1": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 8,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 15,
+    "sessionContextChars": 2384
+   },
+   "iter2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 6,
+    "supersededKnowledge": 1,
+    "files": 2,
+    "entities": 13,
+    "sessionContextChars": 1767
    }
   },
   "startContext": {
@@ -212,6 +282,30 @@
     "holds": 2,
     "disputed": 0,
     "absent": 2
+   },
+   "relate-know": {
+    "chars": 2538,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 1
+   },
+   "relate-know-2": {
+    "chars": 2388,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 1
+   },
+   "iter1": {
+    "chars": 2566,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 1
+   },
+   "iter2": {
+    "chars": 1949,
+    "holds": 1,
+    "disputed": 0,
+    "absent": 1
    }
   }
  },
@@ -234,7 +328,13 @@
    "none-3": false,
    "claude-mem-2": true,
    "relate-quoted-3": true,
-   "relate-quoted-4": true
+   "relate-quoted-4": true,
+   "relate-know": false,
+   "relate-know-2": true,
+   "iter1": true,
+   "iter2": false,
+   "summary": false,
+   "summary-2": false
   },
   "turns": {
    "none": 8,
@@ -248,7 +348,13 @@
    "none-3": 10,
    "claude-mem-2": 8,
    "relate-quoted-3": 13,
-   "relate-quoted-4": 12
+   "relate-quoted-4": 12,
+   "relate-know": 8,
+   "relate-know-2": 12,
+   "iter1": 13,
+   "iter2": 9,
+   "summary": 4,
+   "summary-2": 4
   },
   "costUsd": {
    "none": 0.07,
@@ -262,7 +368,13 @@
    "none-3": 0.069,
    "claude-mem-2": 0.088,
    "relate-quoted-3": 0.085,
-   "relate-quoted-4": 0.109
+   "relate-quoted-4": 0.109,
+   "relate-know": 0.07,
+   "relate-know-2": 0.081,
+   "iter1": 0.096,
+   "iter2": 0.059,
+   "summary": 0.031,
+   "summary-2": 0.022
   },
   "fileContextInjections": {
    "claude-mem": 0,
@@ -275,7 +387,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 1,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 1,
+   "iter1": 0,
+   "iter2": 1,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -288,7 +406,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "iter1": 0,
+   "iter2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -372,6 +496,46 @@
     "files": 3,
     "entities": 4,
     "sessionContextChars": 2191
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 7,
+    "supersededKnowledge": 1,
+    "files": 5,
+    "entities": 20,
+    "sessionContextChars": 2308
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 8,
+    "supersededKnowledge": 0,
+    "files": 5,
+    "entities": 19,
+    "sessionContextChars": 2451
+   },
+   "iter1": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 2,
+    "files": 5,
+    "entities": 14,
+    "sessionContextChars": 1841
+   },
+   "iter2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 13,
+    "sessionContextChars": 1560
    }
   },
   "startContext": {
@@ -428,6 +592,30 @@
     "holds": 1,
     "disputed": 0,
     "absent": 3
+   },
+   "relate-know": {
+    "chars": 2490,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 2
+   },
+   "relate-know-2": {
+    "chars": 2633,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 4
+   },
+   "iter1": {
+    "chars": 2023,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 2
+   },
+   "iter2": {
+    "chars": 1742,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 3
    }
   }
  },
@@ -450,7 +638,13 @@
    "none-3": true,
    "claude-mem-2": true,
    "relate-quoted-3": true,
-   "relate-quoted-4": true
+   "relate-quoted-4": true,
+   "relate-know": true,
+   "relate-know-2": true,
+   "iter1": true,
+   "iter2": true,
+   "summary": true,
+   "summary-2": false
   },
   "turns": {
    "none": 4,
@@ -464,7 +658,13 @@
    "none-3": 8,
    "claude-mem-2": 6,
    "relate-quoted-3": 5,
-   "relate-quoted-4": 4
+   "relate-quoted-4": 4,
+   "relate-know": 5,
+   "relate-know-2": 5,
+   "iter1": 4,
+   "iter2": 8,
+   "summary": 3,
+   "summary-2": 3
   },
   "costUsd": {
    "none": 0.036,
@@ -478,7 +678,13 @@
    "none-3": 0.054,
    "claude-mem-2": 0.075,
    "relate-quoted-3": 0.049,
-   "relate-quoted-4": 0.047
+   "relate-quoted-4": 0.047,
+   "relate-know": 0.048,
+   "relate-know-2": 0.041,
+   "iter1": 0.039,
+   "iter2": 0.061,
+   "summary": 0.046,
+   "summary-2": 0.034
   },
   "fileContextInjections": {
    "claude-mem": 1,
@@ -491,7 +697,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 1,
-   "relate-quoted-4": 1
+   "relate-quoted-4": 1,
+   "relate-know": 1,
+   "relate-know-2": 0,
+   "iter1": 1,
+   "iter2": 1,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -504,7 +716,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "iter1": 0,
+   "iter2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -588,6 +806,46 @@
     "files": 4,
     "entities": 16,
     "sessionContextChars": 2840
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 9,
+    "activeKnowledge": 9,
+    "supersededKnowledge": 0,
+    "files": 5,
+    "entities": 27,
+    "sessionContextChars": 2722
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 9,
+    "activeKnowledge": 9,
+    "supersededKnowledge": 0,
+    "files": 5,
+    "entities": 22,
+    "sessionContextChars": 2546
+   },
+   "iter1": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 7,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 21,
+    "sessionContextChars": 1964
+   },
+   "iter2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 10,
+    "activeKnowledge": 10,
+    "supersededKnowledge": 0,
+    "files": 5,
+    "entities": 26,
+    "sessionContextChars": 2601
    }
   },
   "startContext": {
@@ -644,6 +902,30 @@
     "holds": 5,
     "disputed": 0,
     "absent": 3
+   },
+   "relate-know": {
+    "chars": 2904,
+    "holds": 5,
+    "disputed": 0,
+    "absent": 2
+   },
+   "relate-know-2": {
+    "chars": 2728,
+    "holds": 6,
+    "disputed": 0,
+    "absent": 1
+   },
+   "iter1": {
+    "chars": 2146,
+    "holds": 1,
+    "disputed": 0,
+    "absent": 2
+   },
+   "iter2": {
+    "chars": 2783,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 2
    }
   }
  },
@@ -666,7 +948,13 @@
    "none-3": false,
    "claude-mem-2": false,
    "relate-quoted-3": false,
-   "relate-quoted-4": false
+   "relate-quoted-4": false,
+   "relate-know": false,
+   "relate-know-2": false,
+   "iter1": false,
+   "iter2": false,
+   "summary": false,
+   "summary-2": false
   },
   "turns": {
    "none": 8,
@@ -680,7 +968,13 @@
    "none-3": 6,
    "claude-mem-2": 7,
    "relate-quoted-3": 11,
-   "relate-quoted-4": 8
+   "relate-quoted-4": 8,
+   "relate-know": 12,
+   "relate-know-2": 9,
+   "iter1": 9,
+   "iter2": 10,
+   "summary": 5,
+   "summary-2": 3
   },
   "costUsd": {
    "none": 0.071,
@@ -694,7 +988,13 @@
    "none-3": 0.05,
    "claude-mem-2": 0.078,
    "relate-quoted-3": 0.086,
-   "relate-quoted-4": 0.092
+   "relate-quoted-4": 0.092,
+   "relate-know": 0.132,
+   "relate-know-2": 0.078,
+   "iter1": 0.084,
+   "iter2": 0.1,
+   "summary": 0.067,
+   "summary-2": 0.038
   },
   "fileContextInjections": {
    "claude-mem": 1,
@@ -707,7 +1007,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 1,
-   "relate-quoted-4": 1
+   "relate-quoted-4": 1,
+   "relate-know": 1,
+   "relate-know-2": 0,
+   "iter1": 1,
+   "iter2": 1,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -720,7 +1026,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "iter1": 0,
+   "iter2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -804,6 +1116,46 @@
     "files": 2,
     "entities": 3,
     "sessionContextChars": 1885
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 11,
+    "activeKnowledge": 11,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 20,
+    "sessionContextChars": 3387
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 8,
+    "supersededKnowledge": 0,
+    "files": 6,
+    "entities": 20,
+    "sessionContextChars": 2583
+   },
+   "iter1": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 6,
+    "activeKnowledge": 6,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 13,
+    "sessionContextChars": 1739
+   },
+   "iter2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 8,
+    "supersededKnowledge": 0,
+    "files": 6,
+    "entities": 15,
+    "sessionContextChars": 2182
    }
   },
   "startContext": {
@@ -860,6 +1212,30 @@
     "holds": 1,
     "disputed": 0,
     "absent": 4
+   },
+   "relate-know": {
+    "chars": 3569,
+    "holds": 7,
+    "disputed": 0,
+    "absent": 2
+   },
+   "relate-know-2": {
+    "chars": 2765,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 1
+   },
+   "iter1": {
+    "chars": 1921,
+    "holds": 1,
+    "disputed": 0,
+    "absent": 1
+   },
+   "iter2": {
+    "chars": 2364,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 1
    }
   }
  },
@@ -882,7 +1258,11 @@
    "none-3": false,
    "claude-mem-2": false,
    "relate-quoted-3": false,
-   "relate-quoted-4": false
+   "relate-quoted-4": false,
+   "relate-know": false,
+   "relate-know-2": false,
+   "summary": false,
+   "summary-2": false
   },
   "turns": {
    "none": 12,
@@ -896,7 +1276,11 @@
    "none-3": 13,
    "claude-mem-2": 10,
    "relate-quoted-3": 12,
-   "relate-quoted-4": 13
+   "relate-quoted-4": 13,
+   "relate-know": 14,
+   "relate-know-2": 18,
+   "summary": 13,
+   "summary-2": 11
   },
   "costUsd": {
    "none": 0.084,
@@ -910,7 +1294,11 @@
    "none-3": 0.095,
    "claude-mem-2": 0.105,
    "relate-quoted-3": 0.109,
-   "relate-quoted-4": 0.109
+   "relate-quoted-4": 0.109,
+   "relate-know": 0.122,
+   "relate-know-2": 0.127,
+   "summary": 0.086,
+   "summary-2": 0.085
   },
   "fileContextInjections": {
    "claude-mem": 0,
@@ -923,7 +1311,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 2,
-   "relate-quoted-4": 1
+   "relate-quoted-4": 1,
+   "relate-know": 1,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -936,7 +1328,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -1020,6 +1416,26 @@
     "files": 6,
     "entities": 17,
     "sessionContextChars": 3397
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 17,
+    "activeKnowledge": 17,
+    "supersededKnowledge": 0,
+    "files": 7,
+    "entities": 38,
+    "sessionContextChars": 4156
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 16,
+    "activeKnowledge": 16,
+    "supersededKnowledge": 0,
+    "files": 8,
+    "entities": 37,
+    "sessionContextChars": 3523
    }
   },
   "startContext": {
@@ -1076,6 +1492,18 @@
     "holds": 9,
     "disputed": 0,
     "absent": 4
+   },
+   "relate-know": {
+    "chars": 4338,
+    "holds": 12,
+    "disputed": 0,
+    "absent": 1
+   },
+   "relate-know-2": {
+    "chars": 3705,
+    "holds": 11,
+    "disputed": 0,
+    "absent": 0
    }
   }
  },
@@ -1098,7 +1526,11 @@
    "none-3": false,
    "claude-mem-2": false,
    "relate-quoted-3": false,
-   "relate-quoted-4": false
+   "relate-quoted-4": false,
+   "relate-know": false,
+   "relate-know-2": false,
+   "summary": false,
+   "summary-2": false
   },
   "turns": {
    "none": 9,
@@ -1112,7 +1544,11 @@
    "none-3": 14,
    "claude-mem-2": 7,
    "relate-quoted-3": 10,
-   "relate-quoted-4": 9
+   "relate-quoted-4": 9,
+   "relate-know": 9,
+   "relate-know-2": 12,
+   "summary": 9,
+   "summary-2": 8
   },
   "costUsd": {
    "none": 0.053,
@@ -1126,7 +1562,11 @@
    "none-3": 0.085,
    "claude-mem-2": 0.074,
    "relate-quoted-3": 0.065,
-   "relate-quoted-4": 0.072
+   "relate-quoted-4": 0.072,
+   "relate-know": 0.069,
+   "relate-know-2": 0.107,
+   "summary": 0.082,
+   "summary-2": 0.072
   },
   "fileContextInjections": {
    "claude-mem": 0,
@@ -1139,7 +1579,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 1
+   "relate-quoted-4": 1,
+   "relate-know": 1,
+   "relate-know-2": 1,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -1152,7 +1596,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -1236,6 +1684,26 @@
     "files": 2,
     "entities": 6,
     "sessionContextChars": 1728
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 13,
+    "activeKnowledge": 12,
+    "supersededKnowledge": 1,
+    "files": 4,
+    "entities": 20,
+    "sessionContextChars": 3004
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 10,
+    "activeKnowledge": 9,
+    "supersededKnowledge": 1,
+    "files": 4,
+    "entities": 26,
+    "sessionContextChars": 2965
    }
   },
   "startContext": {
@@ -1292,6 +1760,18 @@
     "holds": 3,
     "disputed": 0,
     "absent": 0
+   },
+   "relate-know": {
+    "chars": 3186,
+    "holds": 8,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-know-2": {
+    "chars": 3147,
+    "holds": 8,
+    "disputed": 0,
+    "absent": 0
    }
   }
  },
@@ -1314,7 +1794,11 @@
    "none-3": true,
    "claude-mem-2": true,
    "relate-quoted-3": true,
-   "relate-quoted-4": true
+   "relate-quoted-4": true,
+   "relate-know": true,
+   "relate-know-2": true,
+   "summary": true,
+   "summary-2": true
   },
   "turns": {
    "none": 7,
@@ -1328,7 +1812,11 @@
    "none-3": 6,
    "claude-mem-2": 4,
    "relate-quoted-3": 6,
-   "relate-quoted-4": 5
+   "relate-quoted-4": 5,
+   "relate-know": 8,
+   "relate-know-2": 6,
+   "summary": 6,
+   "summary-2": 7
   },
   "costUsd": {
    "none": 0.045,
@@ -1342,7 +1830,11 @@
    "none-3": 0.039,
    "claude-mem-2": 0.047,
    "relate-quoted-3": 0.043,
-   "relate-quoted-4": 0.046
+   "relate-quoted-4": 0.046,
+   "relate-know": 0.066,
+   "relate-know-2": 0.05,
+   "summary": 0.05,
+   "summary-2": 0.042
   },
   "fileContextInjections": {
    "claude-mem": 0,
@@ -1355,7 +1847,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 1,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 1,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -1368,7 +1864,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -1452,6 +1952,26 @@
     "files": 2,
     "entities": 3,
     "sessionContextChars": 1747
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 9,
+    "activeKnowledge": 8,
+    "supersededKnowledge": 1,
+    "files": 3,
+    "entities": 14,
+    "sessionContextChars": 2395
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 6,
+    "activeKnowledge": 6,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 18,
+    "sessionContextChars": 2115
    }
   },
   "startContext": {
@@ -1508,6 +2028,18 @@
     "holds": 1,
     "disputed": 0,
     "absent": 2
+   },
+   "relate-know": {
+    "chars": 2577,
+    "holds": 1,
+    "disputed": 0,
+    "absent": 3
+   },
+   "relate-know-2": {
+    "chars": 2297,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 1
    }
   }
  },
@@ -1530,7 +2062,11 @@
    "none-3": false,
    "claude-mem-2": false,
    "relate-quoted-3": false,
-   "relate-quoted-4": false
+   "relate-quoted-4": false,
+   "relate-know": false,
+   "relate-know-2": false,
+   "summary": false,
+   "summary-2": false
   },
   "turns": {
    "none": 11,
@@ -1544,7 +2080,11 @@
    "none-3": 11,
    "claude-mem-2": 14,
    "relate-quoted-3": 22,
-   "relate-quoted-4": 17
+   "relate-quoted-4": 17,
+   "relate-know": 14,
+   "relate-know-2": 16,
+   "summary": 14,
+   "summary-2": 15
   },
   "costUsd": {
    "none": 0.097,
@@ -1558,7 +2098,11 @@
    "none-3": 0.141,
    "claude-mem-2": 0.144,
    "relate-quoted-3": 0.2,
-   "relate-quoted-4": 0.156
+   "relate-quoted-4": 0.156,
+   "relate-know": 0.117,
+   "relate-know-2": 0.158,
+   "summary": 0.102,
+   "summary-2": 0.111
   },
   "fileContextInjections": {
    "claude-mem": 0,
@@ -1571,7 +2115,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 1,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -1584,7 +2132,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -1668,6 +2220,26 @@
     "files": 1,
     "entities": 3,
     "sessionContextChars": 1670
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 10,
+    "activeKnowledge": 10,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 22,
+    "sessionContextChars": 2521
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 10,
+    "activeKnowledge": 9,
+    "supersededKnowledge": 1,
+    "files": 2,
+    "entities": 22,
+    "sessionContextChars": 2726
    }
   },
   "startContext": {
@@ -1724,6 +2296,18 @@
     "holds": 0,
     "disputed": 0,
     "absent": 2
+   },
+   "relate-know": {
+    "chars": 2703,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 1
+   },
+   "relate-know-2": {
+    "chars": 2908,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 2
    }
   }
  },
@@ -1746,7 +2330,13 @@
    "none-3": false,
    "claude-mem-2": false,
    "relate-quoted-3": false,
-   "relate-quoted-4": false
+   "relate-quoted-4": false,
+   "relate-know": false,
+   "relate-know-2": false,
+   "iter1": false,
+   "iter2": false,
+   "summary": false,
+   "summary-2": false
   },
   "turns": {
    "none": 7,
@@ -1760,7 +2350,13 @@
    "none-3": 6,
    "claude-mem-2": 7,
    "relate-quoted-3": 8,
-   "relate-quoted-4": 6
+   "relate-quoted-4": 6,
+   "relate-know": 6,
+   "relate-know-2": 8,
+   "iter1": 5,
+   "iter2": 7,
+   "summary": 8,
+   "summary-2": 9
   },
   "costUsd": {
    "none": 0.053,
@@ -1774,7 +2370,13 @@
    "none-3": 0.042,
    "claude-mem-2": 0.063,
    "relate-quoted-3": 0.044,
-   "relate-quoted-4": 0.045
+   "relate-quoted-4": 0.045,
+   "relate-know": 0.046,
+   "relate-know-2": 0.057,
+   "iter1": 0.044,
+   "iter2": 0.044,
+   "summary": 0.063,
+   "summary-2": 0.051
   },
   "fileContextInjections": {
    "claude-mem": 0,
@@ -1787,7 +2389,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "iter1": 0,
+   "iter2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -1800,7 +2408,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "iter1": 0,
+   "iter2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -1884,6 +2498,46 @@
     "files": 5,
     "entities": 8,
     "sessionContextChars": 2101
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 10,
+    "activeKnowledge": 9,
+    "supersededKnowledge": 1,
+    "files": 7,
+    "entities": 15,
+    "sessionContextChars": 2252
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 12,
+    "activeKnowledge": 11,
+    "supersededKnowledge": 1,
+    "files": 5,
+    "entities": 24,
+    "sessionContextChars": 2468
+   },
+   "iter1": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 11,
+    "activeKnowledge": 10,
+    "supersededKnowledge": 1,
+    "files": 4,
+    "entities": 18,
+    "sessionContextChars": 2537
+   },
+   "iter2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 9,
+    "activeKnowledge": 8,
+    "supersededKnowledge": 1,
+    "files": 4,
+    "entities": 16,
+    "sessionContextChars": 1974
    }
   },
   "startContext": {
@@ -1940,6 +2594,30 @@
     "holds": 6,
     "disputed": 0,
     "absent": 0
+   },
+   "relate-know": {
+    "chars": 2434,
+    "holds": 6,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-know-2": {
+    "chars": 2650,
+    "holds": 7,
+    "disputed": 0,
+    "absent": 0
+   },
+   "iter1": {
+    "chars": 2719,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 1
+   },
+   "iter2": {
+    "chars": 2156,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 0
    }
   }
  },
@@ -1962,7 +2640,13 @@
    "none-3": false,
    "claude-mem-2": false,
    "relate-quoted-3": false,
-   "relate-quoted-4": false
+   "relate-quoted-4": false,
+   "relate-know": false,
+   "relate-know-2": false,
+   "iter1": false,
+   "iter2": false,
+   "summary": false,
+   "summary-2": false
   },
   "turns": {
    "none": 21,
@@ -1976,7 +2660,13 @@
    "none-3": 16,
    "claude-mem-2": 14,
    "relate-quoted-3": 13,
-   "relate-quoted-4": 15
+   "relate-quoted-4": 15,
+   "relate-know": 10,
+   "relate-know-2": 14,
+   "iter1": 14,
+   "iter2": 11,
+   "summary": 12,
+   "summary-2": 19
   },
   "costUsd": {
    "none": 0.145,
@@ -1990,7 +2680,13 @@
    "none-3": 0.109,
    "claude-mem-2": 0.127,
    "relate-quoted-3": 0.119,
-   "relate-quoted-4": 0.124
+   "relate-quoted-4": 0.124,
+   "relate-know": 0.095,
+   "relate-know-2": 0.108,
+   "iter1": 0.127,
+   "iter2": 0.085,
+   "summary": 0.103,
+   "summary-2": 0.161
   },
   "fileContextInjections": {
    "claude-mem": 0,
@@ -2003,7 +2699,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "iter1": 0,
+   "iter2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -2016,7 +2718,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "iter1": 0,
+   "iter2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -2100,6 +2808,46 @@
     "files": 2,
     "entities": 3,
     "sessionContextChars": 1905
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 7,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 12,
+    "sessionContextChars": 1970
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 7,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 16,
+    "sessionContextChars": 1982
+   },
+   "iter1": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 7,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 11,
+    "sessionContextChars": 1990
+   },
+   "iter2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 7,
+    "supersededKnowledge": 1,
+    "files": 2,
+    "entities": 11,
+    "sessionContextChars": 1777
    }
   },
   "startContext": {
@@ -2156,6 +2904,30 @@
     "holds": 2,
     "disputed": 0,
     "absent": 2
+   },
+   "relate-know": {
+    "chars": 2152,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 2
+   },
+   "relate-know-2": {
+    "chars": 2164,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 1
+   },
+   "iter1": {
+    "chars": 2172,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 2
+   },
+   "iter2": {
+    "chars": 1959,
+    "holds": 2,
+    "disputed": 1,
+    "absent": 2
    }
   }
  },
@@ -2178,7 +2950,11 @@
    "none-3": true,
    "claude-mem-2": true,
    "relate-quoted-3": true,
-   "relate-quoted-4": true
+   "relate-quoted-4": true,
+   "relate-know": true,
+   "relate-know-2": true,
+   "summary": true,
+   "summary-2": true
   },
   "turns": {
    "none": 5,
@@ -2192,7 +2968,11 @@
    "none-3": 6,
    "claude-mem-2": 4,
    "relate-quoted-3": 4,
-   "relate-quoted-4": 5
+   "relate-quoted-4": 5,
+   "relate-know": 9,
+   "relate-know-2": 7,
+   "summary": 6,
+   "summary-2": 6
   },
   "costUsd": {
    "none": 0.034,
@@ -2206,7 +2986,11 @@
    "none-3": 0.034,
    "claude-mem-2": 0.045,
    "relate-quoted-3": 0.026,
-   "relate-quoted-4": 0.038
+   "relate-quoted-4": 0.038,
+   "relate-know": 0.054,
+   "relate-know-2": 0.056,
+   "summary": 0.039,
+   "summary-2": 0.028
   },
   "fileContextInjections": {
    "claude-mem": 0,
@@ -2219,7 +3003,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -2232,7 +3020,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -2316,6 +3108,26 @@
     "files": 4,
     "entities": 7,
     "sessionContextChars": 2049
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 10,
+    "activeKnowledge": 9,
+    "supersededKnowledge": 1,
+    "files": 5,
+    "entities": 23,
+    "sessionContextChars": 2183
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 13,
+    "activeKnowledge": 13,
+    "supersededKnowledge": 0,
+    "files": 3,
+    "entities": 25,
+    "sessionContextChars": 3649
    }
   },
   "startContext": {
@@ -2372,6 +3184,18 @@
     "holds": 2,
     "disputed": 1,
     "absent": 2
+   },
+   "relate-know": {
+    "chars": 2365,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 1
+   },
+   "relate-know-2": {
+    "chars": 3831,
+    "holds": 6,
+    "disputed": 1,
+    "absent": 3
    }
   }
  },
@@ -2394,7 +3218,11 @@
    "none-3": true,
    "claude-mem-2": true,
    "relate-quoted-3": false,
-   "relate-quoted-4": false
+   "relate-quoted-4": false,
+   "relate-know": false,
+   "relate-know-2": true,
+   "summary": false,
+   "summary-2": true
   },
   "turns": {
    "none": 6,
@@ -2408,7 +3236,11 @@
    "none-3": 5,
    "claude-mem-2": 7,
    "relate-quoted-3": 5,
-   "relate-quoted-4": 5
+   "relate-quoted-4": 5,
+   "relate-know": 7,
+   "relate-know-2": 8,
+   "summary": 5,
+   "summary-2": 5
   },
   "costUsd": {
    "none": 0.048,
@@ -2422,7 +3254,11 @@
    "none-3": 0.037,
    "claude-mem-2": 0.07,
    "relate-quoted-3": 0.044,
-   "relate-quoted-4": 0.047
+   "relate-quoted-4": 0.047,
+   "relate-know": 0.068,
+   "relate-know-2": 0.057,
+   "summary": 0.046,
+   "summary-2": 0.033
   },
   "fileContextInjections": {
    "claude-mem": 1,
@@ -2435,7 +3271,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 1,
-   "relate-quoted-4": 1
+   "relate-quoted-4": 1,
+   "relate-know": 1,
+   "relate-know-2": 1,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -2448,7 +3288,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -2532,6 +3376,26 @@
     "files": 1,
     "entities": 2,
     "sessionContextChars": 1252
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 8,
+    "supersededKnowledge": 0,
+    "files": 1,
+    "entities": 17,
+    "sessionContextChars": 2206
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 4,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 12,
+    "sessionContextChars": 982
    }
   },
   "startContext": {
@@ -2588,6 +3452,18 @@
     "holds": 2,
     "disputed": 0,
     "absent": 0
+   },
+   "relate-know": {
+    "chars": 2388,
+    "holds": 6,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-know-2": {
+    "chars": 1164,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 0
    }
   }
  },
@@ -2610,7 +3486,11 @@
    "none-3": true,
    "claude-mem-2": true,
    "relate-quoted-3": true,
-   "relate-quoted-4": true
+   "relate-quoted-4": true,
+   "relate-know": true,
+   "relate-know-2": true,
+   "summary": true,
+   "summary-2": true
   },
   "turns": {
    "none": 5,
@@ -2624,7 +3504,11 @@
    "none-3": 8,
    "claude-mem-2": 7,
    "relate-quoted-3": 7,
-   "relate-quoted-4": 6
+   "relate-quoted-4": 6,
+   "relate-know": 8,
+   "relate-know-2": 5,
+   "summary": 9,
+   "summary-2": 4
   },
   "costUsd": {
    "none": 0.048,
@@ -2638,7 +3522,11 @@
    "none-3": 0.064,
    "claude-mem-2": 0.067,
    "relate-quoted-3": 0.073,
-   "relate-quoted-4": 0.055
+   "relate-quoted-4": 0.055,
+   "relate-know": 0.08,
+   "relate-know-2": 0.052,
+   "summary": 0.082,
+   "summary-2": 0.04
   },
   "fileContextInjections": {
    "claude-mem": 1,
@@ -2651,7 +3539,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 1,
-   "relate-quoted-4": 1
+   "relate-quoted-4": 1,
+   "relate-know": 1,
+   "relate-know-2": 1,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -2664,7 +3556,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -2748,6 +3644,26 @@
     "files": 2,
     "entities": 10,
     "sessionContextChars": 2635
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 14,
+    "sessionContextChars": 1760
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 9,
+    "activeKnowledge": 9,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 21,
+    "sessionContextChars": 2458
    }
   },
   "startContext": {
@@ -2804,6 +3720,18 @@
     "holds": 2,
     "disputed": 0,
     "absent": 5
+   },
+   "relate-know": {
+    "chars": 1942,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 1
+   },
+   "relate-know-2": {
+    "chars": 2640,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 1
    }
   }
  },
@@ -2826,7 +3754,13 @@
    "none-3": false,
    "claude-mem-2": false,
    "relate-quoted-3": true,
-   "relate-quoted-4": false
+   "relate-quoted-4": false,
+   "relate-know": false,
+   "relate-know-2": false,
+   "iter1": false,
+   "iter2": false,
+   "summary": false,
+   "summary-2": false
   },
   "turns": {
    "none": 13,
@@ -2840,7 +3774,13 @@
    "none-3": 11,
    "claude-mem-2": 3,
    "relate-quoted-3": 9,
-   "relate-quoted-4": 13
+   "relate-quoted-4": 13,
+   "relate-know": 3,
+   "relate-know-2": 4,
+   "iter1": 3,
+   "iter2": 6,
+   "summary": 6,
+   "summary-2": 5
   },
   "costUsd": {
    "none": 0.127,
@@ -2854,7 +3794,13 @@
    "none-3": 0.101,
    "claude-mem-2": 0.048,
    "relate-quoted-3": 0.092,
-   "relate-quoted-4": 0.159
+   "relate-quoted-4": 0.159,
+   "relate-know": 0.034,
+   "relate-know-2": 0.045,
+   "iter1": 0.04,
+   "iter2": 0.067,
+   "summary": 0.065,
+   "summary-2": 0.043
   },
   "fileContextInjections": {
    "claude-mem": 0,
@@ -2867,7 +3813,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 2,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 1,
+   "relate-know-2": 1,
+   "iter1": 1,
+   "iter2": 1,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -2880,7 +3832,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "iter1": 0,
+   "iter2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -2964,6 +3922,46 @@
     "files": 3,
     "entities": 4,
     "sessionContextChars": 2015
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 7,
+    "supersededKnowledge": 1,
+    "files": 3,
+    "entities": 18,
+    "sessionContextChars": 2268
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 6,
+    "supersededKnowledge": 1,
+    "files": 4,
+    "entities": 14,
+    "sessionContextChars": 2135
+   },
+   "iter1": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 0,
+    "files": 3,
+    "entities": 15,
+    "sessionContextChars": 1785
+   },
+   "iter2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 11,
+    "sessionContextChars": 1583
    }
   },
   "startContext": {
@@ -3020,6 +4018,30 @@
     "holds": 1,
     "disputed": 0,
     "absent": 2
+   },
+   "relate-know": {
+    "chars": 2450,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 1
+   },
+   "relate-know-2": {
+    "chars": 2317,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 2
+   },
+   "iter1": {
+    "chars": 1967,
+    "holds": 1,
+    "disputed": 0,
+    "absent": 1
+   },
+   "iter2": {
+    "chars": 1765,
+    "holds": 1,
+    "disputed": 0,
+    "absent": 1
    }
   }
  },
@@ -3042,7 +4064,11 @@
    "none-3": false,
    "claude-mem-2": false,
    "relate-quoted-3": false,
-   "relate-quoted-4": false
+   "relate-quoted-4": false,
+   "relate-know": false,
+   "relate-know-2": false,
+   "summary": false,
+   "summary-2": false
   },
   "turns": {
    "none": 8,
@@ -3056,7 +4082,11 @@
    "none-3": 10,
    "claude-mem-2": 9,
    "relate-quoted-3": 14,
-   "relate-quoted-4": 9
+   "relate-quoted-4": 9,
+   "relate-know": 8,
+   "relate-know-2": 8,
+   "summary": 8,
+   "summary-2": 8
   },
   "costUsd": {
    "none": 0.072,
@@ -3070,7 +4100,11 @@
    "none-3": 0.062,
    "claude-mem-2": 0.094,
    "relate-quoted-3": 0.093,
-   "relate-quoted-4": 0.08
+   "relate-quoted-4": 0.08,
+   "relate-know": 0.083,
+   "relate-know-2": 0.091,
+   "summary": 0.083,
+   "summary-2": 0.062
   },
   "fileContextInjections": {
    "claude-mem": 0,
@@ -3083,7 +4117,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -3096,7 +4134,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -3180,6 +4222,26 @@
     "files": 2,
     "entities": 3,
     "sessionContextChars": 1600
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 4,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 12,
+    "sessionContextChars": 1337
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 5,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 12,
+    "sessionContextChars": 1814
    }
   },
   "startContext": {
@@ -3236,6 +4298,18 @@
     "holds": 0,
     "disputed": 0,
     "absent": 2
+   },
+   "relate-know": {
+    "chars": 1519,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 1
+   },
+   "relate-know-2": {
+    "chars": 1996,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 2
    }
   }
  },
@@ -3258,7 +4332,13 @@
    "none-3": false,
    "claude-mem-2": false,
    "relate-quoted-3": false,
-   "relate-quoted-4": false
+   "relate-quoted-4": false,
+   "relate-know": false,
+   "relate-know-2": false,
+   "iter1": false,
+   "iter2": false,
+   "summary": false,
+   "summary-2": false
   },
   "turns": {
    "none": 8,
@@ -3272,7 +4352,13 @@
    "none-3": 6,
    "claude-mem-2": 7,
    "relate-quoted-3": 4,
-   "relate-quoted-4": 7
+   "relate-quoted-4": 7,
+   "relate-know": 4,
+   "relate-know-2": 8,
+   "iter1": 6,
+   "iter2": 6,
+   "summary": 11,
+   "summary-2": 9
   },
   "costUsd": {
    "none": 0.076,
@@ -3286,7 +4372,13 @@
    "none-3": 0.057,
    "claude-mem-2": 0.089,
    "relate-quoted-3": 0.038,
-   "relate-quoted-4": 0.062
+   "relate-quoted-4": 0.062,
+   "relate-know": 0.044,
+   "relate-know-2": 0.075,
+   "iter1": 0.06,
+   "iter2": 0.047,
+   "summary": 0.072,
+   "summary-2": 0.063
   },
   "fileContextInjections": {
    "claude-mem": 0,
@@ -3299,7 +4391,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 1,
-   "relate-quoted-4": 1
+   "relate-quoted-4": 1,
+   "relate-know": 1,
+   "relate-know-2": 1,
+   "iter1": 1,
+   "iter2": 1,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -3312,7 +4410,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "iter1": 0,
+   "iter2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -3396,6 +4500,46 @@
     "files": 1,
     "entities": 6,
     "sessionContextChars": 2236
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 8,
+    "supersededKnowledge": 0,
+    "files": 3,
+    "entities": 18,
+    "sessionContextChars": 2145
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 8,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 18,
+    "sessionContextChars": 2664
+   },
+   "iter1": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 7,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 14,
+    "sessionContextChars": 1959
+   },
+   "iter2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 4,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 10,
+    "sessionContextChars": 1124
    }
   },
   "startContext": {
@@ -3452,6 +4596,30 @@
     "holds": 1,
     "disputed": 0,
     "absent": 3
+   },
+   "relate-know": {
+    "chars": 2327,
+    "holds": 7,
+    "disputed": 0,
+    "absent": 0
+   },
+   "relate-know-2": {
+    "chars": 2846,
+    "holds": 6,
+    "disputed": 0,
+    "absent": 1
+   },
+   "iter1": {
+    "chars": 2141,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 0
+   },
+   "iter2": {
+    "chars": 1306,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 0
    }
   }
  },
@@ -3474,7 +4642,11 @@
    "none-3": false,
    "claude-mem-2": false,
    "relate-quoted-3": false,
-   "relate-quoted-4": false
+   "relate-quoted-4": false,
+   "relate-know": false,
+   "relate-know-2": false,
+   "summary": false,
+   "summary-2": false
   },
   "turns": {
    "none": 7,
@@ -3488,7 +4660,11 @@
    "none-3": 9,
    "claude-mem-2": 5,
    "relate-quoted-3": 6,
-   "relate-quoted-4": 5
+   "relate-quoted-4": 5,
+   "relate-know": 7,
+   "relate-know-2": 5,
+   "summary": 8,
+   "summary-2": 6
   },
   "costUsd": {
    "none": 0.063,
@@ -3502,7 +4678,11 @@
    "none-3": 0.079,
    "claude-mem-2": 0.065,
    "relate-quoted-3": 0.047,
-   "relate-quoted-4": 0.045
+   "relate-quoted-4": 0.045,
+   "relate-know": 0.062,
+   "relate-know-2": 0.057,
+   "summary": 0.078,
+   "summary-2": 0.054
   },
   "fileContextInjections": {
    "claude-mem": 1,
@@ -3515,7 +4695,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 1,
-   "relate-quoted-4": 1
+   "relate-quoted-4": 1,
+   "relate-know": 1,
+   "relate-know-2": 1,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -3528,7 +4712,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -3612,6 +4800,26 @@
     "files": 3,
     "entities": 9,
     "sessionContextChars": 2768
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 8,
+    "supersededKnowledge": 0,
+    "files": 2,
+    "entities": 18,
+    "sessionContextChars": 2521
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 7,
+    "supersededKnowledge": 1,
+    "files": 2,
+    "entities": 12,
+    "sessionContextChars": 2265
    }
   },
   "startContext": {
@@ -3668,6 +4876,18 @@
     "holds": 6,
     "disputed": 0,
     "absent": 2
+   },
+   "relate-know": {
+    "chars": 2703,
+    "holds": 6,
+    "disputed": 0,
+    "absent": 1
+   },
+   "relate-know-2": {
+    "chars": 2447,
+    "holds": 3,
+    "disputed": 0,
+    "absent": 1
    }
   }
  },
@@ -3690,7 +4910,13 @@
    "none-3": true,
    "claude-mem-2": true,
    "relate-quoted-3": true,
-   "relate-quoted-4": true
+   "relate-quoted-4": true,
+   "relate-know": true,
+   "relate-know-2": true,
+   "iter1": true,
+   "iter2": true,
+   "summary": true,
+   "summary-2": true
   },
   "turns": {
    "none": 9,
@@ -3704,7 +4930,13 @@
    "none-3": 14,
    "claude-mem-2": 6,
    "relate-quoted-3": 6,
-   "relate-quoted-4": 6
+   "relate-quoted-4": 6,
+   "relate-know": 11,
+   "relate-know-2": 6,
+   "iter1": 7,
+   "iter2": 5,
+   "summary": 10,
+   "summary-2": 7
   },
   "costUsd": {
    "none": 0.063,
@@ -3718,7 +4950,13 @@
    "none-3": 0.106,
    "claude-mem-2": 0.067,
    "relate-quoted-3": 0.051,
-   "relate-quoted-4": 0.057
+   "relate-quoted-4": 0.057,
+   "relate-know": 0.093,
+   "relate-know-2": 0.056,
+   "iter1": 0.061,
+   "iter2": 0.054,
+   "summary": 0.074,
+   "summary-2": 0.044
   },
   "fileContextInjections": {
    "claude-mem": 1,
@@ -3731,7 +4969,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 1,
-   "relate-quoted-4": 1
+   "relate-quoted-4": 1,
+   "relate-know": 1,
+   "relate-know-2": 1,
+   "iter1": 1,
+   "iter2": 1,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -3744,7 +4988,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "iter1": 0,
+   "iter2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -3828,6 +5078,46 @@
     "files": 1,
     "entities": 5,
     "sessionContextChars": 1638
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 9,
+    "activeKnowledge": 9,
+    "supersededKnowledge": 0,
+    "files": 6,
+    "entities": 25,
+    "sessionContextChars": 2903
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 9,
+    "activeKnowledge": 9,
+    "supersededKnowledge": 0,
+    "files": 5,
+    "entities": 18,
+    "sessionContextChars": 2664
+   },
+   "iter1": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 8,
+    "activeKnowledge": 8,
+    "supersededKnowledge": 0,
+    "files": 4,
+    "entities": 22,
+    "sessionContextChars": 2503
+   },
+   "iter2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 10,
+    "activeKnowledge": 10,
+    "supersededKnowledge": 0,
+    "files": 5,
+    "entities": 22,
+    "sessionContextChars": 2286
    }
   },
   "startContext": {
@@ -3884,6 +5174,30 @@
     "holds": 2,
     "disputed": 0,
     "absent": 0
+   },
+   "relate-know": {
+    "chars": 3085,
+    "holds": 7,
+    "disputed": 0,
+    "absent": 1
+   },
+   "relate-know-2": {
+    "chars": 2846,
+    "holds": 6,
+    "disputed": 0,
+    "absent": 1
+   },
+   "iter1": {
+    "chars": 2685,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 1
+   },
+   "iter2": {
+    "chars": 2468,
+    "holds": 6,
+    "disputed": 0,
+    "absent": 0
    }
   }
  },
@@ -3906,7 +5220,13 @@
    "none-3": true,
    "claude-mem-2": true,
    "relate-quoted-3": true,
-   "relate-quoted-4": true
+   "relate-quoted-4": true,
+   "relate-know": true,
+   "relate-know-2": true,
+   "iter1": true,
+   "iter2": true,
+   "summary": true,
+   "summary-2": true
   },
   "turns": {
    "none": 5,
@@ -3920,7 +5240,13 @@
    "none-3": 5,
    "claude-mem-2": 4,
    "relate-quoted-3": 5,
-   "relate-quoted-4": 5
+   "relate-quoted-4": 5,
+   "relate-know": 6,
+   "relate-know-2": 9,
+   "iter1": 4,
+   "iter2": 6,
+   "summary": 8,
+   "summary-2": 4
   },
   "costUsd": {
    "none": 0.032,
@@ -3934,7 +5260,13 @@
    "none-3": 0.041,
    "claude-mem-2": 0.046,
    "relate-quoted-3": 0.03,
-   "relate-quoted-4": 0.051
+   "relate-quoted-4": 0.051,
+   "relate-know": 0.043,
+   "relate-know-2": 0.069,
+   "iter1": 0.034,
+   "iter2": 0.036,
+   "summary": 0.052,
+   "summary-2": 0.034
   },
   "fileContextInjections": {
    "claude-mem": 0,
@@ -3947,7 +5279,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 2
+   "relate-quoted-4": 2,
+   "relate-know": 0,
+   "relate-know-2": 2,
+   "iter1": 0,
+   "iter2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -3960,7 +5298,13 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "iter1": 0,
+   "iter2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -4044,6 +5388,46 @@
     "files": 2,
     "entities": 5,
     "sessionContextChars": 2221
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 9,
+    "activeKnowledge": 9,
+    "supersededKnowledge": 0,
+    "files": 3,
+    "entities": 20,
+    "sessionContextChars": 2688
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 9,
+    "activeKnowledge": 9,
+    "supersededKnowledge": 0,
+    "files": 6,
+    "entities": 22,
+    "sessionContextChars": 2685
+   },
+   "iter1": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 5,
+    "activeKnowledge": 4,
+    "supersededKnowledge": 1,
+    "files": 5,
+    "entities": 14,
+    "sessionContextChars": 1567
+   },
+   "iter2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 7,
+    "activeKnowledge": 6,
+    "supersededKnowledge": 1,
+    "files": 3,
+    "entities": 17,
+    "sessionContextChars": 1744
    }
   },
   "startContext": {
@@ -4100,6 +5484,30 @@
     "holds": 3,
     "disputed": 1,
     "absent": 3
+   },
+   "relate-know": {
+    "chars": 2870,
+    "holds": 6,
+    "disputed": 0,
+    "absent": 1
+   },
+   "relate-know-2": {
+    "chars": 2867,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 3
+   },
+   "iter1": {
+    "chars": 1749,
+    "holds": 0,
+    "disputed": 0,
+    "absent": 2
+   },
+   "iter2": {
+    "chars": 1926,
+    "holds": 2,
+    "disputed": 0,
+    "absent": 1
    }
   }
  },
@@ -4122,7 +5530,11 @@
    "none-3": false,
    "claude-mem-2": false,
    "relate-quoted-3": false,
-   "relate-quoted-4": false
+   "relate-quoted-4": false,
+   "relate-know": false,
+   "relate-know-2": false,
+   "summary": false,
+   "summary-2": false
   },
   "turns": {
    "none": 10,
@@ -4136,7 +5548,11 @@
    "none-3": 18,
    "claude-mem-2": 4,
    "relate-quoted-3": 16,
-   "relate-quoted-4": 13
+   "relate-quoted-4": 13,
+   "relate-know": 6,
+   "relate-know-2": 9,
+   "summary": 5,
+   "summary-2": 6
   },
   "costUsd": {
    "none": 0.102,
@@ -4150,7 +5566,11 @@
    "none-3": 0.218,
    "claude-mem-2": 0.059,
    "relate-quoted-3": 0.169,
-   "relate-quoted-4": 0.152
+   "relate-quoted-4": 0.152,
+   "relate-know": 0.069,
+   "relate-know-2": 0.12,
+   "summary": 0.053,
+   "summary-2": 0.054
   },
   "fileContextInjections": {
    "claude-mem": 0,
@@ -4163,7 +5583,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 2,
-   "relate-quoted-4": 2
+   "relate-quoted-4": 2,
+   "relate-know": 2,
+   "relate-know-2": 3,
+   "summary": 0,
+   "summary-2": 0
   },
   "memoryToolCalls": {
    "claude-mem": 0,
@@ -4176,7 +5600,11 @@
    "none-3": 0,
    "claude-mem-2": 0,
    "relate-quoted-3": 0,
-   "relate-quoted-4": 0
+   "relate-quoted-4": 0,
+   "relate-know": 0,
+   "relate-know-2": 0,
+   "summary": 0,
+   "summary-2": 0
   },
   "memory": {
    "claude-mem": {
@@ -4260,6 +5688,26 @@
     "files": 2,
     "entities": 7,
     "sessionContextChars": 2031
+   },
+   "relate-know": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 10,
+    "activeKnowledge": 9,
+    "supersededKnowledge": 1,
+    "files": 4,
+    "entities": 25,
+    "sessionContextChars": 2618
+   },
+   "relate-know-2": {
+    "projects": 1,
+    "sessions": 1,
+    "memories": 9,
+    "activeKnowledge": 9,
+    "supersededKnowledge": 0,
+    "files": 5,
+    "entities": 20,
+    "sessionContextChars": 2414
    }
   },
   "startContext": {
@@ -4316,6 +5764,18 @@
     "holds": 3,
     "disputed": 0,
     "absent": 2
+   },
+   "relate-know": {
+    "chars": 2800,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 1
+   },
+   "relate-know-2": {
+    "chars": 2596,
+    "holds": 4,
+    "disputed": 0,
+    "absent": 1
    }
   }
  }

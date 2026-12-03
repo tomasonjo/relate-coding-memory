@@ -1,0 +1,16 @@
+diff --git a/sympy/printing/octave.py b/sympy/printing/octave.py
+index 9fa66d4..bd233ec 100644
+--- a/sympy/printing/octave.py
++++ b/sympy/printing/octave.py
+@@ -387,6 +387,11 @@ def _print_uppergamma(self, expr):
+                                               self._print(expr.args[0]))
+ 
+ 
++    def _print_sinc(self, expr):
++        #Note: Octave uses the normalized sinc function.
++        return "sinc(%s)" % self._print(expr.args[0]/S.Pi)
++
++
+     def _print_lowergamma(self, expr):
+         return "gammainc(%s, %s, 'lower')" % (self._print(expr.args[1]),
+                                               self._print(expr.args[0]))

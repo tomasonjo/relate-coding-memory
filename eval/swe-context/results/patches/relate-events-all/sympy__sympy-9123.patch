@@ -1,0 +1,18 @@
+diff --git a/sympy/polys/domains/polynomialring.py b/sympy/polys/domains/polynomialring.py
+index 6e60b5e..df25a08 100644
+--- a/sympy/polys/domains/polynomialring.py
++++ b/sympy/polys/domains/polynomialring.py
+@@ -107,7 +107,12 @@ def from_FractionField(K1, a, K0):
+         denom = K0.denom(a)
+ 
+         if denom.is_ground:
+-            return K1.from_PolynomialRing(K0.numer(a)/denom, K0.field.ring.to_domain())
++            numer = K0.numer(a)
++            quo = numer/denom
++            if quo*denom != numer:
++                # not exactly divisible; truncation would drop terms
++                return None
++            return K1.from_PolynomialRing(quo, K0.field.ring.to_domain())
+         else:
+             return None
+ 

@@ -14,39 +14,40 @@ HERE = pathlib.Path(__file__).parent
 def plugin_hooks_mcp():
     s = Scene(7)
     s.text(40, 10, "An agent plugin carries memory: hooks capture and recall, MCP tools answer questions", 28)
-    s.box(40, 70, 330, 715, GREY, dashed=True)
+    s.box(40, 70, 330, 745, GREY, dashed=True)
     s.text(205, 82, "Coding agent session", 24, align="center", w=300)
     steps = [("Session starts", None), ("User sends a request", None), ("About to use a tool", "Read, Edit, Bash ..."),
-             ("Tool returns", None), ("Agent finishes its turn", None), ("Session ends", None)]
-    row = [130, 225, 320, 415, 510, 605]
+             ("Tool returns", None), ("Tool call fails", None), ("Agent finishes its turn", None), ("Session ends", None)]
+    row = [138 + 82 * i for i in range(7)]
     for (label, sub), y in zip(steps, row):
-        s.node(65, y, 280, 64, label, sub, WHITE)
-    s.box(440, 70, 430, 715, dashed=True)
+        s.node(65, y, 280, 60, label, sub, WHITE)
+    s.box(440, 70, 430, 745, dashed=True)
     s.text(655, 82, "Agent plugin: relate-memory", 24, align="center", w=410)
-    s.text(655, 110, "plugin.json + hooks/hooks.json + .mcp.json", 13, QUIET, align="center", w=410)
+    s.text(655, 114, "plugin.json + hooks/hooks.json + .mcp.json", 13, QUIET, align="center", w=410)
     hooks = [("SessionStart", "inject project memory", GREEN), ("UserPromptSubmit", "record the request", BLUE),
-             ("PreToolUse", "inject memory for the file", GREEN), ("PostToolUse", "buffer the tool call", BLUE),
-             ("Stop", "extract memories from the turn", BLUE), ("SessionEnd", "close the session", BLUE)]
+             ("PreToolUse", "memory for file or command", GREEN), ("PostToolUse", "buffer the tool call", BLUE),
+             ("PostToolUseFailure", "what is known of this error", GREEN),
+             ("Stop", "extract what the turn learned", BLUE), ("SessionEnd", "close the session", BLUE)]
     for (name, sub, fill), y in zip(hooks, row):
-        s.node(465, y, 260, 64, name, sub, fill)
-        s.arrow([(345, y + 32), (465, y + 32)])
-    for y in (row[0], row[2]):
-        s.arrow([(465, y + 52), (345, y + 52)], dashed=True, color=GREEN_INK)
-        s.label(378, y + 66, "context", 14, GREEN_INK)
-    s.node(465, 686, 380, 84, "MCP server: 8 memory tools + a skill", "search, get, decisions, why,\nhistory, timeline, remember, retract", YELLOW)
-    s.arrow([(345, 718), (465, 718)], both=True, color=ORANGE_INK)
-    s.label(382, 676, "agent\nasks", 14, ORANGE_INK)
-    s.node(65, 686, 280, 66, "Agent decides to look\nsomething up", None, WHITE, size=18)
+        s.node(465, y, 260, 60, name, sub, fill, sub_size=14)
+        s.arrow([(345, y + 24), (465, y + 24)])
+    for y in (row[0], row[2], row[4]):
+        s.arrow([(465, y + 46), (345, y + 46)], dashed=True, color=GREEN_INK)
+        s.label(378, y + 61, "context", 14, GREEN_INK)
+    s.node(465, 718, 380, 84, "MCP server: 7 memory tools + a skill", "search, get, decisions, why,\nhistory, remember, retract", YELLOW)
+    s.arrow([(345, 751), (465, 751)], both=True, color=ORANGE_INK)
+    s.label(382, 708, "agent\nasks", 14, ORANGE_INK)
+    s.node(65, 718, 280, 66, "Agent decides to look\nsomething up", None, WHITE, size=18)
     s.node(960, 300, 300, 110, "Worker", "one per data directory;\nthe only process that opens the store", WHITE)
-    s.node(960, 520, 300, 100, "RelateDB", "embedded graph: memories,\nfiles, entities and their links", VIOLET)
-    s.node(960, 130, 300, 90, "Claude Haiku", "extraction, session notes,\nrelation verdicts", WHITE)
+    s.node(960, 520, 300, 100, "RelateDB", "embedded graph: knowledge,\nfiles, entities and their links", VIOLET)
+    s.node(960, 130, 300, 90, "Claude Haiku", "two calls a turn at most:\nextraction, then the judge", WHITE)
     s.node(1300, 300, 230, 110, "Search indexes", "BM25 + vectors\n(local MiniLM)", WHITE)
     for y in row:
-        s.arrow([(725, y + 32), (835, y + 32)], color=QUIET, head=False)
-    s.arrow([(835, row[0] + 32), (835, row[5] + 32)], color=QUIET, head=False)
+        s.arrow([(725, y + 30), (835, y + 30)], color=QUIET, head=False)
+    s.arrow([(835, row[0] + 30), (835, row[6] + 30)], color=QUIET, head=False)
     s.arrow([(835, 355), (960, 355)], color=QUIET)
     s.text(905, 306, "loopback\nHTTP", 15, QUIET, align="center", w=80)
-    s.arrow([(845, 719), (905, 719), (905, 395), (960, 395)], color=ORANGE_INK)
+    s.arrow([(845, 760), (905, 760), (905, 395), (960, 395)], color=ORANGE_INK)
     s.arrow([(1110, 410), (1110, 520)], both=True)
     s.arrow([(1110, 300), (1110, 220)], both=True)
     s.arrow([(1260, 355), (1300, 355)], both=True)
@@ -56,40 +57,111 @@ def plugin_hooks_mcp():
     return s
 
 
+def memory_loop():
+    s = Scene(89)
+    s.text(40, 10, "The whole loop: two model calls to write, none to read", 28)
+
+    s.text(40, 66, "Writing: only after a turn that edited files or got a failing command to work", 20)
+    s.node(40, 129, 230, 100, "Session start", "one standing line: say why\nat a choice, and what fixed\na trap or a failing command", VIOLET, sub_size=14)
+    s.node(320, 129, 230, 100, "The agent works", "tool calls, and its own\nwords between them", WHITE)
+    s.node(600, 129, 230, 100, "The turn ends", "a file edited, or a failing\ncommand made to work?", YELLOW, sub_size=14)
+    s.arrow([(270, 179), (320, 179)])
+    s.arrow([(550, 179), (600, 179)])
+    s.arrow([(715, 229), (715, 290)])
+    s.label(727, 248, "no", 18)
+    s.node(600, 290, 230, 64, "Nothing happens", "no model call, no memory", GREY, sub_size=14)
+    s.arrow([(830, 179), (900, 179)])
+    s.label(865, 148, "yes", 18, align="center")
+    s.node(900, 104, 310, 150, "Call 1: extraction", "one Haiku call reads the turn\nand what is already known here,\nand writes knowledge of six kinds.\n"
+                                                    "Not what was done: git has that.", BLUE, sub_size=14)
+    s.arrow([(1210, 179), (1270, 179)])
+    s.node(1270, 104, 310, 150, "Call 2: the judge", "one Haiku call for everything the\nturn wrote: each item against what\nis held. A repeat, a replacement,\n"
+                                                    "added detail or a conflict.", ORANGE, sub_size=14)
+    s.arrow([(1425, 254), (1425, 330)])
+    s.node(900, 330, 680, 90, "Memory graph", "knowledge linked to its files, symbols, commands and errors,\nand to the item it replaced", GREEN)
+    s.text(40, 300, "Between the calls the worker adds, without a model:\nthe files, symbols, command and error an item is about,\n"
+                    "and the lines of code it rests on.", 15, QUIET)
+
+    s.text(40, 440, "Reading: the graph comes back at the moment it applies", 20)
+    s.arrow([(1240, 420), (1240, 488)], head=False)
+    xs = [40, 350, 660, 970, 1280]
+    s.arrow([(xs[0] + 145, 488), (xs[4] + 145, 488)], head=False)
+    cards = [("Session starts", "what holds now, how things\nare run here, what is no\nlonger in the code", GREEN),
+             ("Before a file is touched", "the knowledge that applies\nto that file", GREEN),
+             ("Before a command runs", "its pitfall, or the way it\nhas to be run here", GREEN),
+             ("After a call fails", "what is known about that\nerror, or that command", GREEN),
+             ("The agent asks", "seven MCP tools: search,\nwhy, history ...", YELLOW)]
+    for x, (title, sub, fill) in zip(xs, cards):
+        s.arrow([(x + 145, 488), (x + 145, 512)])
+        s.node(x, 512, 290, 104, title, sub, fill)
+    s.arrow([(40, 634), (1260, 634)], head=False, color=GREEN_INK)
+    s.label(40, 642, "hooks: the plugin decides when, from what the agent is about to do", 15, GREEN_INK)
+    s.arrow([(1280, 634), (1570, 634)], head=False, color=ORANGE_INK)
+    s.label(1280, 642, "MCP: the agent decides when", 15, ORANGE_INK)
+    return s
+
+
+def static_dynamic():
+    s = Scene(97)
+    s.text(40, 10, "A server's guidance is static. What memory should show depends on the moment", 28)
+
+    s.box(40, 70, 700, 480, GREY, dashed=True)
+    s.text(60, 82, "MCP server alone: static", 24)
+    s.text(60, 114, "the same text in every session, whatever the agent is doing", 14, QUIET)
+    left = [("Server instructions", "one paragraph on what memory holds and when to look"),
+            ("Tool descriptions", "search and decisions loaded upfront, five more behind tool search"),
+            ("A skill", "how far to trust a memory, how to follow a decision to its reason")]
+    for i, (title, sub) in enumerate(left):
+        s.node(70, 146 + i * 82, 640, 68, title, sub, YELLOW, sub_size=14)
+    s.arrow([(390, 378), (390, 414)])
+    s.node(70, 414, 640, 84, "Memory arrives only when the agent asks", "and a server never sees the session,\nso it cannot record what happens in one", WHITE, sub_size=14)
+    s.text(60, 512, "Hooks off, new MCP features on: the agent asked in 17 of 18 sessions, up from 8", 14, QUIET)
+
+    s.box(780, 70, 790, 480, GREEN, dashed=True)
+    s.text(800, 82, "Plugin with hooks: dynamic", 24)
+    s.text(800, 114, "what applies to this project, this file, this command, this error", 14, QUIET)
+    rows = [("Session starts", "what holds in this project now,\nand how things are run here", WHITE),
+            ("A file is about to be opened", "the decisions and traps tied to that file", WHITE),
+            ("A command is about to run", "its pitfall, or how it has to be run here", WHITE),
+            ("A call just failed", "the fix recorded for that error", WHITE),
+            ("A turn ends", "what the session learned goes into the graph", BLUE)]
+    for i, (moment, what, fill) in enumerate(rows):
+        y = 146 + i * 78
+        s.node(805, y, 280, 62, moment, None, WHITE, size=17)
+        s.arrow([(1085, y + 31), (1125, y + 31)])
+        s.node(1125, y, 420, 62, what, None, fill, size=15)
+
+    s.text(40, 572, "Instructions and skills are a step in the right direction: the agent now knows that memory exists and when to look.\n"
+                    "What to show still depends on what the agent is about to do, and only hooks see that. Hence a plugin, not a server alone.", 16, QUIET)
+    return s
+
+
 def data_model():
     s = Scene(11)
     W, H, HM = 220, 72, 104
     c0, c1, c2 = 40, 400, 760
     r0, r1, r2 = 110, 360, 640
-    s.text(40, 10, "The graph, with how many of each end a relationship joins", 28)
-    s.text(40, 52, "n:1 reads \"many on the left for one on the right\". Event and Knowledge are both Memory:\n"
-                   "the links drawn from the dashed Memory box apply to both.", 16, QUIET)
+    s.text(40, 10, "The graph: knowledge, where it came from and the code it governs", 28)
+    s.text(40, 52, "n:1 reads \"many on the left for one on the right\". What a session did is not stored:\n"
+                   "the repository's history already has it.", 16, QUIET)
 
     s.node(c0, r0, W, H, "Project", "a git repository", GREY)
     s.node(c1, r0, W, H, "Session", "one agent session", GREY)
     s.node(c2, r0, W, H, "Prompt", "one user request", GREY)
-    s.text(c0, r0 + H + 10, "memories, files and entities\nstore project as a property", 13, QUIET)
-    s.node(c0, r1, W, H, "Summary", "the session note", GREY)
+    s.text(c0, r0 + H + 10, "knowledge, files and entities\nstore project as a property", 13, QUIET)
 
     s.arrow([(c1, r0 + 36), (c0 + W, r0 + 36)])
     s.label(c0 + W + 10, r0 + 10, "IN_PROJECT  n:1", 14)
     s.arrow([(c1 + W, r0 + 36), (c2, r0 + 36)])
     s.label(c1 + W + 8, r0 + 10, "HAS_PROMPT  1:n", 14)
-    s.arrow([(c0 + W, r1 + 14), (c1 + 20, r0 + H)])
-    s.label(c0 + 40, r1 - 84, "SUMMARIZES  0..1:1\none note per session", 14)
 
-    gx0, gx1, gy0, gy1 = c1 - 30, c2 + W + 30, r1 - 44, r1 + HM + 26
-    s.box(gx0, gy0, gx1 - gx0, gy1 - gy0, dashed=True)
-    s.text(gx0 + 12, gy0 + 6, "Memory", 18, QUIET)
-    s.node(c1, r1, W, HM, "Event", "something that was done;\nnever changes", BLUE)
-    s.node(c2, r1, W, HM, "Knowledge", "holds until replaced;\nactive, superseded\nor retracted", GREEN)
-    s.arrow([(c1 + W, r1 + 46), (c2, r1 + 46)], dashed=True, both=True, color=QUIET)
-    s.label(c1 + W + 14, r1 + 18, "evidence  n:m", 14)
-
-    s.arrow([(c1 + 110, gy0), (c1 + 110, r0 + H)])
-    s.label(c1 + 118, r0 + H + 36, "IN_SESSION  n:1\n(optional)", 14)
-    s.arrow([(c2 + 110, gy0), (c2 + 110, r0 + H)])
-    s.label(c2 + 118, r0 + H + 36, "FROM_PROMPT  n:1\n(optional)", 14)
+    kw = c2 + W - c1
+    s.node(c1, r1, kw, HM, "Knowledge", "holds until replaced: active, superseded or retracted\n"
+                                        "one statement, its reason, and the lines of code it rests on", GREEN)
+    s.arrow([(c1 + 110, r1), (c1 + 110, r0 + H)])
+    s.label(c1 + 118, r0 + H + 70, "IN_SESSION  n:1\n(optional)", 14)
+    s.arrow([(c2 + 110, r1), (c2 + 110, r0 + H)])
+    s.label(c2 + 118, r0 + H + 70, "FROM_PROMPT  n:1\n(optional)", 14)
 
     loop_x = c2 + W
     s.arrow([(loop_x, r1 + 16), (loop_x + 54, r1 + 16), (loop_x + 54, r1 + 40), (loop_x + 2, r1 + 40)], color=GREEN_INK)
@@ -99,17 +171,23 @@ def data_model():
     s.label(loop_x + 64, r1 + 52, "REFINES  n:m", 14, BLUE_INK)
     s.label(loop_x + 64, r1 + 70, "both stay current", 13, QUIET)
 
+    s.box(c0, r1 - 44, 320, 180, WHITE, width=1)
+    s.text(c0 + 14, r1 - 34, "Six kinds of knowledge", 17)
+    s.text(c0 + 14, r1 - 6, "decision · fact · gotcha · convention\n   how the code and the project are\n\n"
+                            "environment · procedure\n   what it takes to run things here:\n   versions, services, the commands\n   that worked", 14, QUIET)
+
     s.node(c1, r2, W, H + 10, "Entity", "symbol, module, config key,\ncommand, error", VIOLET)
     s.node(c2, r2, W, H + 10, "File", "a path in the project", VIOLET)
+    gy1 = r1 + HM
     s.arrow([(c1 + 110, gy1), (c1 + 110, r2)])
-    s.label(c1 + 118, gy1 + 34, "MENTIONS  n:m", 14)
+    s.label(c1 + 118, gy1 + 60, "MENTIONS  n:m", 14)
     s.arrow([(c2 + 50, gy1), (c2 + 50, r2)])
-    s.label(c2 + 58, gy1 + 34, "TOUCHES  n:m", 14)
-    s.label(c2 + 58, gy1 + 52, "mode: read\nor modified", 13, QUIET)
-    s.arrow([(c2 + 200, r1 + HM), (c2 + 200, r2)], color=GREEN_INK)
-    s.label(c2 + 208, gy1 + 80, "APPLIES_TO  n:m", 14, GREEN_INK)
-    s.arrow([(c2 + 20, r1 + HM), (c1 + 200, r2)], color=GREEN_INK)
-    s.label(c1 + 150, gy1 + 64, "APPLIES_TO  n:m", 14, GREEN_INK)
+    s.label(c2 + 58, gy1 + 60, "TOUCHES  n:m", 14)
+    s.label(c2 + 58, gy1 + 78, "mode: read\nor modified", 13, QUIET)
+    s.arrow([(c2 + 200, gy1), (c2 + 200, r2)], color=GREEN_INK)
+    s.label(c2 + 208, gy1 + 106, "APPLIES_TO  n:m", 14, GREEN_INK)
+    s.arrow([(c2 + 20, gy1), (c1 + 200, r2)], color=GREEN_INK)
+    s.label(c1 + 118, gy1 + 100, "APPLIES_TO  n:m", 14, GREEN_INK)
     s.arrow([(c1 + W, r2 + 40), (c2, r2 + 40)])
     s.label(c1 + W + 8, r2 + 12, "DEFINED_IN  n:1", 14)
     s.label(c1 + W + 8, r2 + 48, "symbols only", 13, QUIET)
@@ -117,9 +195,9 @@ def data_model():
     s.label(c2 + W + 64, r2 + 14, "RENAMED_TO  old → new path", 14)
     s.label(c2 + W + 64, r2 + 34, "1:1 in practice, not enforced", 13, QUIET)
 
-    s.box(c0, r2 - 30, 300, 150, YELLOW, width=1)
+    s.box(c0, r2 - 30, 320, 150, YELLOW, width=1)
     s.text(c0 + 14, r2 - 18, "Evidence links, all n:m", 17)
-    s.text(c0 + 14, r2 + 10, "SUPPORTED_BY  knowledge → memory\nCONTRADICTS   memory → knowledge\nIMPLEMENTS    event → knowledge\n"
+    s.text(c0 + 14, r2 + 10, "SUPPORTED_BY  decision → its finding\nCONTRADICTS   newer → the disputed\n"
                              "each with confidence, source, reason", 14, QUIET)
     return s
 
@@ -192,10 +270,10 @@ def replacement_routes():
 
 def capture_gate():
     s = Scene(71)
-    s.text(40, 10, "When memory is written: only after a turn that edited files", 28)
-    s.node(40, 100, 250, 100, "Session start", "one standing line: say why\nwhen you choose", VIOLET)
-    s.node(350, 100, 250, 100, "The agent works", "tool calls, and a line of\nwhy at each choice", WHITE)
-    s.node(660, 100, 250, 100, "The turn ends", "was a file edited?\nby a file tool, or git sees it", YELLOW)
+    s.text(40, 10, "When memory is written: after a turn that edited files, or got a command to work", 28)
+    s.node(40, 100, 250, 100, "Session start", "one standing line: say why\nat a choice, and what fixed\na trap or a failing command", VIOLET, sub_size=14)
+    s.node(350, 100, 250, 100, "The agent works", "tool calls, and a line at\neach choice and each trap", WHITE)
+    s.node(660, 100, 250, 100, "The turn ends", "a file edited, or a failing\ncommand made to work?", YELLOW)
     s.arrow([(290, 150), (350, 150)])
     s.arrow([(600, 150), (660, 150)])
 
@@ -205,14 +283,57 @@ def capture_gate():
 
     s.arrow([(910, 150), (980, 150)])
     s.label(945, 118, "yes", 18, align="center")
-    s.node(980, 100, 320, 100, "Extraction", "one Haiku call reads the request,\nthe tool calls and the agent's words", BLUE)
+    s.node(980, 100, 320, 100, "Extraction", "one Haiku call writes down what\nthe repository's history does not hold", BLUE)
     s.arrow([(1300, 150), (1360, 150)])
     s.node(1360, 100, 260, 100, "Judge", "one call: a repeat,\na replacement or a conflict", ORANGE)
     s.arrow([(1490, 200), (1490, 290)])
-    s.node(1360, 290, 260, 86, "Memory graph", "events and knowledge,\nlinked to their files", GREEN)
+    s.node(1360, 290, 260, 86, "Memory graph", "knowledge, linked to\nits files", GREEN)
 
     s.text(40, 250, "The main agent is asked for one line of text,\nnever a tool call.", 15, QUIET)
-    s.text(40, 350, "A turn that only read, searched, ran the tests\nor talked costs nothing.", 15, QUIET)
+    s.text(40, 320, "A turn that only read, searched, ran the tests\nor talked costs nothing.", 15, QUIET)
+    s.text(980, 250, "Decisions, traps, rules, and what it\ntakes to run things. Not what was\ndone: git has that.", 15, QUIET)
+    return s
+
+
+def tool_hooks():
+    s = Scene(83)
+    s.text(40, 10, "A pitfall comes back when its command runs, or when its error is printed", 28)
+
+    # How the item got its scope
+    s.text(40, 66, "Recorded once, in an earlier session", 20)
+    s.node(40, 104, 330, 96, "A call failed, then a fix worked", "npm test  ->  SHOP_ENV is not set\nSHOP_ENV=test npm test  ->  passed", WHITE)
+    s.arrow([(370, 152), (430, 152)])
+    s.node(430, 104, 400, 96, "Gotcha", "npm test fails with 'SHOP_ENV is not set'\nunless it is run with SHOP_ENV=test", GREEN)
+    s.arrow([(830, 130), (900, 130)], color=GREEN_INK)
+    s.label(832, 144, "APPLIES", 12, GREEN_INK)
+    s.node(900, 100, 250, 50, "command: npm test", None, VIOLET, size=17)
+    s.arrow([(830, 176), (900, 176)], color=GREEN_INK)
+    s.node(900, 154, 250, 50, "error: SHOP_ENV is not set", None, VIOLET, size=17)
+    s.text(1180, 108, "The worker reads both names off\nwhat the session really ran and\nwhat really failed, not off the\nmodel's say-so.", 14, QUIET)
+
+    # Before the tool
+    s.text(40, 250, "Before the command runs", 20)
+    s.node(40, 288, 250, 84, "Agent is about to run", "npm test -- test/cart.test.js", WHITE)
+    s.arrow([(290, 330), (350, 330)])
+    s.node(350, 288, 230, 84, "PreToolUse\nhook", None, BLUE, size=18)
+    s.arrow([(580, 330), (640, 330)])
+    s.node(640, 288, 300, 84, "Look up by command name", "npm  ·  npm test  ·  npm test --", YELLOW)
+    s.arrow([(940, 330), (1000, 330)])
+    s.node(1000, 288, 420, 84, "Added to the context before the call", "Memory about running `npm test`:\nrun it with SHOP_ENV=test", GREEN)
+
+    # After a failure
+    s.text(40, 422, "After a call fails", 20)
+    s.node(40, 460, 250, 84, "Any tool call fails", "node scripts/seed.js\n-> SHOP_ENV is not set ...", RED)
+    s.arrow([(290, 502), (350, 502)])
+    s.node(350, 460, 230, 84, "PostToolUseFailure\nhook", None, BLUE, size=18)
+    s.arrow([(580, 502), (640, 502)])
+    s.node(640, 460, 300, 84, "Look up by error words", "which recorded error occurs\nin this message?", YELLOW)
+    s.arrow([(940, 502), (1000, 502)])
+    s.node(1000, 460, 420, 84, "Added next to the error", "Memory about this failure:\nrun it with SHOP_ENV=test", GREEN)
+
+    s.text(40, 580, "Each item is shown once per session before a command, and once more if the failure it warns of happens anyway.\n"
+                    "Both lookups are local graph reads: no model call. A recorded command that can no longer be run at all\n"
+                    "is marked as such until a run works or a session replaces it.", 15, QUIET)
     return s
 
 
@@ -313,6 +434,7 @@ def mcp_features():
     s = Scene(29)
     s.text(40, 10, "What the model sees when a session starts", 28)
     w, top, h = 640, 100, 300
+    # As measured: the server had an eighth tool, timeline, which went away when memory became knowledge only.
     names = ["search", "get", "decisions", "why", "history", "timeline", "remember", "retract"]
 
     def chip(x, y, cw, ch, name):
@@ -580,6 +702,9 @@ SCENES = {
     "code-check": code_check,
     "swe-bench-cl": swe_bench_cl,
     "capture-gate": capture_gate,
+    "tool-hooks": tool_hooks,
+    "memory-loop": memory_loop,
+    "static-dynamic": static_dynamic,
 }
 
 if __name__ == "__main__":

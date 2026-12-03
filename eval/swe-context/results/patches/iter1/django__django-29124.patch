@@ -1,0 +1,27 @@
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index bf9a455..b1ec2a2 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -182,11 +182,11 @@ class MigrationAutodetector:
+         self.generate_removed_indexes()
+         # Generate field operations
+         self.generate_renamed_fields()
++        self.generate_altered_unique_together()
++        self.generate_altered_index_together()
+         self.generate_removed_fields()
+         self.generate_added_fields()
+         self.generate_altered_fields()
+-        self.generate_altered_unique_together()
+-        self.generate_altered_index_together()
+         self.generate_added_indexes()
+         self.generate_added_constraints()
+         self.generate_altered_db_table()
+@@ -1097,6 +1097,8 @@ class MigrationAutodetector:
+                         field = self.new_apps.get_model(app_label, model_name)._meta.get_field(field_name)
+                         if field.remote_field and field.remote_field.model:
+                             dependencies.extend(self._get_dependencies_for_foreign_key(field))
++                        if (app_label, model_name, field_name) in self.new_field_keys - self.old_field_keys:
++                            dependencies.append((app_label, model_name, field_name, True))
+ 
+                 self.add_operation(
+                     app_label,
