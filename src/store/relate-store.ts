@@ -2,6 +2,7 @@ import relate from "@relate/relate";
 import type { Connection, Database, NodeValue, ParamValue } from "@relate/relate";
 import { entityKey, fileKey } from "../core/keys.ts";
 import { MemoryStoreError } from "../core/store.ts";
+import type { SearchHit } from "../core/search.ts";
 import type { MemoryStore, StoreStats } from "../core/store.ts";
 import { KNOWLEDGE_KINDS } from "../core/types.ts";
 import type {
@@ -50,6 +51,8 @@ const EVIDENCE_TYPES: readonly EvidenceType[] = ["SUPPORTED_BY", "CONTRADICTS", 
 const MAX_RENAMES = 5;
 // Upper bound on supersession chain length that traversals follow.
 const MAX_CHAIN = 50;
+const VECTOR_INDEX = "memory_embedding";
+const EMBEDDING_BATCH = 500;
 const EXPORT_FORMAT = "relate-memory-export";
 const EXPORT_PAGE = 2000;
 // Labels and relationship types from an import file are interpolated into Cypher, so they must be plain identifiers.
@@ -82,6 +85,8 @@ export class RelateMemoryStore implements MemoryStore {
   private readonly now: () => number;
   private readonly fileLinks: boolean;
   private readonly entityLinks: boolean;
+  /** Size of the embeddings the vector index takes; 0 until useEmbeddings. */
+  private dimensions = 0;
 
   private constructor(db: Database, now: () => number, links: RelateStoreOptions["links"] = "all") {
     this.db = db;
@@ -335,8 +340,8 @@ export class RelateMemoryStore implements MemoryStore {
   getMemories(ids: number[]): Memory[] {
     if (ids.length === 0) return [];
     const byId = new Map<number, Memory>();
-    for (const row of this.run("MATCH (m:Memory) WHERE m.id IN $ids RETURN m", { ids })) {
-      const memory = toMemory(row.m as NodeValue);
+    for (const row of this.run("MATCH (m:Memory) WHERE m.id IN $ids RETURN m {.*, embedding: null} AS m", { ids })) {
+      const memory = toMemory(row.m as Row);
       byId.set(memory.id, memory);
     }
     return ids.map((id) => byId.get(id)).filter((m): m is Memory => m !== undefined);
@@ -369,22 +374,72 @@ export class RelateMemoryStore implements MemoryStore {
   }
 
   sessionMemories(sessionId: string): Memory[] {
-    return this.run("MATCH (s:Session {id: $sessionId})<-[:IN_SESSION]-(m:Memory) RETURN m ORDER BY m.id", { sessionId }).map((row) =>
-      toMemory(row.m as NodeValue),
+    return this.run("MATCH (s:Session {id: $sessionId})<-[:IN_SESSION]-(m:Memory) RETURN m {.*, embedding: null} AS m ORDER BY m.id", { sessionId }).map((row) =>
+      toMemory(row.m as Row),
     );
   }
 
   recentMemories(project: string, limit: number): Memory[] {
     return this.run(
-      "MATCH (m:Memory) WHERE m.project = $project RETURN m ORDER BY m.created_at DESC, m.id DESC LIMIT $limit",
+      "MATCH (m:Memory) WHERE m.project = $project RETURN m {.*, embedding: null} AS m ORDER BY m.created_at DESC, m.id DESC LIMIT $limit",
       { project, limit },
-    ).map((row) => toMemory(row.m as NodeValue));
+    ).map((row) => toMemory(row.m as Row));
   }
 
   listMemories(afterId: number, limit: number): Memory[] {
-    return this.run("MATCH (m:Memory) WHERE m.id > $afterId RETURN m ORDER BY m.id LIMIT $limit", { afterId, limit }).map((row) =>
-      toMemory(row.m as NodeValue),
+    return this.run("MATCH (m:Memory) WHERE m.id > $afterId RETURN m {.*, embedding: null} AS m ORDER BY m.id LIMIT $limit", { afterId, limit }).map((row) =>
+      toMemory(row.m as Row),
     );
+  }
+
+  // --- search by meaning ---
+
+  useEmbeddings(model: string, dimensions: number): void {
+    if (!Number.isInteger(dimensions) || dimensions <= 0) throw new MemoryStoreError("invalid", `Invalid embedding size ${dimensions}.`);
+    const wanted = `${model}/${dimensions}`;
+    const found = this.run("MATCH (x:Meta {key: 'embedding_model'}) RETURN x.value AS v")[0]?.v;
+    if (found !== wanted) {
+      // The index's size is fixed when it is created, and SHOW INDEXES does not report it: the Meta node records it.
+      this.conn.query(`DROP INDEX ${VECTOR_INDEX} IF EXISTS`);
+      this.tx(() => {
+        this.run("MATCH (m:Memory) WHERE m.embedding IS NOT NULL REMOVE m.embedding");
+        this.run("MERGE (x:Meta {key: 'embedding_model'}) SET x.value = $v", { v: wanted });
+      });
+    }
+    // Project and status are carried in the index, so the filter is applied inside the search, not after it.
+    this.conn.query(
+      `CREATE VECTOR INDEX ${VECTOR_INDEX} IF NOT EXISTS FOR (m:Memory) ON (m.embedding) WITH [m.project, m.status]
+       OPTIONS {indexConfig: {\`vector.dimensions\`: ${dimensions}, \`vector.similarity_function\`: 'cosine'}}`,
+    );
+    this.dimensions = dimensions;
+  }
+
+  setEmbeddings(entries: { id: number; vector: Float32Array }[]): void {
+    // RelateDB stores a vector of the wrong size, or of zeros, without complaint and leaves it out of the index.
+    for (const { vector } of entries) {
+      if (vector.length !== this.dimensions) throw new MemoryStoreError("invalid", `Expected an embedding of ${this.dimensions} values, got ${vector.length}.`);
+    }
+    for (let i = 0; i < entries.length; i += EMBEDDING_BATCH) {
+      const rows = entries.slice(i, i + EMBEDDING_BATCH).map(({ id, vector }) => ({ id, v: toVector(vector) }));
+      this.run("UNWIND $rows AS row MATCH (m:Memory {id: row.id}) SET m.embedding = row.v", { rows });
+    }
+  }
+
+  unembedded(afterId: number, limit: number): Memory[] {
+    return this.run("MATCH (m:Memory) WHERE m.id > $afterId AND m.embedding IS NULL RETURN m {.*, embedding: null} AS m ORDER BY m.id LIMIT $limit", { afterId, limit }).map((row) =>
+      toMemory(row.m as Row),
+    );
+  }
+
+  nearest(project: string, vector: Float32Array, limit: number): SearchHit[] {
+    if (this.dimensions === 0 || vector.length !== this.dimensions) return [];
+    const rows = this.run(
+      `MATCH (m:Memory) SEARCH m IN (VECTOR INDEX ${VECTOR_INDEX} FOR $v WHERE m.project = $project LIMIT $limit) SCORE AS s
+       RETURN m.id AS id, s ORDER BY s DESC, id DESC`,
+      { v: toVector(vector), project, limit },
+    );
+    // The index scores cosine similarity as (1 + cos) / 2; callers get the cosine back.
+    return rows.map((row) => ({ id: Number(row.id), score: 2 * Number(row.s) - 1 }));
   }
 
   // --- knowledge ---
@@ -392,9 +447,9 @@ export class RelateMemoryStore implements MemoryStore {
   activeKnowledge(project: string, limit: number): KnowledgeMemory[] {
     return this.run(
       `MATCH (k:Knowledge) WHERE k.project = $project AND k.status = 'active'
-       RETURN k ORDER BY k.last_seen DESC, k.id DESC LIMIT $limit`,
+       RETURN k {.*, embedding: null} AS k ORDER BY k.last_seen DESC, k.id DESC LIMIT $limit`,
       { project, limit },
-    ).map((row) => toMemory(row.k as NodeValue));
+    ).map((row) => toMemory(row.k as Row));
   }
 
   activeKnowledgeHeads(project: string, limit: number): { id: number; kind: KnowledgeKind }[] {
@@ -410,24 +465,24 @@ export class RelateMemoryStore implements MemoryStore {
     // No label on k in these three: only knowledge has APPLIES_TO, and a label on the far node makes the planner
     // scan that label (4.8 ms against 0.9 at 50k memories, once every memory is knowledge).
     const direct = this.run(
-      "MATCH (f:File {key: $key})<-[:APPLIES_TO]-(k) WHERE k.status = 'active' RETURN k, f.path AS via",
+      "MATCH (f:File {key: $key})<-[:APPLIES_TO]-(k) WHERE k.status = 'active' RETURN k {.*, embedding: null} AS k, f.path AS via",
       { key },
     );
     const viaEntity = this.run(
       `MATCH (f:File {key: $key})<-[:DEFINED_IN]-(e)<-[:APPLIES_TO]-(k)
-       WHERE k.status = 'active' RETURN k, e.name AS via`,
+       WHERE k.status = 'active' RETURN k {.*, embedding: null} AS k, e.name AS via`,
       { key },
     );
     // Knowledge recorded against a path this file used to have still applies.
     const viaRename = this.run(
       `MATCH (f:File {key: $key})<-[:RENAMED_TO*1..${MAX_RENAMES}]-(old)<-[:APPLIES_TO]-(k)
-       WHERE k.status = 'active' RETURN k, old.path AS via`,
+       WHERE k.status = 'active' RETURN k {.*, embedding: null} AS k, old.path AS via`,
       { key },
     );
     const seen = new Set<number>();
     const out: ScopedKnowledge[] = [];
     for (const row of [...direct, ...viaEntity, ...viaRename]) {
-      const knowledge = toMemory(row.k as NodeValue);
+      const knowledge = toMemory(row.k as Row);
       if (seen.has(knowledge.id)) continue;
       seen.add(knowledge.id);
       out.push({ knowledge, via: row.via as string });
@@ -443,13 +498,13 @@ export class RelateMemoryStore implements MemoryStore {
       `MATCH (e:Entity) WHERE e.key IN $keys
        MATCH (e)<-[:APPLIES_TO]-(k)
        WHERE k.status = 'active'
-       RETURN k, e.name AS via`,
+       RETURN k {.*, embedding: null} AS k, e.name AS via`,
       { keys },
     );
     const seen = new Set<number>();
     const out: ScopedKnowledge[] = [];
     for (const row of rows) {
-      const knowledge = toMemory(row.k as NodeValue);
+      const knowledge = toMemory(row.k as Row);
       if (seen.has(knowledge.id)) continue;
       seen.add(knowledge.id);
       out.push({ knowledge, via: row.via as string });
@@ -469,10 +524,10 @@ export class RelateMemoryStore implements MemoryStore {
     const keys = (scope.entities ?? []).map((ref) => entityKey(project, ref));
     if (keys.length > 0) {
       for (const row of this.run(
-        "MATCH (e:Entity) WHERE e.key IN $keys MATCH (e)<-[:APPLIES_TO]-(k) WHERE k.status = 'active' RETURN k",
+        "MATCH (e:Entity) WHERE e.key IN $keys MATCH (e)<-[:APPLIES_TO]-(k) WHERE k.status = 'active' RETURN k {.*, embedding: null} AS k",
         { keys },
       )) {
-        const knowledge = toMemory(row.k as NodeValue);
+        const knowledge = toMemory(row.k as Row);
         byId.set(knowledge.id, knowledge);
       }
     }
@@ -487,10 +542,10 @@ export class RelateMemoryStore implements MemoryStore {
       `MATCH (m:Memory) WHERE m.id IN $ids
        MATCH (m)-[:TOUCHES|APPLIES_TO|MENTIONS]->(x)<-[:APPLIES_TO]-(k)
        WHERE k.id <> m.id AND k.status = 'active'
-       RETURN DISTINCT m.id AS seed, k, coalesce(x.path, x.name) AS via
+       RETURN DISTINCT m.id AS seed, k {.*, embedding: null} AS k, coalesce(x.path, x.name) AS via
        LIMIT $limit`,
       { ids: seedIds, limit },
-    ).map((row) => ({ seedId: Number(row.seed), knowledge: toMemory(row.k as NodeValue), via: row.via as string }));
+    ).map((row) => ({ seedId: Number(row.seed), knowledge: toMemory(row.k as Row), via: row.via as string }));
   }
 
   disputes(ids: number[]): Map<number, number[]> {
@@ -519,10 +574,10 @@ export class RelateMemoryStore implements MemoryStore {
     // supersede() only accepts an active target, so each item has at most one successor and the head is unique.
     const rows = this.run(
       `MATCH (k:Knowledge {id: $id})<-[:SUPERSEDES*1..${MAX_CHAIN}]-(h:Knowledge)
-       WHERE h.status <> 'superseded' RETURN h`,
+       WHERE h.status <> 'superseded' RETURN h {.*, embedding: null} AS h`,
       { id },
     );
-    const head = rows.length > 0 ? toMemory(rows[0].h as NodeValue) : start;
+    const head = rows.length > 0 ? toMemory(rows[0].h as Row) : start;
     return head.status === "active" ? head : undefined;
   }
 
@@ -559,15 +614,15 @@ export class RelateMemoryStore implements MemoryStore {
       provenance.prompt = { sessionId: p.session_id as string, number: Number(p.number), text: p.text as string, createdAt: Number(p.created_at) };
     }
     const evidenceRows = [
-      ...this.run("MATCH (m:Memory {id: $id})-[r:SUPPORTED_BY]->(x:Memory) RETURN 'SUPPORTED_BY' AS type, x, r", { id }),
-      ...this.run("MATCH (m:Memory {id: $id})<-[r:CONTRADICTS]-(x:Memory) RETURN 'CONTRADICTS' AS type, x, r", { id }),
-      ...this.run("MATCH (m:Memory {id: $id})-[r:REFINES]->(x:Memory) RETURN 'REFINES' AS type, x, r", { id }),
+      ...this.run("MATCH (m:Memory {id: $id})-[r:SUPPORTED_BY]->(x:Memory) RETURN 'SUPPORTED_BY' AS type, x {.*, embedding: null} AS x, r", { id }),
+      ...this.run("MATCH (m:Memory {id: $id})<-[r:CONTRADICTS]-(x:Memory) RETURN 'CONTRADICTS' AS type, x {.*, embedding: null} AS x, r", { id }),
+      ...this.run("MATCH (m:Memory {id: $id})-[r:REFINES]->(x:Memory) RETURN 'REFINES' AS type, x {.*, embedding: null} AS x, r", { id }),
     ];
     provenance.evidence = evidenceRows.map((row): Evidence => {
       const rel = (row.r as { properties: Record<string, unknown> }).properties;
       return {
         type: row.type as EvidenceType,
-        memory: toMemory(row.x as NodeValue),
+        memory: toMemory(row.x as Row),
         confidence: Number(rel.confidence),
         source: rel.source as Evidence["source"],
       };
@@ -691,9 +746,13 @@ export class RelateMemoryStore implements MemoryStore {
       const rows = this.run("MATCH (n) RETURN n ORDER BY id(n) SKIP $skip LIMIT $limit", { skip, limit: EXPORT_PAGE });
       for (const row of rows) {
         const n = row.n as NodeValue;
-        write(JSON.stringify({ t: "node", id: n.elementId, labels: n.labels, props: n.properties }));
+        // Embeddings are left out: they are derived from the text, and the store that imports them embeds again.
+        // The model's Meta record goes with them, or the importing store would think its missing vectors current.
+        if (n.labels.includes("Meta") && n.properties.key === "embedding_model") continue;
+        const { embedding: _, ...props } = n.properties;
+        write(JSON.stringify({ t: "node", id: n.elementId, labels: n.labels, props }));
+        nodes++;
       }
-      nodes += rows.length;
       if (rows.length < EXPORT_PAGE) break;
     }
     let relationships = 0;
@@ -804,6 +863,11 @@ export class RelateMemoryStore implements MemoryStore {
   }
 }
 
+/** The client takes only coordinates that are exact float32 values. */
+function toVector(vector: Float32Array): InstanceType<typeof relate.CypherVector> {
+  return new relate.CypherVector("FLOAT32", Array.from(vector, (x) => Math.fround(x)));
+}
+
 function promptKey(sessionId: string, number: number): string {
   return `${sessionId}#${number}`;
 }
@@ -841,8 +905,8 @@ function toEntity(node: NodeValue): Entity {
   };
 }
 
-function toMemory(node: NodeValue): KnowledgeMemory {
-  const p = node.properties;
+/** A memory's properties, read without its embedding: `RETURN m {.*, embedding: null} AS m` takes half the time of `RETURN m`. */
+function toMemory(p: Row): KnowledgeMemory {
   return {
     type: "knowledge",
     id: Number(p.id),

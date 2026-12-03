@@ -4,7 +4,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import type { Memory, NewMemory } from "../../src/core/types.ts";
+import type { NewMemory } from "../../src/core/types.ts";
 import { LocalEmbedder } from "../../src/embed/local.ts";
 import { VectorIndex } from "../../src/search/vectors.ts";
 import { RelateMemoryStore } from "../../src/store/relate-store.ts";
@@ -148,17 +148,10 @@ export async function buildFixture(dir: string): Promise<{ repo: string; data: s
   add(knowledge("fact", "Refunds go through the refunds queue and are processed by a background worker.", { appliesTo: { files: ["src/refunds/process.ts"] } }));
 
   DISTRACTORS.slice(18).forEach(([kind, s]) => add(knowledge(kind, s)));
+  // Embeddings, as a store in use has them. Without them the worker embeds in the background after it
+  // starts, and a search in the first seconds of a session finds less.
+  await new VectorIndex(store, new LocalEmbedder()).catchUp();
   store.checkpoint();
-  // Embeddings, as a store in use has them. Without the file the worker embeds in the background after it
-  // starts, and a search in the first seconds of a session finds only what shares words with the query.
-  const all: Memory[] = [];
-  for (let after = 0; ; ) {
-    const page = store.listMemories(after, 500);
-    if (page.length === 0) break;
-    all.push(...page);
-    after = page[page.length - 1]!.id;
-  }
-  await new VectorIndex(new LocalEmbedder(), path.join(data, "vectors.bin")).addMany(all);
   fs.writeFileSync(path.join(data, "seeded"), "");
   return { repo, data };
 }

@@ -16,7 +16,7 @@ import { projectDirFrom } from "../src/mcp/project-dir.ts";
 import { CaptureService } from "../src/pipeline/capture.ts";
 import { EvolutionService } from "../src/pipeline/evolution.ts";
 import { RecallService } from "../src/pipeline/recall.ts";
-import { LexicalIndex } from "../src/search/lexical.ts";
+import { wordIndex } from "./embedder.ts";
 import { RelateMemoryStore } from "../src/store/relate-store.ts";
 import { olderThan } from "../src/worker/client.ts";
 import { createServer } from "../src/worker/server.ts";
@@ -37,7 +37,7 @@ async function start() {
     },
   };
   const store = RelateMemoryStore.open(":memory:");
-  const recall = new RecallService(store, { lexical: new LexicalIndex() });
+  const recall = new RecallService(store, { vector: wordIndex(store) });
   const capture = new CaptureService(store, extractor, { onMemoryStored: (m) => recall.index(m) });
   const evolution = new EvolutionService(store, extractor, recall);
   const server = createServer({ capture, store, recall, evolution, resolveProject: (cwd) => ({ root: cwd, project: path.basename(cwd) }), token: TOKEN, log: () => {} });

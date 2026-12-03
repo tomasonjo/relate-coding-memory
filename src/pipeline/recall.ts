@@ -17,10 +17,11 @@ export interface SearchOptions {
   limit?: number;
 }
 
-// Reciprocal rank fusion constant. 60 is the value from the original RRF paper and the common default.
+// A seed's score is 1 / (RRF_K + rank), the reciprocal rank fusion form with its common constant. Ranks, not
+// similarities, so the weights below mean the same whatever the embedding model.
 const RRF_K = 60;
 const SEED_DEPTH = 30;
-// Cosine similarity below this is treated as unrelated: a flat scan always returns
+// Cosine similarity below this is treated as unrelated: a nearest-neighbour search always returns
 // its top k, so without a floor every query would drag in noise.
 const MIN_SIMILARITY = 0.25;
 const EXPAND_SEEDS = 8;
@@ -58,13 +59,12 @@ interface Candidate {
 /**
  * Puts memories back in front of the agent.
  *
- * Search seeds from the text and vector indexes, then uses the graph to
+ * Search seeds from RelateDB's vector index, then uses the graph to
  * reach knowledge that governs the same code and to resolve superseded
  * items to their current version. Every result says why it is there.
  */
 export class RecallService {
   private readonly store: MemoryStore;
-  private readonly lexical: SearchIndex;
   private readonly vector: SearchIndex | undefined;
   private readonly log: (message: string, detail?: unknown) => void;
   private readonly probe: CodeProbe | undefined;
@@ -72,77 +72,62 @@ export class RecallService {
   private readonly injected = new Map<string, Set<number>>();
   /** Per session: ids already given after a failure. Kept apart: an item shown earlier is worth saying again once the failure it warns of has happened. */
   private readonly injectedOnFailure = new Map<string, Set<number>>();
+  /** Embedding of newly stored memories. Never rejects: a failure is logged and caught up on later. */
   private vectorWork: Promise<void> = Promise.resolve();
+  private catchUpWork: Promise<void> = Promise.resolve();
 
-  constructor(store: MemoryStore, indexes: { lexical: SearchIndex; vector?: SearchIndex }, options: RecallOptions = {}) {
+  constructor(store: MemoryStore, indexes: { vector?: SearchIndex }, options: RecallOptions = {}) {
     this.store = store;
-    this.lexical = indexes.lexical;
     this.vector = indexes.vector;
     this.probe = options.probe;
     this.log = options.log ?? (() => {});
   }
 
-  /** Brings both indexes up to date with the store. Safe to call repeatedly. */
+  /** Embeds every stored memory that has no embedding yet. Safe to call repeatedly. */
   async rebuild(): Promise<void> {
-    let after = 0;
-    let total = 0;
-    for (;;) {
-      const page = this.store.listMemories(after, 500);
-      if (page.length === 0) break;
-      for (const memory of page) this.index(memory);
-      after = page[page.length - 1].id;
-      total += page.length;
-    }
-    await this.vectorWork;
-    this.log("indexes ready", { memories: total, lexical: this.lexical.size(), vector: this.vector?.size() ?? 0 });
+    const vector = this.vector;
+    if (!vector) return;
+    this.catchUpWork = this.catchUpWork.catch(() => {}).then(async () => {
+      const added = await vector.catchUp();
+      this.log("embeddings ready", { added });
+    });
+    await this.catchUpWork;
   }
 
-  /** Called for every stored memory. Text search is immediate; embedding follows in the background. */
+  /** Called for every stored memory. Embedding runs in the background; a search waits for it. */
   index(memory: Memory): void {
-    void this.lexical.add(memory);
     const vector = this.vector;
-    if (!vector || vector.has(memory.id)) return;
+    if (!vector) return;
     this.vectorWork = this.vectorWork
-      .then(() => vector.add(memory))
+      .then(() => vector.add([memory]))
       .catch((err) => this.log("embedding failed", { id: memory.id, error: String(err) }));
   }
 
   /** Resolves when background embedding has caught up. */
   async idle(): Promise<void> {
-    await this.vectorWork;
+    await Promise.all([this.vectorWork, this.catchUpWork.catch(() => {})]);
   }
 
   async search(project: string, query: string, options: SearchOptions = {}): Promise<SearchResult[]> {
     const limit = options.limit ?? 10;
-    const filter = { project, limit: SEED_DEPTH };
-    const lexicalHits = await this.lexical.search(query, filter);
-    let vectorHits: SearchHit[] = [];
+    let hits: SearchHit[] = [];
     if (this.vector) {
+      // What was stored a moment ago, such as an earlier item of the same extraction batch, is found too.
+      // A catch-up after start is not waited for: on an old store it can take minutes.
+      await this.vectorWork;
       try {
-        vectorHits = (await this.vector.search(query, filter)).filter((hit) => hit.score >= MIN_SIMILARITY);
+        hits = (await this.vector.search(query, { project, limit: SEED_DEPTH })).filter((hit) => hit.score >= MIN_SIMILARITY);
       } catch (err) {
-        // Meaning search is an enhancement; text search alone still answers.
         this.log("vector search failed", { error: String(err) });
       }
     }
 
-    // 1. Seed: fuse the two rankings.
-    const fused = new Map<number, { score: number; why: string[] }>();
-    const fuse = (hits: SearchHit[], reason: string) =>
-      hits.forEach((hit, rank) => {
-        const entry = fused.get(hit.id) ?? { score: 0, why: [] };
-        entry.score += 1 / (RRF_K + rank + 1);
-        entry.why.push(reason);
-        fused.set(hit.id, entry);
-      });
-    fuse(lexicalHits, "matches the words");
-    fuse(vectorHits, "similar in meaning");
-
+    // 1. Seed: the nearest memories, scored by rank.
+    const seeds = new Map(hits.map((hit, rank) => [hit.id, 1 / (RRF_K + rank + 1)]));
     const candidates = new Map<number, Candidate>();
-    const seedIds = [...fused].sort((a, b) => b[1].score - a[1].score).map(([id]) => id);
+    const seedIds = [...seeds.keys()];
     for (const memory of this.store.getMemories(seedIds)) {
-      const seed = fused.get(memory.id) as { score: number; why: string[] };
-      candidates.set(memory.id, { memory, score: seed.score, why: [...seed.why] });
+      candidates.set(memory.id, { memory, score: seeds.get(memory.id) as number, why: ["similar in meaning"] });
     }
 
     // 2. Expand: knowledge that governs the same files and entities as the best seeds.

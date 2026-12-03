@@ -40,7 +40,7 @@ directory to see what it writes without changing yours.
 | `src/pipeline` | The logic: `capture.ts` (hooks to memories), `evolution.ts` (repeat, replace, link), `recall.ts` (search and context), `format.ts` (every line the agent reads) |
 | `src/extract` | The model calls: `prompt.ts` (the extraction prompt and the two judge prompts), `schema.ts` (output schemas and validation), `agent-sdk.ts`, `decisions.ts` (optional relation verdicts from OpenAI's Decisions API, alone or as a first pass) |
 | `src/store/relate-store.ts` | The only code that talks to RelateDB. All Cypher is here |
-| `src/search` | In-worker text (BM25) and vector indexes |
+| `src/search` | Search by meaning: embeds text and queries the store's vector index |
 | `src/worker` | The long-running process: HTTP routes (`server.ts`), wiring (`main.ts`), project resolution, git, file probe |
 | `src/hosts` | `hook.ts` (the hook program for every host), `shared.ts` (what adapters share), `install.ts` (writes hooks and MCP config for Codex, Cursor, Gemini CLI) |
 | `src/hosts/claude-code` | Everything specific to Claude Code: `adapter.ts`, `hooks/hooks.json`, `.mcp.json`, plugin manifest |
@@ -79,14 +79,15 @@ directory to see what it writes without changing yours.
   sessions set `RELATE_MEMORY_EXTRACT=always`. The user can switch a project
   off (`Project.memory`, `node src/cli.ts project on|off`).
 - **Evolution**: each new piece of knowledge is compared with candidates
-  (same scope in the graph, similar text in the indexes). One judge call covers
+  (same scope in the graph, similar meaning in the vector index). One judge call covers
   all the knowledge of an extraction batch (`placeBatch`). A verdict of
   supersedes or contradicts from that call changes the graph at any confidence;
   same and refines only above the thresholds in `evolution.ts`. An item placed
   by itself, and every item under the Decisions judge, is judged alone with a
   threshold on all four.
 - **Recall**: session-start context, file context on `PreToolUse`, and the
-  tools. Search seeds from both indexes, then follows the graph. At session
+  tools. Search seeds from RelateDB's vector index (there is no text
+  search), then follows the graph. At session
   start a decision and a gotcha carry their reason (`sessionWhy` in
   `format.ts`, 160 characters at most); over budget, reasons are dropped
   before any line is. A gotcha tied to nothing but commands and errors is
@@ -318,3 +319,8 @@ set and checked on the holdout set, not the other way round.
   about something being absent, is not caught.
 - Memory cannot say what an earlier session did or where it stopped; that is
   left to git. Near-duplicate entities are not merged.
+- Search is by meaning only. An identifier or an error message in a query is
+  matched as well as the embedding model represents it, which is not measured
+  on real memories, and if the model cannot be loaded search finds nothing.
+  Embeddings in the store make a checkpoint slower: about 1 s at 50k memories
+  after a single write, during which the worker does not answer.

@@ -8,7 +8,7 @@ import { CaptureService } from "../src/pipeline/capture.ts";
 import { effectiveRelation, EvolutionService } from "../src/pipeline/evolution.ts";
 import type { Comparison } from "../src/pipeline/evolution.ts";
 import { RecallService } from "../src/pipeline/recall.ts";
-import { LexicalIndex } from "../src/search/lexical.ts";
+import { wordIndex } from "./embedder.ts";
 import { RelateMemoryStore } from "../src/store/relate-store.ts";
 import { parseRenames } from "../src/worker/git.ts";
 
@@ -34,7 +34,7 @@ function setup() {
   const store = RelateMemoryStore.open(":memory:", { now: () => (clock += 10) });
   store.startSession({ id: "s1", project: P, host: "claude-code", startedAt: 1 });
   const judge = new ScriptedJudge();
-  const recall = new RecallService(store, { lexical: new LexicalIndex() });
+  const recall = new RecallService(store, { vector: wordIndex(store) });
   const evolution = new EvolutionService(store, judge, recall, { now: () => 5_000 });
   const place = async (input: Parameters<typeof evolution.place>[0]) => {
     const placed = await evolution.place(input);
@@ -319,7 +319,7 @@ test("every comparison is reported with how each candidate was found and what th
   const store = RelateMemoryStore.open(":memory:");
   store.startSession({ id: "s1", project: P, host: "claude-code", startedAt: 1 });
   const judge = new ScriptedJudge();
-  const recall = new RecallService(store, { lexical: new LexicalIndex() });
+  const recall = new RecallService(store, { vector: wordIndex(store) });
   const seen: Comparison[] = [];
   const evolution = new EvolutionService(store, judge, recall, { now: () => 5_000, onComparison: (c) => seen.push(c) });
   const place = async (input: NewKnowledge) => {
@@ -329,7 +329,7 @@ test("every comparison is reported with how each candidate was found and what th
   };
 
   const scoped = await place(k("Deploys go out on Fridays", { appliesTo: { files: ["src/deploy.ts"] }, sessionId: "s1" }));
-  const alike = await place(k("Deploys need a green build first"));
+  const alike = await place(k("Deploys go out only after a green build"));
   judge.verdict = (input) => input.existing.map((e) => ({ id: e.id, relation: e.id === scoped.id ? "supersedes" : "unrelated", confidence: 0.95, reason: "r" }));
   await place(k("Deploys go out on Tuesdays", { appliesTo: { files: ["src/deploy.ts"] }, sessionId: "s1", rationale: "Fridays were risky" }));
 
@@ -367,7 +367,7 @@ function batchSetup() {
   store.startSession({ id: "s1", project: P, host: "claude-code", startedAt: 1 });
   const judge = new BatchJudge();
   const seen: Comparison[] = [];
-  const evolution = new EvolutionService(store, judge, new RecallService(store, { lexical: new LexicalIndex() }), { now: () => 5_000, onComparison: (c) => seen.push(c) });
+  const evolution = new EvolutionService(store, judge, new RecallService(store, { vector: wordIndex(store) }), { now: () => 5_000, onComparison: (c) => seen.push(c) });
   const placed = (result: Awaited<ReturnType<typeof evolution.placeBatch>>[number] | undefined) => {
     assert.ok(result && "placement" in result);
     return result.placement;

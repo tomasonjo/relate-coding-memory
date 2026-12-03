@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -7,9 +7,9 @@ import type { Embedder } from "../src/core/search.ts";
 import type { KnowledgeKind, KnowledgeMemory, NewKnowledge } from "../src/core/types.ts";
 import { formatSearchResults, formatSessionContext, SETUP_TITLE } from "../src/pipeline/format.ts";
 import { RecallService } from "../src/pipeline/recall.ts";
-import { LexicalIndex, stem, tokenize } from "../src/search/lexical.ts";
-import { VectorIndex } from "../src/search/vectors.ts";
+import { importLegacyVectors, VectorIndex } from "../src/search/vectors.ts";
 import { RelateMemoryStore } from "../src/store/relate-store.ts";
+import { stem, tokenize, WordEmbedder } from "./embedder.ts";
 
 const P = "shop";
 const NOW = 1_800_000_000_000;
@@ -20,8 +20,8 @@ const NOW = 1_800_000_000_000;
  * enough to test meaning-based matching without a model.
  */
 class ConceptEmbedder implements Embedder {
-  readonly dimensions = 8;
-  readonly model = "fake";
+  readonly dimensions = 384;
+  readonly model = "test-concepts";
   calls = 0;
   private readonly concepts: string[][] = [
     ["stale", "outdated", "expired", "invalidated"],
@@ -43,20 +43,20 @@ class ConceptEmbedder implements Embedder {
   }
 }
 
-function setup(withVectors = true) {
+/** "concepts" finds by meaning across synonyms; "words" finds what shares words, as a text search would. */
+function setup(kind: "concepts" | "words" = "concepts") {
   let clock = NOW;
   const store = RelateMemoryStore.open(":memory:", { now: () => (clock += 1000) });
   store.startSession({ id: "s1", project: P, host: "claude-code", startedAt: NOW });
-  const embedder = new ConceptEmbedder();
-  const lexical = new LexicalIndex();
-  const vector = withVectors ? new VectorIndex(embedder) : undefined;
-  const recall = new RecallService(store, { lexical, ...(vector ? { vector } : {}) });
+  const embedder: Embedder = kind === "concepts" ? new ConceptEmbedder() : new WordEmbedder();
+  const vector = new VectorIndex(store, embedder);
+  const recall = new RecallService(store, { vector });
   const add = (memory: Parameters<typeof store.addMemory>[0]) => {
     const stored = store.addMemory(memory);
     recall.index(stored);
     return stored;
   };
-  return { store, recall, add, embedder, lexical, vector };
+  return { store, recall, add, embedder, vector };
 }
 
 const knowledge = (statement: string, extra: Partial<NewKnowledge> = {}): NewKnowledge => ({
@@ -64,55 +64,42 @@ const knowledge = (statement: string, extra: Partial<NewKnowledge> = {}): NewKno
 });
 const ids = (results: { memory: { id: number } }[]) => results.map((r) => r.memory.id);
 
-test("tokenizer keeps identifiers whole and also splits them", () => {
-  assert.deepEqual(tokenize("cartTotal in src/cart/total_price.ts uses HTTPServer"), [
-    "carttotal", "cart", "total", "src", "cart", "total_price", "total", "pric", "ts", "use", "httpserver", "http", "server",
-  ]);
-  assert.deepEqual(tokenize("the a of"), []);
-  // Common endings fold together, so a query meets the stored text across inflections.
-  for (const group of [["retry", "retries", "retried"], ["cache", "caches", "cached", "caching"], ["upload", "uploads", "uploaded"], ["invalidate", "invalidated", "invalidates"]]) {
-    assert.equal(new Set(group.map(stem)).size, 1, group.join(" / "));
-  }
-  // Short words, identifiers and words that only look plural are left alone.
-  assert.deepEqual(["css", "status", "v2s", "max_items", "this"].map(stem), ["css", "status", "v2s", "max_items", "this"]);
-});
-
-test("lexical search ranks by relevance, weights the statement, and stays inside the project", () => {
-  const { add, lexical } = setup(false);
-  const inTitle = add(knowledge("Retries use exponential backoff"));
-  const inBody = add(knowledge("The uploader sends files in chunks", { kind: "fact", narrative: "Its backoff was changed once." }));
+test("the vector index in the store ranks by cosine similarity and stays inside the project", async () => {
+  const { store, add, vector, recall } = setup("words");
+  const near = add(knowledge("Retries use exponential backoff"));
+  const far = add(knowledge("The uploader sends files in chunks", { kind: "fact", narrative: "Its backoff was changed once." }));
   add(knowledge("Unrelated logging rule"));
-  add(knowledge("Backoff elsewhere", { project: "other" }));
-  assert.deepEqual(lexical.search("backoff", { project: P, limit: 10 }).map((h) => h.id), [inTitle.id, inBody.id]);
-  assert.deepEqual(lexical.search("nothing-matches", { project: P, limit: 10 }), []);
-  assert.deepEqual(lexical.search("", { project: P, limit: 10 }), []);
+  add(knowledge("Retries use exponential backoff", { project: "other" }));
+  await recall.idle();
+  const hits = await vector.search("retries backoff", { project: P, limit: 10 });
+  assert.deepEqual(hits.slice(0, 2).map((h) => h.id), [near.id, far.id]);
+  assert.ok(hits[0].score > 0.5 && hits[0].score <= 1, `cosine, not the index's (1 + cos) / 2: ${hits[0].score}`);
+  assert.ok(hits.every((h) => store.getMemories([h.id])[0].project === P));
+  assert.deepEqual(await vector.search("", { project: P, limit: 10 }), []);
+  // An embedding of the wrong size would be stored and silently left out of the index, so it is refused.
+  assert.throws(() => store.setEmbeddings([{ id: near.id, vector: new Float32Array(3) }]), /384/);
 });
 
 test("search finds by meaning what the words alone miss, and says why", async () => {
   const { add, recall } = setup();
   const k = add(knowledge("Totals are memoized per cart and must be invalidated on price change"));
   add(knowledge("Use pnpm to install packages"));
-  await recall.idle();
 
   // "outdated" and "cached" never appear in the stored text; only the concept vectors connect them.
   const results = await recall.search(P, "outdated cached values");
   assert.equal(results[0].memory.id, k.id);
   assert.deepEqual(results[0].why, ["similar in meaning"]);
-  // A query sharing words reports both signals.
-  const both = await recall.search(P, "invalidated totals");
-  assert.deepEqual(both[0].why, ["matches the words", "similar in meaning"]);
   // An unrelated query does not drag in vector noise.
   assert.deepEqual(await recall.search(P, "kubernetes ingress"), []);
 });
 
 test("search follows the graph from a matching memory to the knowledge that governs its file", async () => {
-  const { add, recall } = setup();
+  const { add, recall } = setup("words");
   const rule = add(knowledge("Never log request bodies", { kind: "convention", appliesTo: { files: ["src/http/server.ts"] } }));
   const seed = add(knowledge("The keepalive timeout is 65 seconds", {
     kind: "fact", narrative: "The listener dropped idle sockets before that.", files: [{ path: "src/http/server.ts", mode: "modified" }],
   }));
   add(knowledge("Billing rounds half up", { appliesTo: { files: ["src/billing/round.ts"] } }));
-  await recall.idle();
 
   const results = await recall.search(P, "keepalive timeout");
   assert.deepEqual(ids(results), [seed.id, rule.id]);
@@ -121,11 +108,10 @@ test("search follows the graph from a matching memory to the knowledge that gove
 });
 
 test("a superseded match brings its current version to the top and stays, labelled", async () => {
-  const { store, add, recall } = setup();
+  const { store, add, recall } = setup("words");
   const old = add(knowledge("Store sessions in Redis with a one hour expiry"));
   const current = add(knowledge("Keep login state in signed cookies"));
   store.supersede(current.id, old.id, { confidence: 0.9, source: "llm", reason: "dropped the Redis dependency" });
-  await recall.idle();
 
   // The query matches only the old wording.
   const results = await recall.search(P, "redis expiry");
@@ -136,58 +122,89 @@ test("a superseded match brings its current version to the top and stays, labell
 });
 
 test("retracted knowledge is demoted and labelled", async () => {
-  const { store, add, recall } = setup(false);
+  const { store, add, recall } = setup("words");
   const wrong = add(knowledge("Webhook retries are capped at three"));
   const right = add(knowledge("The webhook retries cap is configurable", { kind: "fact" }));
   store.retract(wrong.id, "the cap is configurable", NOW);
   const results = await recall.search(P, "webhook retries capped");
-  assert.deepEqual(ids(results), [right.id, wrong.id]);
+  assert.deepEqual(new Set(ids(results)), new Set([right.id, wrong.id]));
+  assert.equal(results[0].memory.id, right.id);
   assert.ok(results[1].why.includes("retracted: recorded as wrong"));
 });
 
-test("search still works when the embedder fails", async () => {
-  const { add, recall, embedder } = setup();
-  const k = add(knowledge("Feature flags live in flags.yaml"));
-  await recall.idle();
+test("a memory whose embedding failed is found once the store is caught up", async () => {
+  const { add, recall, embedder } = setup("words");
+  const embed = embedder.embed.bind(embedder);
   embedder.embed = async () => {
     throw new Error("model not available");
   };
+  const k = add(knowledge("Feature flags live in flags.yaml"));
+  await recall.idle();
+  embedder.embed = embed;
+  assert.deepEqual(await recall.search(P, "feature flags"), []);
+  await recall.rebuild();
   assert.deepEqual(ids(await recall.search(P, "feature flags")), [k.id]);
 });
 
-test("rebuild indexes an existing store, and saved vectors are reused instead of re-embedded", async () => {
+test("embeddings are kept in the store, and another model's are replaced", async () => {
+  const store = RelateMemoryStore.open(":memory:");
+  const a = store.addMemory(knowledge("Cache entries expire after an hour"));
+  const b = store.addMemory(knowledge("Use pnpm to install"));
+
+  const first = new ConceptEmbedder();
+  const recall1 = new RecallService(store, { vector: new VectorIndex(store, first) });
+  await recall1.rebuild();
+  assert.equal(first.calls, 1);
+  assert.deepEqual(store.unembedded(0, 10), []);
+  assert.deepEqual(ids(await recall1.search(P, "stale memoize")), [a.id]);
+
+  // A new process with the same model: the embeddings are already on the nodes, so only the query is embedded.
+  const second = new ConceptEmbedder();
+  const recall2 = new RecallService(store, { vector: new VectorIndex(store, second) });
+  await recall2.rebuild();
+  assert.equal(second.calls, 0);
+  assert.deepEqual(ids(await recall2.search(P, "npm package")), [b.id]);
+
+  // Another model: vectors of two models cannot be compared, so every memory is embedded again.
+  new VectorIndex(store, new WordEmbedder());
+  assert.equal(store.unembedded(0, 10).length, 2);
+});
+
+test("embeddings from the file an earlier build kept are moved into the store, not computed again", async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "vectors-"));
   const file = path.join(dir, "vectors.bin");
   try {
     const store = RelateMemoryStore.open(":memory:");
     const a = store.addMemory(knowledge("Cache entries expire after an hour"));
     const b = store.addMemory(knowledge("Use pnpm to install"));
+    const embedder = new ConceptEmbedder();
+    const vectors = await embedder.embed(["stale cache", "npm package"]);
+    // The old format: "RMV1", the size, then an id and its floats per record; a torn last record is ignored.
+    const header = Buffer.alloc(8);
+    header.writeUInt32LE(0x524d5631, 0);
+    header.writeUInt32LE(384, 4);
+    const record = (id: number, v: Float32Array) => Buffer.concat([Buffer.from(new Uint32Array([id]).buffer), Buffer.from(v.buffer)]);
+    writeFileSync(file, Buffer.concat([header, record(a.id, vectors[0]), record(b.id, vectors[1]), record(99, vectors[0]).subarray(0, 10)]));
 
-    const first = new ConceptEmbedder();
-    const recall1 = new RecallService(store, { lexical: new LexicalIndex(), vector: new VectorIndex(first, file) });
-    await recall1.rebuild();
-    assert.deepEqual(ids(await recall1.search(P, "stale memoize")), [a.id]);
+    const recall = new RecallService(store, { vector: new VectorIndex(store, embedder) });
+    assert.equal(importLegacyVectors(store, file, 384), 2);
+    assert.equal(existsSync(file), false);
+    const calls = embedder.calls;
+    await recall.rebuild();
+    assert.equal(embedder.calls, calls, "nothing left to embed");
+    assert.deepEqual(ids(await recall.search(P, "outdated memoize")), [a.id]);
 
-    // A new process: vectors come from the file, so the embedder is only used for the query.
-    const second = new ConceptEmbedder();
-    const vector2 = new VectorIndex(second, file);
-    const projects = new Map(store.listMemories(0, 100).map((m) => [m.id, m.project]));
-    assert.equal(vector2.load((id) => projects.get(id)), 2);
-    const recall2 = new RecallService(store, { lexical: new LexicalIndex(), vector: vector2 });
-    await recall2.rebuild();
-    assert.equal(second.calls, 0);
-    assert.deepEqual(ids(await recall2.search(P, "npm package")), [b.id]);
-
-    // A file from another model or format is discarded, not trusted.
-    writeFileSync(file, Buffer.from("not a vector file at all"));
-    assert.equal(new VectorIndex(new ConceptEmbedder(), file).load(() => P), 0);
+    // A file of another size is not trusted, and is removed all the same.
+    writeFileSync(file, Buffer.concat([Buffer.from(new Uint32Array([0x524d5631, 8]).buffer), Buffer.alloc(36)]));
+    assert.equal(importLegacyVectors(store, file, 384), 0);
+    assert.equal(existsSync(file), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
 test("session context lists conventions first and is null for an empty project", () => {
-  const { store, add, recall } = setup(false);
+  const { store, add, recall } = setup();
   assert.equal(recall.sessionContext(P), null);
   add(knowledge("Sessions expire after one hour"));
   add(knowledge("Always use pnpm", { kind: "convention" }));
@@ -206,7 +223,7 @@ test("session context lists conventions first and is null for an empty project",
 });
 
 test("session context lists what it takes to run things apart, the environment before the commands", () => {
-  const { add, recall } = setup(false);
+  const { add, recall } = setup();
   const command = add(knowledge("Run the tests with: pnpm test", { kind: "procedure" }));
   const fact = add(knowledge("Sessions expire after one hour", { kind: "fact" }));
   const node = add(knowledge("The tests need Node 22 or later", { kind: "environment" }));
@@ -229,7 +246,7 @@ test("session context lists what it takes to run things apart, the environment b
 });
 
 test("a gotcha about a command alone is listed with how things are run, without its reason", () => {
-  const { add, recall } = setup(false);
+  const { add, recall } = setup();
   const command = add(knowledge("Run the tests with: pnpm test", { kind: "procedure" }));
   const pitfall = add(knowledge("python fails with 'No module named pytest'; use python3", {
     kind: "gotcha", rationale: "The bare python is 2.7 here.", appliesTo: { entities: [{ kind: "command", name: "python" }, { kind: "error", name: "No module named pytest" }] },
@@ -254,7 +271,7 @@ test("a gotcha about a command alone is listed with how things are run, without 
 });
 
 test("a search result names the files it governs, or the ones it was learned from", async () => {
-  const { add, recall } = setup();
+  const { add, recall } = setup("words");
   const governs = add(knowledge("The keepalive timeout is 65 seconds", { kind: "fact", appliesTo: { files: ["src/http/server.ts"] }, files: [{ path: "src/http/config.ts", mode: "read" }] }));
   const learned = add(knowledge("The keepalive probe runs every 10 seconds", { kind: "fact", files: [{ path: "src/http/probe.ts", mode: "read" }] }));
   const nowhere = add(knowledge("Keepalive is off in tests", { kind: "convention" }));
@@ -271,7 +288,7 @@ test("a search result names the files it governs, or the ones it was learned fro
 });
 
 test("a project that only knows how it is run still gets that at session start", () => {
-  const { add, recall } = setup(false);
+  const { add, recall } = setup();
   add(knowledge("Run the tests with: pnpm test", { kind: "procedure" }));
   const text = recall.sessionContext(P) as string;
   assert.match(text, /\n\n## Running things here\n- \[procedure #1\] Run the tests with: pnpm test$/);
@@ -279,7 +296,7 @@ test("a project that only knows how it is run still gets that at session start",
 });
 
 test("an old convention stays in session context however many newer facts there are", () => {
-  const { add, recall } = setup(false);
+  const { add, recall } = setup();
   add(knowledge("Always use pnpm", { kind: "convention" }));
   for (let n = 0; n < 40; n++) add(knowledge(`Fact number ${n} about the system`, { kind: "fact" }));
   const text = recall.sessionContext(P) as string;
@@ -289,7 +306,7 @@ test("an old convention stays in session context however many newer facts there 
 });
 
 test("how things are run stays in session context however many newer facts there are", () => {
-  const { add, recall } = setup(false);
+  const { add, recall } = setup();
   add(knowledge("The tests need Node 22 or later", { kind: "environment" }));
   add(knowledge("Run the tests with: pnpm test", { kind: "procedure" }));
   for (const n of [1, 2, 3]) add(knowledge(`Convention number ${n} of the project`, { kind: "convention" }));
@@ -303,7 +320,7 @@ test("how things are run stays in session context however many newer facts there
 });
 
 test("session context keeps room for at most ten items about running things", () => {
-  const { add, recall } = setup(false);
+  const { add, recall } = setup();
   for (let n = 0; n < 12; n++) add(knowledge(`Run task ${n} with: pnpm task${n}`, { kind: "procedure" }));
   for (let n = 0; n < 40; n++) add(knowledge(`Fact number ${n} about the system`, { kind: "fact" }));
   const text = recall.sessionContext(P) as string;
@@ -359,7 +376,7 @@ test("at session start a decision and a gotcha carry their reason, and reasons g
 });
 
 test("file context is injected once per session and again when the knowledge changes", () => {
-  const { store, add, recall } = setup(false);
+  const { store, add, recall } = setup();
   const file = "src/cart/total.ts";
   assert.equal(recall.fileContext("s1", P, file), null);
   const k = add(knowledge("Cache key must include priceVersion", { kind: "gotcha", rationale: "Totals go stale otherwise.", appliesTo: { files: [file] } }));

@@ -122,9 +122,8 @@ from it; see [Limitations](#limitations).
 ### How it runs
 
 ```
-Claude Code hooks ──HTTP──▶ worker ──▶ RelateDB graph (system of record)
+Claude Code hooks ──HTTP──▶ worker ──▶ RelateDB graph (system of record; each memory's embedding in a vector index)
 MCP memory tools  ──HTTP──▶   │
-                              ├──▶ text index and vector index (in memory, rebuildable)
                               └──▶ Claude Haiku (per extracted turn: one extraction call, one judge call)
 ```
 
@@ -198,7 +197,7 @@ What RelateDB is used for, and why the design looks the way it does:
 | The whole graph lives in memory; durability is a write-ahead log plus snapshots | Compressed memories are stored, not raw tool output |
 | One writer process per store; a second writable open fails | A single worker owns the store, and everything else calls it over HTTP |
 | Graph reads, writes and traversals are fast at every size tested | The graph is the system of record for all memories and their links |
-| Built-in full-text search and vector storage did not scale at this version | Text and vector indexes live in the worker, outside the graph, and are rebuilt from it at start |
+| Vector search (1.5) is exact, filters inside the search, and answers in 12 ms at 50k memories; full-text search still scans every document, 1.2 s at 50k | Embeddings are stored on the memories and searched with the vector index. There is no text search |
 | A traversal is fast when anchored on a bound node and slow otherwise | Query shapes are fixed in one adapter, `src/store/relate-store.ts`, and covered by tests |
 | The on-disk format only migrates forward | The version is pinned, and a JSON-lines export is the backup and the way out |
 
@@ -477,7 +476,7 @@ it applies, comes from the hooks; a server alone cannot see what the agent is
 about to do, and what it ships (instructions, tool descriptions, a skill) is
 the same in every session.
 
-`search` seeds from the text and vector indexes, then follows the graph: from
+`search` seeds from RelateDB's vector index, then follows the graph: from
 a matching memory to the knowledge that governs the same files, and from a
 superseded item to its current version.
 

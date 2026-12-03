@@ -39,8 +39,8 @@ Verified in the RelateDB source and docs:
 | One writer process per store; a second writable open fails immediately | A single worker daemon owns the store. Hooks and the MCP server call it over local HTTP. |
 | Read-only opens load the whole graph again and do not see new commits | No side processes open the store. |
 | Node client `@relate/relate` binds the C ABI through koffi; no `close()`, no durability option. Measured: works on Node 26 and Bun 1.3 | Worker runs on Node 22+. Checkpoint on shutdown and on a timer. Tests use `:memory:`. |
-| Vector index is an exact flat scan. Measured: a 384-dim embedding costs 30 to 60 KB of RAM in the engine (1.7 GB at 50k memories) | Embeddings are not stored in the graph. They live in a sidecar file and are searched in the worker. |
-| Full-text is BM25 with no stored inverted index. Measured: 205 ms per query at 10k memories, 1.06 s at 50k, and filters do not reduce it | Lexical search is an in-worker BM25 index built from the graph at startup. |
+| Vector search is exact, with the filter applied inside it. Measured on 1.5.0 at 50k: 12 ms filtered top 10, the same ten as an exact scan, and 0.6 GB for the process (1.7 GB on 1.3.0) | Each memory's embedding is a property of its node, searched with `CREATE VECTOR INDEX` and `SEARCH ... WHERE m.project = $p`. |
+| Full-text is BM25 with no stored inverted index. Measured: 205 ms per query at 10k memories, 1.06 s at 50k on 1.3.0, the same on 1.5.0, and filters do not reduce it | No text search. Search is by meaning only. |
 | Graph operations are fast. Measured at 50k: file-to-knowledge lookup 0.6 ms, durable write 1 ms, no acknowledged write lost on `kill -9` | RelateDB is the system of record for the graph and all text. |
 | Traversals must be anchored on the bound node; the same supersession hop took 0.4 ms one way and 463 ms the other | Query shapes are fixed in the store adapter and covered by tests. |
 | No embedding generation, no graph algorithms beyond shortest path | We bring an embedder. Graph ranking is Cypher traversal plus scoring in the worker. |
@@ -126,17 +126,22 @@ In the graph: unique keys on `Project.key`, `Session.id`, `Memory.id`,
 `File.key`, `Entity.key`, and range indexes on `Memory.project` and
 `Memory.created_at`.
 
-Search indexes are derived data, kept outside the graph and rebuildable from it
-(the spike showed RelateDB's own vector storage and full-text search do not
-scale to this use yet):
+Search is by meaning, inside RelateDB (from 1.5.0; on 1.3.0 the spike measured
+vectors at 30 to 60 KB of RAM each, and they were kept in a sidecar file then):
 
-- **Vectors**: one embedding per memory in a sidecar file,
-  loaded into a single `Float32Array` matrix in the worker (about 77 MB at 50k).
-  Missing vectors are re-embedded at startup.
-- **Lexical**: an in-worker BM25 index over title, statement, narrative and
-  facts, built from the graph at startup.
-- Both sit behind a `SearchIndex` interface. A RelateDB-native implementation
-  is kept alongside so we can switch back when the engine catches up.
+- **Vectors**: each memory's embedding is its node's `embedding` property, in a
+  vector index that carries `project` and `status` so a search is filtered
+  inside the index. A `Meta` node records the embedding model; a store embedded
+  by another model has its embeddings removed and written again. An upgrade
+  moves the embeddings of the old sidecar file onto the nodes; memories still
+  without one are embedded when the worker starts. Reads of a memory leave the
+  embedding out (`m {.*, embedding: null}`), which halves their cost.
+- **No text search.** RelateDB's full-text search still scans every document
+  (1.2 s at 50k), and an index kept outside the store was dropped so that all
+  search runs in RelateDB. On the retrieval eval, vectors alone did as well as
+  the two fused; see `eval/RESULTS.md`.
+- Embeddings are derived data: an export leaves them out, and the importing
+  store embeds again.
 
 ## 4. Capture
 
@@ -380,8 +385,8 @@ balanced set did not help on the other half, so it uses the same bars.
 
 One retrieval pipeline serves every surface:
 
-1. **Seed**: vector and lexical search in the worker's indexes, filtered by
-   project, fused by reciprocal rank. This returns memory ids.
+1. **Seed**: vector search in RelateDB, filtered by project, scored by rank.
+   This returns memory ids.
 2. **Expand**: in RelateDB, follow edges one or two hops from those ids. From a file or entity to the
    knowledge that applies to it; from any knowledge item to the active head of
    its chain; from knowledge to its evidence.
@@ -459,7 +464,7 @@ One package, organised so that dependencies point inward:
 src/
   core/        domain types and interfaces, no I/O
   store/       RelateDB adapter: schema, Cypher, schema version
-  search/      SearchIndex: in-worker vector matrix and BM25; RelateDB-native variant
+  search/      SearchIndex: embeds text, searches the store's vector index
   embed/       local embedder (transformers.js, all-MiniLM-L6-v2, 384 dims)
   extract/     LLM extraction and link classification (Claude Agent SDK)
   pipeline/    capture, evolution and recall, written against core interfaces
@@ -580,9 +585,9 @@ migration.
 
 | Risk | Mitigation |
 |---|---|
-| RelateDB's vector storage and full-text search do not scale yet (measured) | Search indexes are derived data in the worker, behind `SearchIndex`. Report the findings to the RelateDB team and re-measure on new releases. |
-| Worker memory (graph, vector matrix, lexical index and embedding model all in RAM) | Text costs 1 to 2 KB per memory in the graph and 1.5 KB per vector outside it; cap text sizes; measure again in Phase 3. |
-| Cold start delays session start (open, plus rebuilding the lexical index) | Periodic checkpoints; keep the worker alive between sessions; measure in Phase 3. |
+| RelateDB's full-text search does not scale yet; embeddings in the graph make it about three times larger on disk and a checkpoint 4 to 6 times slower (measured) | Search by meaning only. Report the checkpoint cost to the RelateDB team and re-measure on new releases. |
+| Worker memory (graph with embeddings, and the embedding model, in RAM) | 0.6 GB after loading 50k memories, 1 GB after 100k operations on top; cap text sizes. |
+| Cold start delays session start (opening the store: 1.6 s at 50k memories) | Nothing is rebuilt at start any more; keep the worker alive between sessions. |
 | RelateDB is new and its Node client is thin | Pin the version, keep it behind `MemoryStore`, JSONL export as the way out. |
 | Wrong supersessions or merges mislead the agent | Confidence and source on inferred edges, everything reversible, link precision gates release. |
 | LLM cost of extraction and linking | Batch tool events per extraction call; only Knowledge triggers comparison; use a small model. |

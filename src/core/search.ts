@@ -2,7 +2,7 @@ import type { Memory } from "./types.ts";
 
 export interface SearchHit {
   id: number;
-  /** Higher is better. Only comparable within one index and one query. */
+  /** Cosine similarity between the query and the memory, from -1 to 1. */
   score: number;
 }
 
@@ -12,16 +12,17 @@ export interface SearchFilter {
 }
 
 /**
- * Finds memory ids by text or meaning.
+ * Finds memory ids by meaning.
  *
- * An index is derived data: everything in it can be rebuilt from the
- * MemoryStore, so losing it costs time, never memories.
+ * What it searches is derived from the MemoryStore, so losing it costs time,
+ * never memories.
  */
 export interface SearchIndex {
-  add(memory: Memory): void | Promise<void>;
-  search(query: string, filter: SearchFilter): SearchHit[] | Promise<SearchHit[]>;
-  has(id: number): boolean;
-  size(): number;
+  /** Makes these memories searchable. */
+  add(memories: Memory[]): Promise<void>;
+  /** Makes every stored memory searchable that is not yet. Returns how many that was. */
+  catchUp(): Promise<number>;
+  search(query: string, filter: SearchFilter): Promise<SearchHit[]>;
 }
 
 /** Turns text into unit-length vectors. */

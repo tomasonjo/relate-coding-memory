@@ -13,7 +13,6 @@ function loadConfig(env = process.env) {
     storePath: path.join(dataDir, "graph"),
     workerFile: path.join(dataDir, "worker.json"),
     logFile: path.join(dataDir, "worker.log"),
-    vectorFile: path.join(dataDir, "vectors.bin"),
     port: env.RELATE_MEMORY_PORT ? Number(env.RELATE_MEMORY_PORT) : 0,
     model: env.RELATE_MEMORY_MODEL || "claude-haiku-5-5",
     judge: env.RELATE_MEMORY_JUDGE === "decisions" || env.RELATE_MEMORY_JUDGE === "decisions-first" ? env.RELATE_MEMORY_JUDGE : "extractor",

@@ -3,6 +3,7 @@ import { createRequire as __createRequire } from 'node:module'; const require = 
 // src/worker/main.ts
 import { randomBytes } from "node:crypto";
 import fs6 from "node:fs";
+import path8 from "node:path";
 
 // src/config.ts
 import os from "node:os";
@@ -17,7 +18,6 @@ function loadConfig(env = process.env) {
     storePath: path.join(dataDir, "graph"),
     workerFile: path.join(dataDir, "worker.json"),
     logFile: path.join(dataDir, "worker.log"),
-    vectorFile: path.join(dataDir, "vectors.bin"),
     port: env.RELATE_MEMORY_PORT ? Number(env.RELATE_MEMORY_PORT) : 0,
     model: env.RELATE_MEMORY_MODEL || "claude-haiku-5-5",
     judge: env.RELATE_MEMORY_JUDGE === "decisions" || env.RELATE_MEMORY_JUDGE === "decisions-first" ? env.RELATE_MEMORY_JUDGE : "extractor",
@@ -238,8 +238,8 @@ var linesOf = (text3) => typeof text3 === "string" ? text3.split("\n").map((line
 function editOf(toolName, input) {
   if (input === null || typeof input !== "object") return null;
   const fields = input;
-  const path8 = typeof fields.file_path === "string" ? fields.file_path : typeof fields.notebook_path === "string" ? fields.notebook_path : void 0;
-  if (!path8) return null;
+  const path9 = typeof fields.file_path === "string" ? fields.file_path : typeof fields.notebook_path === "string" ? fields.notebook_path : void 0;
+  if (!path9) return null;
   const pairs = [];
   if (toolName === "Edit") pairs.push({ before: linesOf(fields.old_string), after: linesOf(fields.new_string) });
   else if (toolName === "MultiEdit" && Array.isArray(fields.edits)) {
@@ -259,7 +259,7 @@ function editOf(toolName, input) {
     for (const line of after) if (!old.has(squash(line)) && distinctive(line)) added.push(line.slice(0, MAX_LINE_CHARS));
     for (const line of old) if (!kept.has(line)) removed.add(line);
   }
-  return { path: path8, added, removed };
+  return { path: path9, added, removed };
 }
 function mergeAnchors(existing, edit) {
   const bySquash = /* @__PURE__ */ new Map();
@@ -284,7 +284,7 @@ function quotedAnchors(evidence, shown) {
       if (kept.size < MAX_QUOTED_LINES) kept.set(squash(line), line);
     }
   }
-  return [...byFile].map(([path8, kept]) => ({ path: path8, lines: [...kept.values()], read: true }));
+  return [...byFile].map(([path9, kept]) => ({ path: path9, lines: [...kept.values()], read: true }));
 }
 function anchorGone(anchor, squashed) {
   if (anchor.lines.length === 0 || squashed === null) return false;
@@ -421,9 +421,9 @@ function files(value) {
   for (const item of value) {
     if (item === null || typeof item !== "object") continue;
     const raw = item;
-    const path8 = text(raw.path, 1e3);
-    if (!path8) continue;
-    out.push({ path: path8, mode: raw.mode === "modified" ? "modified" : "read" });
+    const path9 = text(raw.path, 1e3);
+    if (!path9) continue;
+    out.push({ path: path9, mode: raw.mode === "modified" ? "modified" : "read" });
   }
   return out.slice(0, MAX_LINKS);
 }
@@ -2493,13 +2493,13 @@ function formatSessionContext(input) {
   }
   return text3.length > input.budget ? text3.slice(0, input.budget) : text3;
 }
-function formatFileContext(path8, items, disputes, gone) {
+function formatFileContext(path9, items, disputes, gone) {
   const lines = items.map((item) => {
-    const scope = item.via === path8 ? "" : ` (via ${item.via})`;
+    const scope = item.via === path9 ? "" : ` (via ${item.via})`;
     const why = item.knowledge.rationale ? ` Why: ${oneLine(item.knowledge.rationale, 200)}` : "";
     return `- ${memoryLine(item.knowledge, 260, disputes, gone)}${scope}${why}`;
   });
-  return [`Memory about ${path8} (recorded in earlier sessions; verify against the code):`, ...lines].join("\n");
+  return [`Memory about ${path9} (recorded in earlier sessions; verify against the code):`, ...lines].join("\n");
 }
 function formatCommandContext(items, disputes, gone) {
   const names = [...new Set(items.map((item) => item.via))];
@@ -2582,7 +2582,6 @@ var MIN_ERROR_NAME_CHARS2 = 8;
 var onlyCommands = (scope) => scope !== void 0 && scope.files.length === 0 && scope.entities.length > 0 && scope.entities.every((e) => e.kind === "command" || e.kind === "error");
 var RecallService = class {
   store;
-  lexical;
   vector;
   log;
   probe;
@@ -2590,66 +2589,54 @@ var RecallService = class {
   injected = /* @__PURE__ */ new Map();
   /** Per session: ids already given after a failure. Kept apart: an item shown earlier is worth saying again once the failure it warns of has happened. */
   injectedOnFailure = /* @__PURE__ */ new Map();
+  /** Embedding of newly stored memories. Never rejects: a failure is logged and caught up on later. */
   vectorWork = Promise.resolve();
+  catchUpWork = Promise.resolve();
   constructor(store2, indexes, options = {}) {
     this.store = store2;
-    this.lexical = indexes.lexical;
     this.vector = indexes.vector;
     this.probe = options.probe;
     this.log = options.log ?? (() => {
     });
   }
-  /** Brings both indexes up to date with the store. Safe to call repeatedly. */
+  /** Embeds every stored memory that has no embedding yet. Safe to call repeatedly. */
   async rebuild() {
-    let after = 0;
-    let total = 0;
-    for (; ; ) {
-      const page = this.store.listMemories(after, 500);
-      if (page.length === 0) break;
-      for (const memory of page) this.index(memory);
-      after = page[page.length - 1].id;
-      total += page.length;
-    }
-    await this.vectorWork;
-    this.log("indexes ready", { memories: total, lexical: this.lexical.size(), vector: this.vector?.size() ?? 0 });
-  }
-  /** Called for every stored memory. Text search is immediate; embedding follows in the background. */
-  index(memory) {
-    void this.lexical.add(memory);
     const vector2 = this.vector;
-    if (!vector2 || vector2.has(memory.id)) return;
-    this.vectorWork = this.vectorWork.then(() => vector2.add(memory)).catch((err) => this.log("embedding failed", { id: memory.id, error: String(err) }));
+    if (!vector2) return;
+    this.catchUpWork = this.catchUpWork.catch(() => {
+    }).then(async () => {
+      const added = await vector2.catchUp();
+      this.log("embeddings ready", { added });
+    });
+    await this.catchUpWork;
+  }
+  /** Called for every stored memory. Embedding runs in the background; a search waits for it. */
+  index(memory) {
+    const vector2 = this.vector;
+    if (!vector2) return;
+    this.vectorWork = this.vectorWork.then(() => vector2.add([memory])).catch((err) => this.log("embedding failed", { id: memory.id, error: String(err) }));
   }
   /** Resolves when background embedding has caught up. */
   async idle() {
-    await this.vectorWork;
+    await Promise.all([this.vectorWork, this.catchUpWork.catch(() => {
+    })]);
   }
   async search(project, query2, options = {}) {
     const limit = options.limit ?? 10;
-    const filter = { project, limit: SEED_DEPTH };
-    const lexicalHits = await this.lexical.search(query2, filter);
-    let vectorHits = [];
+    let hits = [];
     if (this.vector) {
+      await this.vectorWork;
       try {
-        vectorHits = (await this.vector.search(query2, filter)).filter((hit) => hit.score >= MIN_SIMILARITY);
+        hits = (await this.vector.search(query2, { project, limit: SEED_DEPTH })).filter((hit) => hit.score >= MIN_SIMILARITY);
       } catch (err) {
         this.log("vector search failed", { error: String(err) });
       }
     }
-    const fused = /* @__PURE__ */ new Map();
-    const fuse = (hits, reason) => hits.forEach((hit, rank) => {
-      const entry = fused.get(hit.id) ?? { score: 0, why: [] };
-      entry.score += 1 / (RRF_K + rank + 1);
-      entry.why.push(reason);
-      fused.set(hit.id, entry);
-    });
-    fuse(lexicalHits, "matches the words");
-    fuse(vectorHits, "similar in meaning");
+    const seeds = new Map(hits.map((hit, rank) => [hit.id, 1 / (RRF_K + rank + 1)]));
     const candidates = /* @__PURE__ */ new Map();
-    const seedIds = [...fused].sort((a, b) => b[1].score - a[1].score).map(([id2]) => id2);
+    const seedIds = [...seeds.keys()];
     for (const memory of this.store.getMemories(seedIds)) {
-      const seed = fused.get(memory.id);
-      candidates.set(memory.id, { memory, score: seed.score, why: [...seed.why] });
+      candidates.set(memory.id, { memory, score: seeds.get(memory.id), why: ["similar in meaning"] });
     }
     const top = seedIds.filter((id2) => candidates.has(id2)).slice(0, EXPAND_SEEDS);
     for (const related of this.store.relatedKnowledge(top, 60)) {
@@ -2734,12 +2721,12 @@ var RecallService = class {
    * Active knowledge that applies to a file the agent is about to touch.
    * Each item is given to a session once: null when there is nothing for the file that the session has not been shown.
    */
-  fileContext(sessionId, project, path8, root) {
-    const items = this.freshItems(sessionId, project, path8);
+  fileContext(sessionId, project, path9, root) {
+    const items = this.freshItems(sessionId, project, path9);
     if (!items) return null;
-    this.log("file context served", { session: sessionId, path: path8, ids: items.map((i) => i.knowledge.id) });
+    this.log("file context served", { session: sessionId, path: path9, ids: items.map((i) => i.knowledge.id) });
     const knowledge = items.map((i) => i.knowledge);
-    return formatFileContext(path8, items, this.store.disputes(knowledge.map((k) => k.id)), this.gone(knowledge, root));
+    return formatFileContext(path9, items, this.store.disputes(knowledge.map((k) => k.id)), this.gone(knowledge, root));
   }
   /**
    * What applies to a shell command that is about to run: what is known about the command itself
@@ -2759,8 +2746,8 @@ var RecallService = class {
       }
     }
     let files2 = 0;
-    for (const path8 of paths) {
-      const text3 = this.fileContext(sessionId, project, path8, root);
+    for (const path9 of paths) {
+      const text3 = this.fileContext(sessionId, project, path9, root);
       if (text3) {
         blocks.push(text3);
         files2 += 1;
@@ -2800,10 +2787,10 @@ var RecallService = class {
     return shown;
   }
   /** Knowledge for a file that this session has not yet been shown through file context. */
-  freshItems(sessionId, project, path8) {
+  freshItems(sessionId, project, path9) {
     let shown = this.injected.get(sessionId);
     if (!shown) this.injected.set(sessionId, shown = /* @__PURE__ */ new Set());
-    const items = this.store.knowledgeForFile(project, path8).filter((item) => !shown.has(item.knowledge.id)).slice(0, FILE_CONTEXT_ITEMS);
+    const items = this.store.knowledgeForFile(project, path9).filter((item) => !shown.has(item.knowledge.id)).slice(0, FILE_CONTEXT_ITEMS);
     if (items.length === 0) return null;
     for (const item of items) shown.add(item.knowledge.id);
     return items;
@@ -2814,6 +2801,9 @@ var RecallService = class {
   }
 };
 
+// src/search/vectors.ts
+import fs2 from "node:fs";
+
 // src/core/search.ts
 function searchableText(memory) {
   const lead = `${memory.title}. ${memory.statement}`;
@@ -2821,184 +2811,72 @@ function searchableText(memory) {
   return { lead, body };
 }
 
-// src/search/lexical.ts
-var K1 = 1.2;
-var B = 0.75;
-var LEAD_WEIGHT = 3;
-var STOP_WORDS = new Set(
-  "a an and are as at be but by for from had has have if in into is it its not of on or so than that the their then there these they this to was were which will with".split(" ")
-);
-function stem(word) {
-  if (word.length < 4 || /[\d_]/.test(word)) return word;
-  let s = word;
-  if (s.endsWith("ies") || s.endsWith("ied")) s = `${s.slice(0, -3)}y`;
-  else if (s.endsWith("sses")) s = s.slice(0, -2);
-  else if (s.endsWith("ing") && s.length >= 6) s = s.slice(0, -3);
-  else if (s.endsWith("ed") && s.length >= 5) s = s.slice(0, -2);
-  else if (s.endsWith("s") && !/(ss|us|is)$/.test(s)) s = s.slice(0, -1);
-  if (s.length > 4 && s.endsWith("e")) s = s.slice(0, -1);
-  return s;
-}
-function tokenize(text3) {
-  const out = [];
-  for (const raw of text3.match(/[A-Za-z0-9_]+/g) ?? []) {
-    const whole = raw.toLowerCase();
-    if (whole.length < 2 || STOP_WORDS.has(whole)) continue;
-    out.push(stem(whole));
-    const parts = raw.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").split(/[\s_]+/).map((p) => p.toLowerCase()).filter((p) => p.length >= 2 && !STOP_WORDS.has(p));
-    if (parts.length > 1) out.push(...parts.map(stem));
-  }
-  return out;
-}
-var LexicalIndex = class {
-  docs = /* @__PURE__ */ new Map();
-  postings = /* @__PURE__ */ new Map();
-  totalLength = 0;
-  add(memory) {
-    if (this.docs.has(memory.id)) return;
-    const { lead, body } = searchableText(memory);
-    const counts = /* @__PURE__ */ new Map();
-    for (const term of tokenize(lead)) counts.set(term, (counts.get(term) ?? 0) + LEAD_WEIGHT);
-    for (const term of tokenize(body)) counts.set(term, (counts.get(term) ?? 0) + 1);
-    let length = 0;
-    for (const [term, count] of counts) {
-      length += count;
-      let posting = this.postings.get(term);
-      if (!posting) this.postings.set(term, posting = /* @__PURE__ */ new Map());
-      posting.set(memory.id, count);
-    }
-    this.docs.set(memory.id, { project: memory.project, length });
-    this.totalLength += length;
-  }
-  search(query2, filter) {
-    const terms = [...new Set(tokenize(query2))];
-    if (terms.length === 0 || this.docs.size === 0) return [];
-    const averageLength = this.totalLength / this.docs.size;
-    const scores = /* @__PURE__ */ new Map();
-    for (const term of terms) {
-      const posting = this.postings.get(term);
-      if (!posting) continue;
-      const idf = Math.log(1 + (this.docs.size - posting.size + 0.5) / (posting.size + 0.5));
-      for (const [id2, tf] of posting) {
-        const doc = this.docs.get(id2);
-        if (doc.project !== filter.project) continue;
-        const norm = tf + K1 * (1 - B + B * doc.length / averageLength);
-        scores.set(id2, (scores.get(id2) ?? 0) + idf * tf * (K1 + 1) / norm);
-      }
-    }
-    return [...scores].map(([id2, score]) => ({ id: id2, score })).sort((a, b) => b.score - a.score || b.id - a.id).slice(0, filter.limit);
-  }
-  has(id2) {
-    return this.docs.has(id2);
-  }
-  size() {
-    return this.docs.size;
-  }
-};
-
 // src/search/vectors.ts
-import fs2 from "node:fs";
-var MAGIC = 1380800049;
-var HEADER_BYTES = 8;
 var MAX_EMBED_CHARS = 1500;
+var CATCH_UP_PAGE = 64;
 var VectorIndex = class {
+  store;
   embedder;
-  file;
-  dim;
-  matrix;
-  ids = [];
-  projects = [];
-  rowOf = /* @__PURE__ */ new Map();
-  /** `file` is optional: without it the index lives only in memory. */
-  constructor(embedder, file) {
-    this.embedder = embedder;
-    this.file = file;
-    this.dim = embedder.dimensions;
-    this.matrix = new Float32Array(this.dim * 256);
+  constructor(store2, embedder2) {
+    this.store = store2;
+    this.embedder = embedder2;
+    store2.useEmbeddings(embedder2.model, embedder2.dimensions);
   }
-  /**
-   * Loads saved vectors for memories that still exist. `projectOf` supplies
-   * each memory's project, since the file stores only ids and vectors.
-   * Returns how many rows were loaded.
-   */
-  load(projectOf) {
-    if (!this.file || !fs2.existsSync(this.file)) return 0;
-    const buffer = fs2.readFileSync(this.file);
-    const recordBytes = 4 + this.dim * 4;
-    if (buffer.length < HEADER_BYTES || buffer.readUInt32LE(0) !== MAGIC || buffer.readUInt32LE(4) !== this.dim) {
-      fs2.rmSync(this.file);
-      return 0;
-    }
-    const records = Math.floor((buffer.length - HEADER_BYTES) / recordBytes);
-    for (let i = 0; i < records; i++) {
-      const offset = HEADER_BYTES + i * recordBytes;
-      const id2 = buffer.readUInt32LE(offset);
-      const project = projectOf(id2);
-      if (project === void 0 || this.rowOf.has(id2)) continue;
-      const vector2 = new Float32Array(this.dim);
-      for (let j = 0; j < this.dim; j++) vector2[j] = buffer.readFloatLE(offset + 4 + j * 4);
-      this.put(id2, project, vector2);
-    }
-    return this.ids.length;
+  async add(memories) {
+    if (memories.length === 0) return;
+    const vectors = await this.embedder.embed(memories.map(embedText));
+    this.store.setEmbeddings(memories.map((memory, i) => ({ id: memory.id, vector: vectors[i] })));
   }
-  async add(memory) {
-    await this.addMany([memory]);
-  }
-  async addMany(memories) {
-    const fresh = memories.filter((m) => !this.rowOf.has(m.id));
-    if (fresh.length === 0) return;
-    const vectors = await this.embedder.embed(fresh.map(embedText));
-    const records = [];
-    fresh.forEach((memory, i) => {
-      if (this.rowOf.has(memory.id)) return;
-      this.put(memory.id, memory.project, vectors[i]);
-      const record = Buffer.alloc(4 + this.dim * 4);
-      record.writeUInt32LE(memory.id, 0);
-      Buffer.from(vectors[i].buffer, vectors[i].byteOffset, this.dim * 4).copy(record, 4);
-      records.push(record);
-    });
-    if (this.file && records.length > 0) {
-      if (!fs2.existsSync(this.file)) {
-        const header = Buffer.alloc(HEADER_BYTES);
-        header.writeUInt32LE(MAGIC, 0);
-        header.writeUInt32LE(this.dim, 4);
-        fs2.writeFileSync(this.file, header, { mode: 384 });
-      }
-      fs2.appendFileSync(this.file, Buffer.concat(records));
+  async catchUp() {
+    let added = 0;
+    for (let after = 0; ; ) {
+      const page = this.store.unembedded(after, CATCH_UP_PAGE);
+      if (page.length === 0) return added;
+      await this.add(page);
+      added += page.length;
+      after = page[page.length - 1].id;
     }
   }
   async search(query2, filter) {
-    if (this.ids.length === 0 || !query2.trim()) return [];
+    if (!query2.trim()) return [];
     const [q] = await this.embedder.embed([query2.slice(0, MAX_EMBED_CHARS)]);
-    const hits = [];
-    for (let row = 0; row < this.ids.length; row++) {
-      if (this.projects[row] !== filter.project) continue;
-      let dot = 0;
-      const offset = row * this.dim;
-      for (let j = 0; j < this.dim; j++) dot += this.matrix[offset + j] * q[j];
-      hits.push({ id: this.ids[row], score: dot });
-    }
-    return hits.sort((a, b) => b.score - a.score || b.id - a.id).slice(0, filter.limit);
-  }
-  has(id2) {
-    return this.rowOf.has(id2);
-  }
-  size() {
-    return this.ids.length;
-  }
-  put(id2, project, vector2) {
-    const row = this.ids.length;
-    if ((row + 1) * this.dim > this.matrix.length) {
-      const grown = new Float32Array(this.matrix.length * 2);
-      grown.set(this.matrix);
-      this.matrix = grown;
-    }
-    this.matrix.set(vector2, row * this.dim);
-    this.ids.push(id2);
-    this.projects.push(project);
-    this.rowOf.set(id2, row);
+    return this.store.nearest(filter.project, q, filter.limit);
   }
 };
+var LEGACY_MAGIC = 1380800049;
+var LEGACY_HEADER_BYTES = 8;
+function importLegacyVectors(store2, file, dimensions) {
+  if (!fs2.existsSync(file)) return 0;
+  let moved = 0;
+  try {
+    const buffer = fs2.readFileSync(file);
+    const recordBytes = 4 + dimensions * 4;
+    if (buffer.length >= LEGACY_HEADER_BYTES && buffer.readUInt32LE(0) === LEGACY_MAGIC && buffer.readUInt32LE(4) === dimensions) {
+      const waiting = /* @__PURE__ */ new Set();
+      for (let after = 0; ; ) {
+        const page = store2.unembedded(after, 1e3);
+        if (page.length === 0) break;
+        for (const memory of page) waiting.add(memory.id);
+        after = page[page.length - 1].id;
+      }
+      const records = Math.floor((buffer.length - LEGACY_HEADER_BYTES) / recordBytes);
+      const found = [];
+      for (let i = 0; i < records; i++) {
+        const offset = LEGACY_HEADER_BYTES + i * recordBytes;
+        const id2 = buffer.readUInt32LE(offset);
+        if (!waiting.delete(id2)) continue;
+        const vector2 = new Float32Array(dimensions);
+        for (let j = 0; j < dimensions; j++) vector2[j] = buffer.readFloatLE(offset + 4 + j * 4);
+        found.push({ id: id2, vector: vector2 });
+      }
+      store2.setEmbeddings(found);
+      moved = found.length;
+    }
+  } finally {
+    fs2.rmSync(file, { force: true });
+  }
+  return moved;
+}
 function embedText(memory) {
   const { lead, body } = searchableText(memory);
   return `${lead}
@@ -3023,6 +2901,8 @@ var SCHEMA = [
 var EVIDENCE_TYPES = ["SUPPORTED_BY", "CONTRADICTS", "REFINES"];
 var MAX_RENAMES = 5;
 var MAX_CHAIN = 50;
+var VECTOR_INDEX = "memory_embedding";
+var EMBEDDING_BATCH = 500;
 var EXPORT_FORMAT = "relate-memory-export";
 var EXPORT_PAGE = 2e3;
 var IDENTIFIER = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -3032,6 +2912,8 @@ var RelateMemoryStore = class _RelateMemoryStore {
   now;
   fileLinks;
   entityLinks;
+  /** Size of the embeddings the vector index takes; 0 until useEmbeddings. */
+  dimensions = 0;
   constructor(db, now, links = "all") {
     this.db = db;
     this.conn = db.connect();
@@ -3040,14 +2922,14 @@ var RelateMemoryStore = class _RelateMemoryStore {
     this.entityLinks = links !== "no-entities";
   }
   /** Opens (and if needed creates) a store. `path` is a directory or ":memory:". */
-  static open(path8, options = {}) {
+  static open(path9, options = {}) {
     let db;
     try {
-      db = relate.Database.open(path8);
+      db = relate.Database.open(path9);
     } catch (err) {
       throw new MemoryStoreError(
         "locked",
-        `Could not open the memory store at ${path8}. Another process may already have it open for writing. (${err.message})`
+        `Could not open the memory store at ${path9}. Another process may already have it open for writing. (${err.message})`
       );
     }
     const store2 = new _RelateMemoryStore(db, options.now ?? Date.now, options.links);
@@ -3218,7 +3100,7 @@ var RelateMemoryStore = class _RelateMemoryStore {
            UNWIND $files AS f
            MERGE (x:File {key: f.key}) ON CREATE SET x.project = $project, x.path = f.path
            CREATE (m)-[:APPLIES_TO]->(x)`,
-          { id: id3, project: input.project, files: scopeFiles.map((path8) => ({ path: path8, key: fileKey(input.project, path8) })) }
+          { id: id3, project: input.project, files: scopeFiles.map((path9) => ({ path: path9, key: fileKey(input.project, path9) })) }
         );
       }
       this.linkEntities(id3, input.project, scopeEntities, "APPLIES_TO");
@@ -3255,7 +3137,7 @@ var RelateMemoryStore = class _RelateMemoryStore {
   getMemories(ids) {
     if (ids.length === 0) return [];
     const byId = /* @__PURE__ */ new Map();
-    for (const row of this.run("MATCH (m:Memory) WHERE m.id IN $ids RETURN m", { ids })) {
+    for (const row of this.run("MATCH (m:Memory) WHERE m.id IN $ids RETURN m {.*, embedding: null} AS m", { ids })) {
       const memory = toMemory(row.m);
       byId.set(memory.id, memory);
     }
@@ -3285,26 +3167,67 @@ var RelateMemoryStore = class _RelateMemoryStore {
     return out;
   }
   sessionMemories(sessionId) {
-    return this.run("MATCH (s:Session {id: $sessionId})<-[:IN_SESSION]-(m:Memory) RETURN m ORDER BY m.id", { sessionId }).map(
+    return this.run("MATCH (s:Session {id: $sessionId})<-[:IN_SESSION]-(m:Memory) RETURN m {.*, embedding: null} AS m ORDER BY m.id", { sessionId }).map(
       (row) => toMemory(row.m)
     );
   }
   recentMemories(project, limit) {
     return this.run(
-      "MATCH (m:Memory) WHERE m.project = $project RETURN m ORDER BY m.created_at DESC, m.id DESC LIMIT $limit",
+      "MATCH (m:Memory) WHERE m.project = $project RETURN m {.*, embedding: null} AS m ORDER BY m.created_at DESC, m.id DESC LIMIT $limit",
       { project, limit }
     ).map((row) => toMemory(row.m));
   }
   listMemories(afterId, limit) {
-    return this.run("MATCH (m:Memory) WHERE m.id > $afterId RETURN m ORDER BY m.id LIMIT $limit", { afterId, limit }).map(
+    return this.run("MATCH (m:Memory) WHERE m.id > $afterId RETURN m {.*, embedding: null} AS m ORDER BY m.id LIMIT $limit", { afterId, limit }).map(
       (row) => toMemory(row.m)
     );
+  }
+  // --- search by meaning ---
+  useEmbeddings(model, dimensions) {
+    if (!Number.isInteger(dimensions) || dimensions <= 0) throw new MemoryStoreError("invalid", `Invalid embedding size ${dimensions}.`);
+    const wanted = `${model}/${dimensions}`;
+    const found = this.run("MATCH (x:Meta {key: 'embedding_model'}) RETURN x.value AS v")[0]?.v;
+    if (found !== wanted) {
+      this.conn.query(`DROP INDEX ${VECTOR_INDEX} IF EXISTS`);
+      this.tx(() => {
+        this.run("MATCH (m:Memory) WHERE m.embedding IS NOT NULL REMOVE m.embedding");
+        this.run("MERGE (x:Meta {key: 'embedding_model'}) SET x.value = $v", { v: wanted });
+      });
+    }
+    this.conn.query(
+      `CREATE VECTOR INDEX ${VECTOR_INDEX} IF NOT EXISTS FOR (m:Memory) ON (m.embedding) WITH [m.project, m.status]
+       OPTIONS {indexConfig: {\`vector.dimensions\`: ${dimensions}, \`vector.similarity_function\`: 'cosine'}}`
+    );
+    this.dimensions = dimensions;
+  }
+  setEmbeddings(entries) {
+    for (const { vector: vector2 } of entries) {
+      if (vector2.length !== this.dimensions) throw new MemoryStoreError("invalid", `Expected an embedding of ${this.dimensions} values, got ${vector2.length}.`);
+    }
+    for (let i = 0; i < entries.length; i += EMBEDDING_BATCH) {
+      const rows = entries.slice(i, i + EMBEDDING_BATCH).map(({ id: id2, vector: vector2 }) => ({ id: id2, v: toVector(vector2) }));
+      this.run("UNWIND $rows AS row MATCH (m:Memory {id: row.id}) SET m.embedding = row.v", { rows });
+    }
+  }
+  unembedded(afterId, limit) {
+    return this.run("MATCH (m:Memory) WHERE m.id > $afterId AND m.embedding IS NULL RETURN m {.*, embedding: null} AS m ORDER BY m.id LIMIT $limit", { afterId, limit }).map(
+      (row) => toMemory(row.m)
+    );
+  }
+  nearest(project, vector2, limit) {
+    if (this.dimensions === 0 || vector2.length !== this.dimensions) return [];
+    const rows = this.run(
+      `MATCH (m:Memory) SEARCH m IN (VECTOR INDEX ${VECTOR_INDEX} FOR $v WHERE m.project = $project LIMIT $limit) SCORE AS s
+       RETURN m.id AS id, s ORDER BY s DESC, id DESC`,
+      { v: toVector(vector2), project, limit }
+    );
+    return rows.map((row) => ({ id: Number(row.id), score: 2 * Number(row.s) - 1 }));
   }
   // --- knowledge ---
   activeKnowledge(project, limit) {
     return this.run(
       `MATCH (k:Knowledge) WHERE k.project = $project AND k.status = 'active'
-       RETURN k ORDER BY k.last_seen DESC, k.id DESC LIMIT $limit`,
+       RETURN k {.*, embedding: null} AS k ORDER BY k.last_seen DESC, k.id DESC LIMIT $limit`,
       { project, limit }
     ).map((row) => toMemory(row.k));
   }
@@ -3315,20 +3238,20 @@ var RelateMemoryStore = class _RelateMemoryStore {
       { project, limit }
     ).map((row) => ({ id: Number(row.id), kind: row.kind }));
   }
-  knowledgeForFile(project, path8) {
-    const key = fileKey(project, path8);
+  knowledgeForFile(project, path9) {
+    const key = fileKey(project, path9);
     const direct = this.run(
-      "MATCH (f:File {key: $key})<-[:APPLIES_TO]-(k) WHERE k.status = 'active' RETURN k, f.path AS via",
+      "MATCH (f:File {key: $key})<-[:APPLIES_TO]-(k) WHERE k.status = 'active' RETURN k {.*, embedding: null} AS k, f.path AS via",
       { key }
     );
     const viaEntity = this.run(
       `MATCH (f:File {key: $key})<-[:DEFINED_IN]-(e)<-[:APPLIES_TO]-(k)
-       WHERE k.status = 'active' RETURN k, e.name AS via`,
+       WHERE k.status = 'active' RETURN k {.*, embedding: null} AS k, e.name AS via`,
       { key }
     );
     const viaRename = this.run(
       `MATCH (f:File {key: $key})<-[:RENAMED_TO*1..${MAX_RENAMES}]-(old)<-[:APPLIES_TO]-(k)
-       WHERE k.status = 'active' RETURN k, old.path AS via`,
+       WHERE k.status = 'active' RETURN k {.*, embedding: null} AS k, old.path AS via`,
       { key }
     );
     const seen = /* @__PURE__ */ new Set();
@@ -3348,7 +3271,7 @@ var RelateMemoryStore = class _RelateMemoryStore {
       `MATCH (e:Entity) WHERE e.key IN $keys
        MATCH (e)<-[:APPLIES_TO]-(k)
        WHERE k.status = 'active'
-       RETURN k, e.name AS via`,
+       RETURN k {.*, embedding: null} AS k, e.name AS via`,
       { keys }
     );
     const seen = /* @__PURE__ */ new Set();
@@ -3366,13 +3289,13 @@ var RelateMemoryStore = class _RelateMemoryStore {
   }
   knowledgeInScope(project, scope) {
     const byId = /* @__PURE__ */ new Map();
-    for (const path8 of scope.files ?? []) {
-      for (const item of this.knowledgeForFile(project, path8)) byId.set(item.knowledge.id, item.knowledge);
+    for (const path9 of scope.files ?? []) {
+      for (const item of this.knowledgeForFile(project, path9)) byId.set(item.knowledge.id, item.knowledge);
     }
     const keys = (scope.entities ?? []).map((ref) => entityKey(project, ref));
     if (keys.length > 0) {
       for (const row of this.run(
-        "MATCH (e:Entity) WHERE e.key IN $keys MATCH (e)<-[:APPLIES_TO]-(k) WHERE k.status = 'active' RETURN k",
+        "MATCH (e:Entity) WHERE e.key IN $keys MATCH (e)<-[:APPLIES_TO]-(k) WHERE k.status = 'active' RETURN k {.*, embedding: null} AS k",
         { keys }
       )) {
         const knowledge = toMemory(row.k);
@@ -3387,7 +3310,7 @@ var RelateMemoryStore = class _RelateMemoryStore {
       `MATCH (m:Memory) WHERE m.id IN $ids
        MATCH (m)-[:TOUCHES|APPLIES_TO|MENTIONS]->(x)<-[:APPLIES_TO]-(k)
        WHERE k.id <> m.id AND k.status = 'active'
-       RETURN DISTINCT m.id AS seed, k, coalesce(x.path, x.name) AS via
+       RETURN DISTINCT m.id AS seed, k {.*, embedding: null} AS k, coalesce(x.path, x.name) AS via
        LIMIT $limit`,
       { ids: seedIds, limit }
     ).map((row) => ({ seedId: Number(row.seed), knowledge: toMemory(row.k), via: row.via }));
@@ -3412,7 +3335,7 @@ var RelateMemoryStore = class _RelateMemoryStore {
     const start = this.requireKnowledge(id2);
     const rows = this.run(
       `MATCH (k:Knowledge {id: $id})<-[:SUPERSEDES*1..${MAX_CHAIN}]-(h:Knowledge)
-       WHERE h.status <> 'superseded' RETURN h`,
+       WHERE h.status <> 'superseded' RETURN h {.*, embedding: null} AS h`,
       { id: id2 }
     );
     const head = rows.length > 0 ? toMemory(rows[0].h) : start;
@@ -3447,9 +3370,9 @@ var RelateMemoryStore = class _RelateMemoryStore {
       provenance.prompt = { sessionId: p.session_id, number: Number(p.number), text: p.text, createdAt: Number(p.created_at) };
     }
     const evidenceRows = [
-      ...this.run("MATCH (m:Memory {id: $id})-[r:SUPPORTED_BY]->(x:Memory) RETURN 'SUPPORTED_BY' AS type, x, r", { id: id2 }),
-      ...this.run("MATCH (m:Memory {id: $id})<-[r:CONTRADICTS]-(x:Memory) RETURN 'CONTRADICTS' AS type, x, r", { id: id2 }),
-      ...this.run("MATCH (m:Memory {id: $id})-[r:REFINES]->(x:Memory) RETURN 'REFINES' AS type, x, r", { id: id2 })
+      ...this.run("MATCH (m:Memory {id: $id})-[r:SUPPORTED_BY]->(x:Memory) RETURN 'SUPPORTED_BY' AS type, x {.*, embedding: null} AS x, r", { id: id2 }),
+      ...this.run("MATCH (m:Memory {id: $id})<-[r:CONTRADICTS]-(x:Memory) RETURN 'CONTRADICTS' AS type, x {.*, embedding: null} AS x, r", { id: id2 }),
+      ...this.run("MATCH (m:Memory {id: $id})-[r:REFINES]->(x:Memory) RETURN 'REFINES' AS type, x {.*, embedding: null} AS x, r", { id: id2 })
     ];
     provenance.evidence = evidenceRows.map((row) => {
       const rel = row.r.properties;
@@ -3530,7 +3453,7 @@ var RelateMemoryStore = class _RelateMemoryStore {
            UNWIND $files AS f
            MERGE (x:File {key: f.key}) ON CREATE SET x.project = $project, x.path = f.path
            MERGE (m)-[:APPLIES_TO]->(x)`,
-          { id: id2, project: knowledge.project, files: files2.map((path8) => ({ path: path8, key: fileKey(knowledge.project, path8) })) }
+          { id: id2, project: knowledge.project, files: files2.map((path9) => ({ path: path9, key: fileKey(knowledge.project, path9) })) }
         );
       }
       this.linkEntities(id2, knowledge.project, entities2, "APPLIES_TO");
@@ -3563,9 +3486,11 @@ var RelateMemoryStore = class _RelateMemoryStore {
       const rows = this.run("MATCH (n) RETURN n ORDER BY id(n) SKIP $skip LIMIT $limit", { skip, limit: EXPORT_PAGE });
       for (const row of rows) {
         const n = row.n;
-        write(JSON.stringify({ t: "node", id: n.elementId, labels: n.labels, props: n.properties }));
+        if (n.labels.includes("Meta") && n.properties.key === "embedding_model") continue;
+        const { embedding: _, ...props } = n.properties;
+        write(JSON.stringify({ t: "node", id: n.elementId, labels: n.labels, props }));
+        nodes++;
       }
-      nodes += rows.length;
       if (rows.length < EXPORT_PAGE) break;
     }
     let relationships = 0;
@@ -3667,6 +3592,9 @@ var RelateMemoryStore = class _RelateMemoryStore {
     this.db.checkpoint();
   }
 };
+function toVector(vector2) {
+  return new relate.CypherVector("FLOAT32", Array.from(vector2, (x) => Math.fround(x)));
+}
 function promptKey(sessionId, number) {
   return `${sessionId}#${number}`;
 }
@@ -3699,8 +3627,7 @@ function toEntity(node) {
     ...typeof p.defined_in === "string" ? { definedIn: p.defined_in } : {}
   };
 }
-function toMemory(node) {
-  const p = node.properties;
+function toMemory(p) {
   return {
     type: "knowledge",
     id: Number(p.id),
@@ -4125,8 +4052,15 @@ if (config.judge !== "extractor" && !useDecisions) log(`RELATE_MEMORY_JUDGE=${co
 var decisions = useDecisions ? new DecisionsJudge({ apiKey: config.openaiApiKey, log }) : void 0;
 var extractor = !decisions ? sdkExtractor : config.judge === "decisions-first" ? withFirstPass(sdkExtractor, decisions, log) : withJudge(sdkExtractor, decisions, log);
 var resolveProject = createProjectResolver();
-var vector = new VectorIndex(new LocalEmbedder(), config.vectorFile);
-var recall = new RecallService(store, { lexical: new LexicalIndex(), vector }, { log, probe: createCodeProbe() });
+var embedder = new LocalEmbedder();
+var vector = new VectorIndex(store, embedder);
+var recall = new RecallService(store, { vector }, { log, probe: createCodeProbe() });
+try {
+  const moved = importLegacyVectors(store, path8.join(config.dataDir, "vectors.bin"), embedder.dimensions);
+  if (moved > 0) log("embeddings moved into the store", { moved });
+} catch (err) {
+  log("could not move the old embeddings; they will be computed again", { error: String(err) });
+}
 var evolution = new EvolutionService(store, extractor, recall, {
   log,
   // For eval/judge-bench: the pairs a real store produces. Off unless a file is named.
@@ -4151,23 +4085,11 @@ var capture = new CaptureService(store, extractor, {
 });
 var token = randomBytes(24).toString("hex");
 var server = createServer({ capture, store, recall, evolution, resolveProject, token, log, captureEnabled: config.capture, readsAgentText });
-async function buildIndexes() {
-  const projects = /* @__PURE__ */ new Map();
-  for (let after = 0; ; ) {
-    const page = store.listMemories(after, 1e3);
-    if (page.length === 0) break;
-    for (const memory of page) projects.set(memory.id, memory.project);
-    after = page[page.length - 1].id;
-  }
-  const loaded = vector.load((id2) => projects.get(id2));
-  log("vectors loaded", { loaded, memories: projects.size });
-  await recall.rebuild();
-}
 server.listen(config.port, "127.0.0.1", () => {
   const port = server.address().port;
   fs6.writeFileSync(config.workerFile, JSON.stringify({ port, pid: process.pid, token, version: VERSION }), { mode: 384 });
   log("worker listening", { port, pid: process.pid, store: config.storePath, model: config.model, capture: config.capture });
-  buildIndexes().catch((err) => log("index build failed", { error: String(err) }));
+  recall.rebuild().catch((err) => log("embedding failed", { error: String(err) }));
 });
 var checkpointTimer = setInterval(() => {
   try {

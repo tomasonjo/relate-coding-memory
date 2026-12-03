@@ -18,12 +18,12 @@ import type {
   ScopedKnowledge,
   Session,
 } from "./types.ts";
+import type { SearchHit } from "./search.ts";
 
 /**
- * The system of record for the memory graph.
- *
- * Search by text or embedding is not part of this interface: it lives in
- * SearchIndex, which is derived from what this store holds.
+ * The system of record for the memory graph, including each memory's
+ * embedding. Turning text into an embedding is not part of it: SearchIndex
+ * does that and stores the result here.
  */
 export interface MemoryStore {
   // --- episodes ---
@@ -50,8 +50,21 @@ export interface MemoryStore {
   /** Memories recorded in a session, oldest first. */
   sessionMemories(sessionId: string): Memory[];
   recentMemories(project: string, limit: number): Memory[];
-  /** All memories with an id above `afterId`, in id order. Used to rebuild search indexes. */
+  /** All memories with an id above `afterId`, in id order. */
   listMemories(afterId: number, limit: number): Memory[];
+
+  // --- search by meaning ---
+  /**
+   * Prepares the vector index for embeddings of this model and size. If the store was embedded with
+   * another model, its embeddings are removed: vectors of two models cannot be compared.
+   */
+  useEmbeddings(model: string, dimensions: number): void;
+  /** Stores each memory's embedding on its node, in one transaction. */
+  setEmbeddings(entries: { id: number; vector: Float32Array }[]): void;
+  /** Memories with no embedding yet and an id above `afterId`, in id order. */
+  unembedded(afterId: number, limit: number): Memory[];
+  /** The project's memories nearest to this vector, most similar first, scored by cosine similarity. */
+  nearest(project: string, vector: Float32Array, limit: number): SearchHit[];
 
   // --- knowledge ---
   activeKnowledge(project: string, limit: number): KnowledgeMemory[];

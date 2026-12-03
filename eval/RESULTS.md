@@ -115,17 +115,21 @@ search pays the index cost but no model), the worker's HTTP and hook overhead
 ## Retrieval quality
 
 `node eval/retrieval/eval.ts`: 42 knowledge statements for an imaginary web
-shop, 30 queries, real local embedder (all-MiniLM-L6-v2).
+shop, 30 queries, real local embedder (all-MiniLM-L6-v2). The first two
+columns are the in-worker indexes search used until December 2026; the last is
+RelateDB's vector index alone, which replaced them (see "Search inside
+RelateDB").
 
-| Query set | Text only | Text plus vectors |
-|---|---|---|
-| Paraphrase (18 queries, few shared words): right answer first | 4 | 13 |
-| Paraphrase: right answer in top 3 | 10 | 17 |
-| Keyword (12 queries): right answer first | 12 | 12 |
+| Query set | Text only (BM25) | Text plus vectors | RelateDB vectors only |
+|---|---|---|---|
+| Paraphrase (18 queries, few shared words): right answer first | 4 | 13 | 15 |
+| Paraphrase: right answer in top 3 | 10 | 17 | 16 |
+| Keyword (12 queries): right answer first | 12 | 12 | 11 |
+| Keyword: right answer in top 3 | 12 | 12 | 12 |
 
 Superseded wording (6 cases where the query matches only the old text): the
-current version ranked first in 6 of 6, and the old version was always shown
-labelled as superseded, never unlabelled.
+current version ranked first in 6 of 6 in every setup, and the old version was
+always shown labelled as superseded, never unlabelled.
 
 ## Extraction
 
@@ -2381,6 +2385,76 @@ What this does not show:
   `verify.ts` was not run on the 77 new tasks.
 - Each store still holds one earlier session (three tasks have two), so
   retrieval among many memories is still not tested.
+
+## Search inside RelateDB
+
+Search moved into the store: each memory's embedding is a property of its node,
+searched with RelateDB's vector index filtered by project, and the in-worker
+BM25 index was removed. This needed `@relate/relate` 1.5.0.
+
+**The engine, 1.3.0 against 1.5.0.** The Phase 0 spike (`bench.ts load` on
+synthetic stores with a 384-dimension embedding on every memory), run again on
+both versions on the same machine:
+
+| At 50k memories (p50) | 1.3.0 | 1.5.0 |
+|---|---:|---:|
+| Vector top 10 | 67 ms | 9.6 ms |
+| Vector top 10, filtered by project and status | 70 ms | 12 ms |
+| Full-text top 10 | 1,149 ms | 1,150 ms |
+| Full-text filtered by project | 1,163 ms | refused (filter not in the index) |
+| Process memory after the queries | 1,518 MB | 644 MB |
+| Two-hop expansion | 467 ms | 314 ms |
+
+At 10k: vector top 10 in 2.2 ms against 12 ms, full text about 235 ms on both. The
+filtered vector search returned the same ten memories as an exact scan of the
+project (10 of 10). The index scores cosine similarity as (1 + cos) / 2; the
+store converts it back. A vector of the wrong size or of zeros is stored
+without an error and left out of the index, so the store refuses one of the
+wrong size.
+
+**The whole stack.** `eval/perf/bench.ts` with the hash embedder, the build
+before the change (1.3.0, embeddings in a sidecar file, BM25 in the worker)
+against after, on the same machine while a SWE-ContextBench run used it too.
+`ops` is 10 windows of mixed operations, each ending with a checkpoint:
+
+| | 10k before | 10k after | 50k before | 50k after |
+|---|---:|---:|---:|---:|
+| Search, end to end (`ops` p50) | 7.1 ms | 6.1 ms | 13.7 ms | 15.3 ms |
+| File context (`ops` p50) | 0.25 ms | 0.27 ms | 0.27 ms | 0.28 ms |
+| Read 5 memories by id (`ops` p50) | 0.33 ms | 0.33 ms | 0.34 ms | 0.34 ms |
+| Session start (`ops` p50) | 9.5 ms | 9.0 ms | 38 ms | 35 ms |
+| Checkpoint after a window (`ops` p50) | 0.17 s | 0.81 s | 0.67 s | 4.2 s |
+| Operations a second, checkpoints included | 1,545 | 1,014 | 1,026 | 731 |
+| On disk after `ops` (graph plus vector file) | 27 MB | 88 MB | 137 MB | 441 MB |
+| Worker memory after `ops` | 495 MB | 773 MB | 1,338 MB | 970 MB |
+| Worker start: open, then rebuild indexes (`cold`) | 0.08 s + 2.1 s | 0.33 s + 0 s | 0.34 s + 13.5 s | 1.6 s + 0 s |
+
+An upgrade moves the embeddings the earlier build kept in `vectors.bin` onto
+the nodes instead of computing them again: on a copy of the 10k store after
+`ops` (11,964 memories), the worker was listening 3 s after it was started,
+and a search through its HTTP route, query embedding included, took 20 ms.
+Computing them again with the real model took over two minutes, and searches
+waited about 3 s each for the embedder meanwhile.
+
+Reading a memory with its embedding took twice as long (0.70 ms for five
+against 0.30 ms); every read leaves it out (`m {.*, embedding: null}`), which
+is what brings reads back to the old times.
+
+A checkpoint costs more with embeddings in the store, and mostly by the size
+of the store, not by how much changed: on the 50k store one property write
+then a checkpoint took 1.25 s, against 0.65 s on a copy with the embeddings
+removed, and 0.16 s with nothing written. The worker checkpoints every five
+minutes, and the client is synchronous, so at 50k memories it stops answering
+hooks for about a second each time a write happened since the last one, longer
+after many writes.
+
+**What it does not show.** The retrieval eval has 42 items and 30 queries;
+vectors alone ranked one keyword query second that BM25 ranked first. A query
+that names an identifier or quotes an error message is matched only as far as
+the embedding model represents it, and nothing measures that on real memories.
+No benchmark with real sessions (read gate, memory Q&A, SWE-ContextBench) was
+repeated with this change. If the embedding model cannot be loaded, search
+finds nothing; before, BM25 still answered.
 
 ## Not evaluated
 

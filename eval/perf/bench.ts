@@ -12,7 +12,6 @@ import { performance } from "node:perf_hooks";
 import type { Embedder } from "../../src/core/search.ts";
 import type { Memory, NewMemory } from "../../src/core/types.ts";
 import { RecallService } from "../../src/pipeline/recall.ts";
-import { LexicalIndex } from "../../src/search/lexical.ts";
 import { VectorIndex } from "../../src/search/vectors.ts";
 import { RelateMemoryStore } from "../../src/store/relate-store.ts";
 
@@ -124,9 +123,8 @@ async function build(dir: string, n: number) {
   const { words, file, filesPerProject } = gen;
 
   const store = RelateMemoryStore.open(path.join(dir, "graph"));
-  const lexical = new LexicalIndex();
-  const vector = new VectorIndex(new HashEmbedder(), path.join(dir, "vectors.bin"));
-  const recall = new RecallService(store, { lexical, vector });
+  const vector = new VectorIndex(store, new HashEmbedder());
+  const recall = new RecallService(store, { vector });
 
   const writeMs: number[] = [];
   const tLoad = performance.now();
@@ -154,17 +152,16 @@ async function build(dir: string, n: number) {
     checkpoint_ms: round(checkpointMs),
     knowledge_for_file: await timed(200, () => store.knowledgeForFile(project(), file(Math.floor(q() * filesPerProject)))),
     session_context: await timed(50, () => recall.sessionContext(project())),
-    lexical_search: await timed(100, () => lexical.search(`${mid()} ${mid()} ${mid()}`, { project: project(), limit: 30 })),
     vector_search: await timed(100, () => vector.search(`${mid()} ${mid()} ${mid()}`, { project: project(), limit: 30 })),
     recall_search_end_to_end: await timed(100, () => recall.search(project(), `${mid()} ${mid()} ${mid()}`)),
     rss_mb: rssMb(),
-    vectors_file_mb: round(fs.statSync(path.join(dir, "vectors.bin")).size / 1048576),
+    graph_mb: dirSizeMb(path.join(dir, "graph")),
   };
   console.log(JSON.stringify(result, null, 2));
   process.exit(0);
 }
 
-/** What the worker does on start: open the store, load vectors, rebuild the text index. */
+/** What the worker does on start: open the store, then embed what has no embedding (here, nothing). */
 async function cold(dir: string) {
   const t0 = performance.now();
   const store = RelateMemoryStore.open(path.join(dir, "graph"));
@@ -174,19 +171,14 @@ async function cold(dir: string) {
   const firstContextMs = performance.now() - t1;
 
   const t2 = performance.now();
-  const projects = new Map<number, string>();
-  for (let after = 0; ; ) {
-    const page = store.listMemories(after, 1000);
-    if (page.length === 0) break;
-    for (const m of page) projects.set(m.id, m.project);
-    after = page[page.length - 1].id;
-  }
-  const vector = new VectorIndex(new HashEmbedder(), path.join(dir, "vectors.bin"));
-  const loaded = vector.load((id) => projects.get(id));
-  const recall = new RecallService(store, { lexical: new LexicalIndex(), vector });
+  const recall = new RecallService(store, { vector: new VectorIndex(store, new HashEmbedder()) });
   await recall.rebuild();
   const indexMs = performance.now() - t2;
-  console.log(JSON.stringify({ memories: projects.size, store_open_ms: round(openMs), first_context_query_ms: round(firstContextMs), context_rows: context, index_rebuild_ms: round(indexMs), vectors_loaded: loaded, rss_mb: rssMb() }));
+  const t3 = performance.now();
+  await recall.search("alpha", "cold first search");
+  const firstSearchMs = performance.now() - t3;
+  const memories = store.stats().memories;
+  console.log(JSON.stringify({ memories, store_open_ms: round(openMs), first_context_query_ms: round(firstContextMs), context_rows: context, embedding_catch_up_ms: round(indexMs), first_search_ms: round(firstSearchMs), rss_mb: rssMb() }));
   process.exit(0);
 }
 
@@ -236,9 +228,7 @@ async function ops(dir: string, total: number) {
   // New writes come from another seed, so they are not copies of what the build loaded.
   const gen = generator(startMemories, 4242);
   for (const project of PROJECTS) gen.active[project] = store.activeKnowledge(project, 100_000).map((k) => k.id);
-  const vector = new VectorIndex(new HashEmbedder(), path.join(dir, "vectors.bin"));
-  vector.load((id) => projects.get(id));
-  const recall = new RecallService(store, { lexical: new LexicalIndex(), vector });
+  const recall = new RecallService(store, { vector: new VectorIndex(store, new HashEmbedder()) });
   await recall.rebuild();
 
   const q = rng(7);
@@ -332,7 +322,6 @@ async function ops(dir: string, total: number) {
     checkpoint_ms: { p50: round(pct(checkpoints, 50)), max: round(Math.max(...checkpoints)) },
     rss_mb_end: rssMb(),
     graph_mb_end: dirSizeMb(path.join(dir, "graph")),
-    vectors_mb_end: round(fs.statSync(path.join(dir, "vectors.bin")).size / 1048576),
     windows,
   };
   fs.writeFileSync(path.join(dir, `ops-${total}.json`), JSON.stringify(result, null, 2));

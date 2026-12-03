@@ -2,6 +2,7 @@
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import type { AddressInfo } from "node:net";
+import path from "node:path";
 import { loadConfig, VERSION } from "../config.ts";
 import { MemoryStoreError } from "../core/store.ts";
 import { AgentSdkExtractor } from "../extract/agent-sdk.ts";
@@ -11,8 +12,7 @@ import { HOSTS } from "../hosts/index.ts";
 import { CaptureService, REPLACED_BY_SESSION } from "../pipeline/capture.ts";
 import { EvolutionService } from "../pipeline/evolution.ts";
 import { RecallService } from "../pipeline/recall.ts";
-import { LexicalIndex } from "../search/lexical.ts";
-import { VectorIndex } from "../search/vectors.ts";
+import { importLegacyVectors, VectorIndex } from "../search/vectors.ts";
 import { RelateMemoryStore } from "../store/relate-store.ts";
 import { createCodeProbe } from "./code.ts";
 import { changedSince, detectRenames } from "./git.ts";
@@ -47,8 +47,16 @@ const decisions = useDecisions ? new DecisionsJudge({ apiKey: config.openaiApiKe
 // "decisions-first": the fast judge clears what is unrelated, and the extraction model judges the rest.
 const extractor = !decisions ? sdkExtractor : config.judge === "decisions-first" ? withFirstPass(sdkExtractor, decisions, log) : withJudge(sdkExtractor, decisions, log);
 const resolveProject = createProjectResolver();
-const vector = new VectorIndex(new LocalEmbedder(), config.vectorFile);
-const recall = new RecallService(store, { lexical: new LexicalIndex(), vector }, { log, probe: createCodeProbe() });
+const embedder = new LocalEmbedder();
+const vector = new VectorIndex(store, embedder);
+const recall = new RecallService(store, { vector }, { log, probe: createCodeProbe() });
+// Embeddings were once kept in this file beside the store, made by the same model. They live on the memories' nodes now.
+try {
+  const moved = importLegacyVectors(store, path.join(config.dataDir, "vectors.bin"), embedder.dimensions);
+  if (moved > 0) log("embeddings moved into the store", { moved });
+} catch (err) {
+  log("could not move the old embeddings; they will be computed again", { error: String(err) });
+}
 const evolution = new EvolutionService(store, extractor, recall, {
   log,
   // For eval/judge-bench: the pairs a real store produces. Off unless a file is named.
@@ -77,25 +85,13 @@ const capture = new CaptureService(store, extractor, {
 const token = randomBytes(24).toString("hex");
 const server = createServer({ capture, store, recall, evolution, resolveProject, token, log, captureEnabled: config.capture, readsAgentText });
 
-/** Search indexes are rebuilt from the store behind the listening server; context injection does not wait for them. */
-async function buildIndexes(): Promise<void> {
-  const projects = new Map<number, string>();
-  for (let after = 0; ; ) {
-    const page = store.listMemories(after, 1000);
-    if (page.length === 0) break;
-    for (const memory of page) projects.set(memory.id, memory.project);
-    after = page[page.length - 1].id;
-  }
-  const loaded = vector.load((id) => projects.get(id));
-  log("vectors loaded", { loaded, memories: projects.size });
-  await recall.rebuild();
-}
-
 server.listen(config.port, "127.0.0.1", () => {
   const port = (server.address() as AddressInfo).port;
   fs.writeFileSync(config.workerFile, JSON.stringify({ port, pid: process.pid, token, version: VERSION }), { mode: 0o600 });
   log("worker listening", { port, pid: process.pid, store: config.storePath, model: config.model, capture: config.capture });
-  buildIndexes().catch((err) => log("index build failed", { error: String(err) }));
+  // Memories stored without an embedding (one that failed, or a store from before embeddings were kept in it) are embedded
+  // behind the listening server; context injection does not wait for them.
+  recall.rebuild().catch((err) => log("embedding failed", { error: String(err) }));
 });
 
 const checkpointTimer = setInterval(() => {

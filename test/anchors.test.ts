@@ -11,7 +11,7 @@ import { CaptureService } from "../src/pipeline/capture.ts";
 import { EvolutionService } from "../src/pipeline/evolution.ts";
 import { memoryLine } from "../src/pipeline/format.ts";
 import { RecallService } from "../src/pipeline/recall.ts";
-import { LexicalIndex } from "../src/search/lexical.ts";
+import { wordIndex } from "./embedder.ts";
 import { RelateMemoryStore } from "../src/store/relate-store.ts";
 import { createCodeProbe } from "../src/worker/code.ts";
 
@@ -115,7 +115,7 @@ test("memories that rest on a session's edits carry its lines, and a checkout wi
     assert.deepEqual(rule.anchors, trap.anchors);
     assert.equal(fact.anchors, undefined, "a fact learned by reading rests on no edit");
 
-    const recall = new RecallService(store, { lexical: new LexicalIndex() }, { probe: createCodeProbe() });
+    const recall = new RecallService(store, { vector: wordIndex(store) }, { probe: createCodeProbe() });
     // The checkout has the file, but without the edit.
     writeFileSync(path.join(root, "artist.py"), "");
     const absent = recall.sessionContext("mpl", { root }) ?? "";
@@ -312,7 +312,7 @@ test("a fact learned by reading rests on the lines it quoted, and a checkout wit
 
     const fs = await import("node:fs");
     fs.mkdirSync(path.join(root, "sitemaps"));
-    const recall = new RecallService(store, { lexical: new LexicalIndex() }, { probe: createCodeProbe() });
+    const recall = new RecallService(store, { vector: wordIndex(store) }, { probe: createCodeProbe() });
     // This checkout has an older view that reads an attribute instead.
     writeFileSync(path.join(root, "sitemaps", "views.py"), "def index(request, sitemaps):\n    site_lastmod = getattr(site, 'latest_lastmod', None)\n");
     const older = recall.sessionContext("mpl", { root }) ?? "";

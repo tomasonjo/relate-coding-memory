@@ -10,7 +10,7 @@ import { runTool, serverInstructions, TOOLS } from "../src/mcp/tools.ts";
 import { CaptureService } from "../src/pipeline/capture.ts";
 import { EvolutionService } from "../src/pipeline/evolution.ts";
 import { RecallService } from "../src/pipeline/recall.ts";
-import { LexicalIndex } from "../src/search/lexical.ts";
+import { wordIndex } from "./embedder.ts";
 import { RelateMemoryStore } from "../src/store/relate-store.ts";
 import { createServer } from "../src/worker/server.ts";
 
@@ -28,7 +28,7 @@ const extractor: Extractor = {
 
 async function start(options: { captureEnabled?: boolean; readsAgentText?: (host: string) => boolean } = {}) {
   const store = RelateMemoryStore.open(":memory:");
-  const recall = new RecallService(store, { lexical: new LexicalIndex() });
+  const recall = new RecallService(store, { vector: wordIndex(store) });
   const capture = new CaptureService(store, extractor, { batchSize: 2, onMemoryStored: (m) => recall.index(m), onSessionEnd: (id) => recall.forgetSession(id) });
   const resolveProject = (cwd: string) => ({ root: cwd, project: path.basename(cwd) });
   const evolution = new EvolutionService(store, extractor, recall);
@@ -154,7 +154,7 @@ test("memory tools work end to end against the worker", async () => {
 
     const found = await tool("search", { query: "cached totals" });
     assert.match(found.text, /^1 memories for "cached totals"/);
-    assert.match(found.text, /\[gotcha #1\] Cart totals are cached per price version\n  \d{4}-\d\d-\d\d · matches the words/);
+    assert.match(found.text, /\[gotcha #1\] Cart totals are cached per price version\n  \d{4}-\d\d-\d\d · similar in meaning/);
     assert.equal((await tool("search", { query: "kubernetes" })).text, 'No memories found for "kubernetes".');
 
     assert.match((await tool("get", { ids: [1] })).text, /Rationale: Prices change\./);

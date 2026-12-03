@@ -3,11 +3,11 @@
 // A small hand-written knowledge base for an imaginary web shop, queried two ways:
 // with the wording a developer would use that shares few words with the stored
 // text ("paraphrase"), and with the stored terms themselves ("keyword").
-// Compares text search alone against text plus vectors, and checks that a
-// query matching superseded wording returns the current version first.
+// Search is RelateDB's vector index alone; the numbers for the in-worker text
+// index it replaced, alone and fused with vectors, are in eval/RESULTS.md. Also
+// checks that a query matching superseded wording returns the current version first.
 import { LocalEmbedder } from "../../src/embed/local.ts";
 import { RecallService } from "../../src/pipeline/recall.ts";
-import { LexicalIndex } from "../../src/search/lexical.ts";
 import { VectorIndex } from "../../src/search/vectors.ts";
 import { RelateMemoryStore } from "../../src/store/relate-store.ts";
 
@@ -98,14 +98,12 @@ const SUPERSEDED: { old: string; current: string; query: string }[] = [
 async function run() {
   const store = RelateMemoryStore.open(":memory:");
   const embedder = new LocalEmbedder();
-  const lexicalOnly = new RecallService(store, { lexical: new LexicalIndex() });
-  const hybrid = new RecallService(store, { lexical: new LexicalIndex(), vector: new VectorIndex(embedder) });
+  const recall = new RecallService(store, { vector: new VectorIndex(store, embedder) });
 
   const idOf = new Map<string, number>();
   const add = (statement: string) => {
     const memory = store.addMemory({ type: "knowledge", kind: "decision", project: P, title: statement.slice(0, 80), narrative: "", statement });
-    lexicalOnly.index(memory);
-    hybrid.index(memory);
+    recall.index(memory);
     return memory.id;
   };
   for (const [key, statement] of KNOWLEDGE) idOf.set(key, add(statement));
@@ -113,7 +111,7 @@ async function run() {
     const oldId = add(item.old);
     store.supersede(idOf.get(item.current) as number, oldId, { confidence: 0.9, source: "llm", reason: "eval" });
   }
-  await hybrid.idle();
+  await recall.idle();
 
   const score = async (recall: RecallService, kind: string) => {
     const queries = QUERIES.filter((q) => q.kind === kind);
@@ -147,9 +145,10 @@ async function run() {
   const report = {
     knowledge_items: KNOWLEDGE.length + SUPERSEDED.length,
     embedder: embedder.model,
-    paraphrase: { text_only: await score(lexicalOnly, "paraphrase"), text_plus_vectors: await score(hybrid, "paraphrase") },
-    keyword: { text_only: await score(lexicalOnly, "keyword"), text_plus_vectors: await score(hybrid, "keyword") },
-    superseded_wording: { text_only: await currency(lexicalOnly), text_plus_vectors: await currency(hybrid) },
+    search: "RelateDB vector index",
+    paraphrase: await score(recall, "paraphrase"),
+    keyword: await score(recall, "keyword"),
+    superseded_wording: await currency(recall),
   };
   console.log(JSON.stringify(report, null, 2));
   process.exit(0);
