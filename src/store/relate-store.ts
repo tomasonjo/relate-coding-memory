@@ -593,12 +593,18 @@ export class RelateMemoryStore implements MemoryStore {
     )) {
       if (typeof row.reason === "string") reasons.set(Number(row.id), row.reason);
     }
+    const retracted = new Map<number, string>();
+    for (const row of this.run("MATCH (x:Knowledge) WHERE x.id IN $ids AND x.status = 'retracted' RETURN x.id AS id, x.retracted_reason AS reason", { ids })) {
+      if (typeof row.reason === "string") retracted.set(Number(row.id), row.reason);
+    }
     return this.getMemories(ids)
       .sort((a, b) => a.validFrom - b.validFrom || a.id - b.id)
       .map((knowledge) => {
         const entry: HistoryEntry = { knowledge };
         const reason = reasons.get(knowledge.id);
         if (reason !== undefined) entry.supersededBecause = reason;
+        const retractedBecause = retracted.get(knowledge.id);
+        if (retractedBecause !== undefined) entry.retractedBecause = retractedBecause;
         return entry;
       });
   }

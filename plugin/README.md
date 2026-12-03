@@ -26,8 +26,9 @@ Reading costs no model call. Hooks put memory in front of the agent at the
 moment it applies: at session start, before a file is touched, before a shell
 command runs and after a call fails. MCP tools answer when the agent asks.
 
-Status: early. It works end to end, and no benefit on task success has been
-measured yet; see [the benchmark](#swe-contextbench) and
+Status: early. It works end to end. On the 97 tasks of SWE-ContextBench it
+solved 40 against 31 without a plugin, in one run of each that has not been
+repeated; see [the benchmark](#swe-contextbench) and
 [Limitations](#limitations).
 
 - [The plugin](#the-plugin): [install](#install), [other agents](#other-agents), [what the agent sees](#what-the-agent-sees)
@@ -57,12 +58,12 @@ The plugin does three things:
 Requires Node 22.18 or newer, npm, and Claude Code. Inside Claude Code:
 
 ```
-/plugin marketplace add /path/to/this/repo
+/plugin marketplace add tomasonjo/relate-coding-memory
 /plugin install relate-coding-memory@relate-coding-memory
 ```
 
-The first line also takes the GitHub path, `tomasonjo/relate-coding-memory`.
-Only the local-folder route has been tested.
+The first line also takes the path of a local clone of this repository. That
+is the route that has been tested; installing from GitHub has not.
 
 The plugin folder ships its JavaScript pre-built. Three packages with native
 code (RelateDB, the embedding runtime and the Claude Agent SDK) cannot be
@@ -72,10 +73,11 @@ download is about 930 MB on disk. Until it finishes, the session shows a notice
 and memory is off; nothing else is affected.
 
 No configuration is required. Extraction calls Claude through the Claude Agent
-SDK; set `ANTHROPIC_API_KEY` for it. On a machine already logged in to Claude
-Code the SDK used that login in testing, but Anthropic's Agent SDK
-documentation says third-party products may not offer claude.ai login without
-approval, so treat the API key as the supported route.
+SDK, which uses the login Claude Code already has on the machine. Set
+`ANTHROPIC_API_KEY` to have extraction billed to an API account, and when you
+distribute something built on this: Anthropic's Agent SDK documentation says
+third-party products may not offer claude.ai login without approval, so the
+API key is the route it points to.
 
 ### Other agents
 
@@ -166,9 +168,14 @@ Recorded by relate-coding-memory from earlier sessions. It can be out of date: c
 
 ## Not in the code now
 - [decision #31] Failed payment webhooks are retried three times with backoff. — src/webhooks.ts
+
+For relate-coding-memory: when you choose between approaches, run into a trap or a surprise, or get a failing command to work, say why or what fixed it in one short line before moving on.
 ```
 
-And before a file is opened, or a command is run:
+The last line is not memory. It asks the agent to say why in its own words,
+which extraction then reads (see [Hooks](#hooks)).
+
+Before a file is opened or a command is run, and after a call fails:
 
 ```
 Memory about src/tax.ts (recorded in earlier sessions; verify against the code):
@@ -176,6 +183,9 @@ Memory about src/tax.ts (recorded in earlier sessions; verify against the code):
 
 Memory about running `npm test` (recorded in earlier sessions; verify before relying on it):
 - [procedure #2] Run the whole test suite from the project root with: SHOP_ENV=test npm test
+
+Memory about this failure (recorded in earlier sessions; it may be a different cause, so check):
+- [procedure #2] Run the whole test suite from the project root with: SHOP_ENV=test npm test (seen with: npm test)
 ```
 
 Memory is checked against the code in front of the agent. Knowledge that holds
@@ -766,4 +776,4 @@ The two `eval/llm` scripts make about 70 small model calls in total.
 
 ## License
 
-Apache-2.0.
+[Apache-2.0](LICENSE).

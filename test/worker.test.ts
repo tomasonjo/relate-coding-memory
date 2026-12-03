@@ -174,6 +174,7 @@ test("memory tools work end to end against the worker", async () => {
 
     // Errors reach the agent as readable text, not a crash.
     assert.deepEqual(await tool("why", { id: 999 }), { text: "Memory 999 does not exist.", isError: true });
+    assert.match((await tool("history", { id: 1 })).text, /\(RETRACTED\).*\n  retracted because: caching was removed\nNo earlier or later versions recorded\./);
     assert.deepEqual(await tool("retract", { id: 1, reason: "again" }), { text: "Memory 1 is already retracted.", isError: true });
     assert.equal((await tool("remember", { statement: "x", kind: "rumour" })).isError, true);
     assert.equal((await tool("get", { ids: [] })).isError, true);

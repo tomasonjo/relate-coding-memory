@@ -2557,11 +2557,13 @@ function formatProvenance(p) {
   return lines.join("\n");
 }
 function formatHistory(entries) {
-  if (entries.length === 1) return `${memoryLine(entries[0].knowledge, 400)}
+  const retracted = (entry) => entry.retractedBecause ? `
+  retracted because: ${entry.retractedBecause}` : "";
+  if (entries.length === 1) return `${memoryLine(entries[0].knowledge, 400)}${retracted(entries[0])}
 No earlier or later versions recorded.`;
   const lines = entries.map((entry) => {
-    const because = entry.supersededBecause ? `
-  replaced because: ${entry.supersededBecause}` : "";
+    const because = (entry.supersededBecause ? `
+  replaced because: ${entry.supersededBecause}` : "") + retracted(entry);
     return `- ${day(entry.knowledge.validFrom)} ${memoryLine(entry.knowledge, 400)}${because}`;
   });
   return ["Oldest to newest:", ...lines].join("\n");
@@ -3359,10 +3361,16 @@ var RelateMemoryStore = class _RelateMemoryStore {
     )) {
       if (typeof row.reason === "string") reasons.set(Number(row.id), row.reason);
     }
+    const retracted = /* @__PURE__ */ new Map();
+    for (const row of this.run("MATCH (x:Knowledge) WHERE x.id IN $ids AND x.status = 'retracted' RETURN x.id AS id, x.retracted_reason AS reason", { ids })) {
+      if (typeof row.reason === "string") retracted.set(Number(row.id), row.reason);
+    }
     return this.getMemories(ids).sort((a, b) => a.validFrom - b.validFrom || a.id - b.id).map((knowledge) => {
       const entry = { knowledge };
       const reason = reasons.get(knowledge.id);
       if (reason !== void 0) entry.supersededBecause = reason;
+      const retractedBecause = retracted.get(knowledge.id);
+      if (retractedBecause !== void 0) entry.retractedBecause = retractedBecause;
       return entry;
     });
   }

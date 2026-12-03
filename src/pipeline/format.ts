@@ -192,9 +192,10 @@ export function formatProvenance(p: Provenance): string {
 }
 
 export function formatHistory(entries: HistoryEntry[]): string {
-  if (entries.length === 1) return `${memoryLine(entries[0].knowledge, 400)}\nNo earlier or later versions recorded.`;
+  const retracted = (entry: HistoryEntry): string => (entry.retractedBecause ? `\n  retracted because: ${entry.retractedBecause}` : "");
+  if (entries.length === 1) return `${memoryLine(entries[0].knowledge, 400)}${retracted(entries[0])}\nNo earlier or later versions recorded.`;
   const lines = entries.map((entry) => {
-    const because = entry.supersededBecause ? `\n  replaced because: ${entry.supersededBecause}` : "";
+    const because = (entry.supersededBecause ? `\n  replaced because: ${entry.supersededBecause}` : "") + retracted(entry);
     return `- ${day(entry.knowledge.validFrom)} ${memoryLine(entry.knowledge, 400)}${because}`;
   });
   return ["Oldest to newest:", ...lines].join("\n");

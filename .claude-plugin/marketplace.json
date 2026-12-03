@@ -11,7 +11,7 @@
       "name": "relate-coding-memory",
       "version": "0.0.1",
       "source": "./plugin",
-      "description": "Memory across sessions for Claude Code, stored as a graph: remembers what was done and what currently holds."
+      "description": "Memory across sessions for coding agents, stored as a graph: keeps what the repository's history does not hold, and what currently holds."
     }
   ]
 }

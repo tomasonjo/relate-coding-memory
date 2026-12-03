@@ -184,4 +184,6 @@ export interface HistoryEntry {
   knowledge: KnowledgeMemory;
   /** Why the next item in the chain replaced this one. */
   supersededBecause?: string;
+  /** The reason given when this item was retracted. */
+  retractedBecause?: string;
 }
