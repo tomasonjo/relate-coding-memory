@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { createProjectResolver } from "../src/worker/project.ts";
 
 test("subdirectories and linked worktrees of a repository are one project", () => {
-  const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "relate-memory-project-")));
+  const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "relate-coding-memory-project-")));
   try {
     const repo = path.join(tmp, "shop");
     const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { stdio: "ignore" });

@@ -9,7 +9,7 @@ import { MCP_SERVER } from "./hosts/shared.ts";
 import { callWorker } from "./worker/client.ts";
 import { installPaths, missingPackages } from "./worker/runtime.ts";
 
-const USAGE = `relate-memory <command>
+const USAGE = `relate-coding-memory <command>
 
   status           what the store holds and where it lives
   project [on|off] whether sessions in this directory's project are recorded, and the switch for it
@@ -64,7 +64,7 @@ async function main(): Promise<number> {
   // The worker owns the store, so every command goes through it (and starts it if needed).
   if (command === "status") {
     const reply = await callWorker("/v1/status", {}, 10_000);
-    console.log(`relate-memory ${String(reply.version)}, schema ${String(reply.schema)}`);
+    console.log(`relate-coding-memory ${String(reply.version)}, schema ${String(reply.schema)}`);
     console.log(`data: ${loadConfig().dataDir}`);
     for (const [key, value] of Object.entries(reply.stats as Record<string, number>)) console.log(`${key.replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`)}: ${value}`);
     return 0;

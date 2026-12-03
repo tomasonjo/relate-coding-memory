@@ -1,9 +1,9 @@
-# claude-mem's read-gate eval, run on relate-memory
+# claude-mem's read-gate eval, run on relate-coding-memory
 
 claude-mem ships one eval that runs real Claude Code sessions: the File Read
 Gate suite in `tests/evals/read-gate` of its repository, driven by
 `claude plugin eval`. This folder runs the same fixture files, prompts, seeded
-memories and answer graders against relate-memory, with a no-plugin arm beside
+memories and answer graders against relate-coding-memory, with a no-plugin arm beside
 it.
 
 ```bash
@@ -47,7 +47,7 @@ memory.
 | `small-file` | `gate-off-small-file` | The same for `rate-calculator.ts` (513 lines, 19 KB). `answer-rate`, `answer-minimum`, `read-used` |
 | `edits-file` | `gate-on-edits-file` | Look over the large file, then change one number. `edited`, `old-value-gone` |
 
-relate-memory has no gate, so each question is one case rather than a gate-on
+relate-coding-memory has no gate, so each question is one case rather than a gate-on
 and gate-off pair, and the graders about the gate itself (`read-blocked`,
 `not-blocked`) are left out. Each case runs with the plugin and without any
 plugin (`--ablation with-without`).
@@ -69,11 +69,11 @@ at start in [results/session-context.txt](results/session-context.txt).
 
 | Case | Arm | Graders passed | Mean turns | Memory tool calls | Mean cache write / read | Mean cost |
 | --- | --- | --- | ---: | ---: | --- | ---: |
-| `large-file` | relate-memory | 3/3 on all | 3.7 | 0.7 | 32,326 / 57,655 | $0.149 |
+| `large-file` | relate-coding-memory | 3/3 on all | 3.7 | 0.7 | 32,326 / 57,655 | $0.149 |
 | `large-file` | no plugin | 3/3 on all | 3.0 | 0 | 30,914 / 54,831 | $0.143 |
-| `small-file` | relate-memory | 3/3 on all | 2.7 | 0.7 | 14,971 / 20,696 | $0.076 |
+| `small-file` | relate-coding-memory | 3/3 on all | 2.7 | 0.7 | 14,971 / 20,696 | $0.076 |
 | `small-file` | no plugin | 3/3 on all | 2.0 | 0 | 13,888 / 19,325 | $0.073 |
-| `edits-file` | relate-memory | 3/3 on all | 3.0 | 0 | 5,027 / 33,659 | $0.028 |
+| `edits-file` | relate-coding-memory | 3/3 on all | 3.0 | 0 | 5,027 / 33,659 | $0.028 |
 | `edits-file` | no plugin | 3/3 on all | 3.0 | 0 | 4,525 / 31,534 | $0.026 |
 
 Two runs earlier the same day, with the instruction "Before changing a file,
@@ -82,9 +82,9 @@ Two runs earlier the same day, with the instruction "Before changing a file,
 
 | Case | Arm | Mean turns | Memory tool calls | Mean cost |
 | --- | --- | ---: | ---: | ---: |
-| `large-file` | relate-memory | 3.3 and 4.0 | 0.3 and 1.0 | $0.149 and $0.149 |
-| `small-file` | relate-memory | 3.0 and 3.0 | 1.0 and 1.0 | $0.077 and $0.077 |
-| `edits-file` | relate-memory | 4.3 and 5.0 | 1.0 and 1.0 | $0.098 and $0.165 |
+| `large-file` | relate-coding-memory | 3.3 and 4.0 | 0.3 and 1.0 | $0.149 and $0.149 |
+| `small-file` | relate-coding-memory | 3.0 and 3.0 | 1.0 and 1.0 | $0.077 and $0.077 |
+| `edits-file` | relate-coding-memory | 4.3 and 5.0 | 1.0 and 1.0 | $0.098 and $0.165 |
 | `edits-file` | no plugin | 3.0 and 3.0 | 0 | $0.029 and $0.026 |
 
 The run of 2026-11-26 (Claude Code 2.1.325, $1.47), when the memory tools
@@ -92,11 +92,11 @@ were not loaded upfront and the server gave no instructions:
 
 | Case | Arm | Mean turns | Mean cache write / read | Mean cost |
 | --- | --- | ---: | --- | ---: |
-| `large-file` | relate-memory | 3.0 | 32,327 / 54,474 | $0.149 |
+| `large-file` | relate-coding-memory | 3.0 | 32,327 / 54,474 | $0.149 |
 | `large-file` | no plugin | 3.0 | 30,703 / 53,836 | $0.142 |
-| `small-file` | relate-memory | 2.0 | 14,512 / 19,165 | $0.074 |
+| `small-file` | relate-coding-memory | 2.0 | 14,512 / 19,165 | $0.074 |
 | `small-file` | no plugin | 2.0 | 13,822 / 18,686 | $0.072 |
-| `edits-file` | relate-memory | 3.0 | 5,161 / 30,623 | $0.028 |
+| `edits-file` | relate-coding-memory | 3.0 | 5,161 / 30,623 | $0.028 |
 | `edits-file` | no plugin | 3.0 | 4,659 / 30,743 | $0.027 |
 
 claude-mem's published numbers for the same questions (its README, 2026-10-06,
@@ -130,7 +130,7 @@ Reading it:
   memory Q&A the same instruction is what makes the agent ask at all.
 - **claude-mem's gate is the only thing here that saves money**, and only on
   the large file: by its own numbers, 38% cheaper than its gate-off arm, for
-  four more turns. relate-memory has nothing like it.
+  four more turns. relate-coding-memory has nothing like it.
 - The runs come from different days and Claude Code versions, so differences
   of a few cents between the tables are not evidence of anything. A
   controlled comparison needs claude-mem's own arms run on the same machine
@@ -153,7 +153,7 @@ sessions.
 ## Notes on the harness
 
 - Each run works in `<sandbox>/home/cwd`, and the harness makes `home` a git
-  repository. relate-memory therefore sees the project as `home` and the fixture
+  repository. relate-coding-memory therefore sees the project as `home` and the fixture
   under `cwd/`, and the seeds are written that way.
 - `--keep-temp` is passed because a run's token counts are only in its trace,
   inside the sandbox. The traces are copied to `runs/<timestamp>/traces/`; the

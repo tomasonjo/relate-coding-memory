@@ -91,7 +91,7 @@ function relateWorker(ws: Workspace): { url: string; headers: Record<string, str
 const relate: Arm = {
   name: "relate",
   plugin: path.join(REPO, "src/hosts/claude-code"),
-  tools: ["mcp__plugin_relate-memory_memory__*"],
+  tools: ["mcp__plugin_relate-coding-memory_memory__*"],
   // A replay does not touch the working tree, so an edit made through the shell would not be seen: every turn is extracted, as when the sessions were recorded.
   env: (ws) => ({ RELATE_MEMORY_DATA_DIR: ws.data, RELATE_MEMORY_MODEL: MEMORY_MODEL, RELATE_MEMORY_EXTRACT: "always" }),
   async settle(ws) {
@@ -262,7 +262,7 @@ const summary: Arm = {
     return ["A summary of an earlier session in this repository, on a related task. Its changes may not be in this checkout.", "", ...notes].join("\n");
   },
 };
-/** relate-memory with one kind of scope switched off in the store: knowledge links to no entities, or to no files. */
+/** relate-coding-memory with one kind of scope switched off in the store: knowledge links to no entities, or to no files. */
 const relateLinks = (links: "no-entities" | "no-files"): Arm => ({ ...relate, name: `relate-${links}`, env: (ws) => ({ ...relate.env(ws), RELATE_MEMORY_LINKS: links }) });
 export const ARMS: Record<string, Arm> = {
   none,
@@ -350,7 +350,7 @@ export interface Trace {
   plugins: string[];
   /** MCP tools the solver could see that do not belong to the arm's plugin; should be empty. */
   strayMcpTools: string[];
-  /** What the plugin put in front of the solver at session start. The line counts are of relate-memory's sections. */
+  /** What the plugin put in front of the solver at session start. The line counts are of relate-coding-memory's sections. */
   startContext?: { chars: number; holds: number; disputed: number; absent: number };
 }
 
@@ -372,7 +372,7 @@ export function readTrace(file: string): Trace {
     }
     if (event.type === "system" && event.subtype === "init") {
       trace.plugins = ((event.plugins as { name: string; path: string }[]) ?? []).filter((p) => p.path !== "builtin").map((p) => p.name);
-      trace.strayMcpTools = ((event.tools as string[]) ?? []).filter((tool) => tool.startsWith("mcp__") && !/^mcp__plugin_(relate-memory|claude-mem)_/.test(tool));
+      trace.strayMcpTools = ((event.tools as string[]) ?? []).filter((tool) => tool.startsWith("mcp__") && !/^mcp__plugin_(relate-coding-memory|claude-mem)_/.test(tool));
     } else if (event.type === "system" && event.subtype === "hook_response" && trace.startContext === undefined) {
       let text = "";
       try {

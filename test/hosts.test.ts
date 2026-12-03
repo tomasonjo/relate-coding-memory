@@ -10,7 +10,8 @@ import { codex, parsePatch } from "../src/hosts/codex/adapter.ts";
 import { cursor } from "../src/hosts/cursor/adapter.ts";
 import { gemini } from "../src/hosts/gemini/adapter.ts";
 import { HOSTS } from "../src/hosts/index.ts";
-import { configFiles, configureHost, hookCommand, mergeGroupedHooks, prepareRuntime, setCodexMcpTable, stableNodePath } from "../src/hosts/install.ts";
+import { defaultDataDir } from "../src/config.ts";
+import { configFiles, configureHost, hookCommand, mergeFlatHooks, mergeGroupedHooks, mergeMcpServers, prepareRuntime, setCodexMcpTable, stableNodePath } from "../src/hosts/install.ts";
 import { projectDirFrom } from "../src/mcp/project-dir.ts";
 import { CaptureService } from "../src/pipeline/capture.ts";
 import { EvolutionService } from "../src/pipeline/evolution.ts";
@@ -97,7 +98,7 @@ test("a Codex session is recorded in the shared tool vocabulary and gets context
     await hook(codex, "PostToolUse", { ...base, tool_name: "apply_patch", tool_input: { command: PATCH }, tool_response: "Success" });
     // The plan list and this plugin's own tools are not work.
     await hook(codex, "PostToolUse", { ...base, tool_name: "update_plan", tool_input: {}, tool_response: "ok" });
-    await hook(codex, "PostToolUse", { ...base, tool_name: "mcp__relate-memory__search", tool_input: { query: "rounding" }, tool_response: "none" });
+    await hook(codex, "PostToolUse", { ...base, tool_name: "mcp__relate-coding-memory__search", tool_input: { query: "rounding" }, tool_response: "none" });
     await hook(codex, "Stop", { ...base, last_assistant_message: "Totals are rounded now." });
     await call("/v1/flush");
 
@@ -154,7 +155,7 @@ test("Gemini CLI events and tools are translated, and file context rides on the 
     assert.match(read.hookSpecificOutput.additionalContext, /^Memory about src\/cart\/total\.ts/);
     await hook(gemini, "AfterTool", { ...base, tool_name: "replace", tool_input: { file_path: `${ROOT}/src/cart/total.ts`, old_string: "a", new_string: "b" }, tool_response: { llmContent: "Replaced" } });
     await hook(gemini, "AfterTool", { ...base, tool_name: "run_shell_command", tool_input: { command: "npm test" }, tool_response: { llmContent: "", error: { message: "exit 1" } } });
-    await hook(gemini, "AfterTool", { ...base, tool_name: "mcp_relate-memory_search", tool_input: { query: "cache" }, tool_response: { llmContent: "..." } });
+    await hook(gemini, "AfterTool", { ...base, tool_name: "mcp_relate-coding-memory_search", tool_input: { query: "cache" }, tool_response: { llmContent: "..." } });
     await hook(gemini, "AfterTool", { ...base, tool_name: "write_todos", tool_input: { todos: [] }, tool_response: { llmContent: "ok" } });
     await hook(gemini, "AfterAgent", { ...base, prompt: "cache the cart total", prompt_response: "Cached per price version." });
     await call("/v1/flush");
@@ -250,17 +251,17 @@ test("installing into a host keeps what is there, is repeatable, and uninstalls 
     const installed = read(codexFiles.hooks);
     assert.deepEqual(Object.keys(installed.hooks), ["Stop", "PreCompact", "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "SessionEnd"]);
     assert.deepEqual(installed.hooks.Stop[0], theirs.hooks.Stop[0], "their hook stays first");
-    assert.deepEqual(installed.hooks.Stop[1], { hooks: [{ type: "command", command: '"/usr/bin/node" "/opt/rm/scripts/hook.js" codex Stop --relate-memory', timeout: 10 }] });
+    assert.deepEqual(installed.hooks.Stop[1], { hooks: [{ type: "command", command: '"/usr/bin/node" "/opt/rm/scripts/hook.js" codex Stop --relate-coding-memory', timeout: 10 }] });
     assert.equal(installed.hooks.PreToolUse[0].matcher, "^(Bash|apply_patch)$");
-    assert.equal(readFileSync(codexFiles.mcp, "utf8"), `${toml}\n[mcp_servers.relate-memory]\ncommand = "/usr/bin/node"\nargs = ["/opt/rm/scripts/mcp.js"]\n`);
-    assert.equal(readFileSync(`${codexFiles.hooks}.relate-memory.bak`, "utf8"), JSON.stringify(theirs), "the original is kept beside it");
+    assert.equal(readFileSync(codexFiles.mcp, "utf8"), `${toml}\n[mcp_servers.relate-coding-memory]\ncommand = "/usr/bin/node"\nargs = ["/opt/rm/scripts/mcp.js"]\n`);
+    assert.equal(readFileSync(`${codexFiles.hooks}.relate-coding-memory.bak`, "utf8"), JSON.stringify(theirs), "the original is kept beside it");
 
     assert.match(configureHost("codex", RUNTIME, codexFiles).slice(0, 2).join("\n"), /^unchanged .*\nunchanged /, "a second install changes nothing");
     // Installed from somewhere else: the old entries are replaced, not doubled.
     configureHost("codex", { ...RUNTIME, hook: "/new/hook.js", mcp: "/new/mcp.js" }, codexFiles);
     assert.equal(read(codexFiles.hooks).hooks.Stop.length, 2);
     assert.match(read(codexFiles.hooks).hooks.Stop[1].hooks[0].command, /"\/new\/hook\.js" codex Stop/);
-    assert.equal(readFileSync(codexFiles.mcp, "utf8").match(/\[mcp_servers\.relate-memory\]/g)?.length, 1);
+    assert.equal(readFileSync(codexFiles.mcp, "utf8").match(/\[mcp_servers\.relate-coding-memory\]/g)?.length, 1);
 
     configureHost("codex", null, codexFiles);
     assert.deepEqual(read(codexFiles.hooks), theirs);
@@ -271,9 +272,9 @@ test("installing into a host keeps what is there, is repeatable, and uninstalls 
     configureHost("gemini", RUNTIME, geminiFiles);
     const settings = read(geminiFiles.hooks);
     assert.deepEqual(settings.hooks.AfterTool, [
-      { matcher: "*", hooks: [{ type: "command", name: "relate-memory-AfterTool", command: hookCommand(RUNTIME, "gemini", "AfterTool"), timeout: 10_000 }] },
+      { matcher: "*", hooks: [{ type: "command", name: "relate-coding-memory-AfterTool", command: hookCommand(RUNTIME, "gemini", "AfterTool"), timeout: 10_000 }] },
     ]);
-    assert.deepEqual(settings.mcpServers, { "relate-memory": { command: "/usr/bin/node", args: ["/opt/rm/scripts/mcp.js"] } });
+    assert.deepEqual(settings.mcpServers, { "relate-coding-memory": { command: "/usr/bin/node", args: ["/opt/rm/scripts/mcp.js"] } });
     configureHost("gemini", null, geminiFiles);
     assert.deepEqual(read(geminiFiles.hooks), { hooks: {}, mcpServers: {} });
 
@@ -285,8 +286,8 @@ test("installing into a host keeps what is there, is repeatable, and uninstalls 
     const cursorHooks = read(cursorFiles.hooks);
     assert.equal(cursorHooks.version, 1);
     assert.deepEqual(cursorHooks.hooks.afterFileEdit, [{ command: hookCommand(RUNTIME, "cursor", "afterFileEdit"), timeout: 10 }]);
-    assert.deepEqual(Object.keys(read(cursorFiles.mcp).mcpServers), ["other", "relate-memory"]);
-    assert.deepEqual(read(cursorFiles.mcp).mcpServers["relate-memory"].env, { RELATE_MEMORY_PROJECT_DIR: "${workspaceFolder}" });
+    assert.deepEqual(Object.keys(read(cursorFiles.mcp).mcpServers), ["other", "relate-coding-memory"]);
+    assert.deepEqual(read(cursorFiles.mcp).mcpServers["relate-coding-memory"].env, { RELATE_MEMORY_PROJECT_DIR: "${workspaceFolder}" });
 
     // A file that cannot be read as JSON stops the install before anything is written.
     writeFileSync(cursorFiles.mcp, "{ not json");
@@ -300,11 +301,33 @@ test("installing into a host keeps what is there, is repeatable, and uninstalls 
 });
 
 test("the Codex MCP table is replaced in place of the old one, sub-tables included", () => {
-  const before = '[mcp_servers.relate-memory]\ncommand = "old"\n\n[mcp_servers.relate-memory.env]\nA = "1"\n\n[mcp_servers.relate-memory-other]\ncommand = "keep"\n';
-  assert.equal(setCodexMcpTable(before, RUNTIME), '[mcp_servers.relate-memory-other]\ncommand = "keep"\n\n[mcp_servers.relate-memory]\ncommand = "/usr/bin/node"\nargs = ["/opt/rm/scripts/mcp.js"]\n');
-  assert.equal(setCodexMcpTable(before, null), '[mcp_servers.relate-memory-other]\ncommand = "keep"\n');
-  assert.equal(setCodexMcpTable("", RUNTIME), '[mcp_servers.relate-memory]\ncommand = "/usr/bin/node"\nargs = ["/opt/rm/scripts/mcp.js"]\n');
+  const before = '[mcp_servers.relate-coding-memory]\ncommand = "old"\n\n[mcp_servers.relate-coding-memory.env]\nA = "1"\n\n[mcp_servers.relate-coding-memory-other]\ncommand = "keep"\n';
+  assert.equal(setCodexMcpTable(before, RUNTIME), '[mcp_servers.relate-coding-memory-other]\ncommand = "keep"\n\n[mcp_servers.relate-coding-memory]\ncommand = "/usr/bin/node"\nargs = ["/opt/rm/scripts/mcp.js"]\n');
+  assert.equal(setCodexMcpTable(before, null), '[mcp_servers.relate-coding-memory-other]\ncommand = "keep"\n');
+  assert.equal(setCodexMcpTable("", RUNTIME), '[mcp_servers.relate-coding-memory]\ncommand = "/usr/bin/node"\nargs = ["/opt/rm/scripts/mcp.js"]\n');
   assert.equal(setCodexMcpTable("", null), "");
+});
+
+test("entries written under the plugin's old name are replaced, and its store is kept in use", () => {
+  const legacyHook = { command: '"/usr/bin/node" "/old/hook.js" cursor stop --relate-memory' };
+  const other = { command: "echo other" };
+  const merged = mergeFlatHooks({ hooks: { stop: [legacyHook, other] } }, { stop: { command: "new --relate-coding-memory" } });
+  assert.deepEqual(merged.hooks, { stop: [other, { command: "new --relate-coding-memory" }] });
+  const grouped = mergeGroupedHooks({ hooks: { Stop: [{ hooks: [{ type: "command", command: "x --relate-memory" }] }] } }, {});
+  assert.deepEqual(grouped.hooks, {});
+  assert.deepEqual(mergeMcpServers({ mcpServers: { "relate-memory": { command: "old" }, keep: { command: "k" } } }, null), { mcpServers: { keep: { command: "k" } } });
+  assert.equal(setCodexMcpTable('[mcp_servers.relate-memory]\ncommand = "old"\n\n[mcp_servers.keep]\ncommand = "k"\n', null), '[mcp_servers.keep]\ncommand = "k"\n');
+
+  const home = mkdtempSync(path.join(tmpdir(), "relate-home-"));
+  try {
+    assert.equal(defaultDataDir(home), path.join(home, ".relate-coding-memory"));
+    mkdirSync(path.join(home, ".relate-memory"));
+    assert.equal(defaultDataDir(home), path.join(home, ".relate-memory"));
+    mkdirSync(path.join(home, ".relate-coding-memory"));
+    assert.equal(defaultDataDir(home), path.join(home, ".relate-coding-memory"));
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
 });
 
 test("hosts run the source from a checkout and a stable copy from a built plugin", () => {

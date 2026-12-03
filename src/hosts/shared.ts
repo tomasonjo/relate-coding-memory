@@ -4,8 +4,8 @@ import { clipMiddle } from "../core/clip.ts";
 import type { HookReply, WorkerRequest } from "../core/host.ts";
 import { stripPrivate, stripPrivateDeep } from "../core/privacy.ts";
 
-/** The name the memory tools are registered under in hosts set up by `relate-memory install`. */
-export const MCP_SERVER = "relate-memory";
+/** The name the memory tools are registered under in hosts set up by `relate-coding-memory install`. */
+export const MCP_SERVER = "relate-coding-memory";
 
 // Tool payloads can be megabytes (a file read, a build log). The worker only ever
 // shows the model a few thousand characters, so the bulk is cut before it is sent.

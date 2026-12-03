@@ -49,7 +49,7 @@ export function memoryLine(memory: Memory, max = 260, disputes?: Disputes, gone?
 // A standing instruction to the agent, not memory, read at the start of every session where its words
 // between tool calls are read. Each word costs context. It names what extraction keeps and the agent
 // would otherwise leave unsaid: the reason for a choice, a trap and its remedy, what a command needed.
-const SAY_WHY = "For relate-memory: when you choose between approaches, run into a trap or a surprise, or get a failing command to work, say why or what fixed it in one short line before moving on.";
+const SAY_WHY = "For relate-coding-memory: when you choose between approaches, run into a trap or a surprise, or get a failing command to work, say why or what fixed it in one short line before moving on.";
 
 /** What a session is told at its start apart from the memory itself. */
 export function formatSessionNotes(input: { sayWhy: boolean }): string | null {
@@ -84,7 +84,7 @@ export function formatSessionContext(input: SessionContextInput): string | null 
   if (input.knowledge.length === 0) return null;
   const header = [
     `# Memory for project "${input.project}"`,
-    "Recorded by relate-memory from earlier sessions. It can be out of date: check the code before relying on it. Use the memory tools (get, search, why, history) for detail by #id.",
+    "Recorded by relate-coding-memory from earlier sessions. It can be out of date: check the code before relying on it. Use the memory tools (get, search, why, history) for detail by #id.",
   ];
   const isGone = (memory: Memory) => (input.gone?.get(memory.id)?.length ?? 0) > 0;
   const where = (memory: Memory) => ` — ${(input.gone?.get(memory.id) ?? []).join(", ")}`;

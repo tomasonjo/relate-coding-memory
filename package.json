@@ -32,6 +32,6 @@
     "typescript": "^7.0.2"
   },
   "bin": {
-    "relate-memory": "src/cli.ts"
+    "relate-coding-memory": "src/cli.ts"
   }
 }

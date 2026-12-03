@@ -3,7 +3,7 @@
 On 2026-11-24 Anthropic made MCP skills (beta), tasks and elicitation
 generally available in Claude Code, on top of the stateless 2026-07-28 MCP
 revision ([announcement](https://claude.com/resources/articles/skills-over-mcp-tasks-and-more)).
-relate-memory's MCP server moved to the MCP TypeScript SDK v2 for this, and
+relate-coding-memory's MCP server moved to the MCP TypeScript SDK v2 for this, and
 now offers:
 
 - **titles and read-only hints** on its tools (eight when this was run, six of them read-only; `timeline` has since been removed);
@@ -85,7 +85,7 @@ Found while building this, and worth knowing for any plugin author:
   on 2026-07-28 and never asked for its skills. The eval now starts every
   session with a clean, terminal-like environment.
 - An offered skill shows in the session's skill listing as
-  `plugin_relate-memory_memory:using-project-memory`. Whether the model then
+  `plugin_relate-coding-memory_memory:using-project-memory`. Whether the model then
   loads it is its own decision; the eval counts both.
 
 ## Results
@@ -189,7 +189,7 @@ What this does not show:
 ### The first run, and two fixes it led to
 
 A first run of all four arms (in `runs-v1` of the work folder) scored plain
-6 / 18 and tools 14 / 18, and found two faults in relate-memory itself rather
+6 / 18 and tools 14 / 18, and found two faults in relate-coding-memory itself rather
 than in MCP:
 
 - **`get` did not name the files a memory touched.** The graph holds them

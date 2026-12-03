@@ -225,7 +225,7 @@ test("hooks get session context and one-time file context from the worker", asyn
   }
 });
 
-const SAY_WHY = "For relate-memory: when you choose between approaches, run into a trap or a surprise, or get a failing command to work, say why or what fixed it in one short line before moving on.";
+const SAY_WHY = "For relate-coding-memory: when you choose between approaches, run into a trap or a surprise, or get a failing command to work, say why or what fixed it in one short line before moving on.";
 
 test("a session is asked to say why only where what the agent writes between tool calls is read", async () => {
   const { tool, call, close } = await start({ readsAgentText: (host) => host === "claude-code" });

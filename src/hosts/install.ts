@@ -1,4 +1,4 @@
-// Sets relate-memory up in hosts that have no plugin marketplace: registers the
+// Sets relate-coding-memory up in hosts that have no plugin marketplace: registers the
 // hook commands and the MCP server in the host's own configuration files.
 //
 // Those files belong to the user and to other tools. Only entries this
@@ -61,11 +61,16 @@ const HOOKS: Record<InstallableHost, HookSpec[]> = {
 
 // The last argument of every hook command this installer writes. The hook ignores it;
 // it is how an entry is recognised as ours wherever the files are installed.
-const MARKER = "--relate-memory";
+const MARKER = "--relate-coding-memory";
+// What the plugin was called before: entries written then are recognised too, so installing again replaces them.
+const LEGACY_MARKER = "--relate-memory";
+const LEGACY_MCP_SERVER = "relate-memory";
+const MCP_NAMES = [MCP_SERVER, LEGACY_MCP_SERVER];
 
 export const hookCommand = (runtime: Runtime, host: InstallableHost, event: string): string => `"${runtime.node}" "${runtime.hook}" ${host} ${event} ${MARKER}`;
 
-const isOurs = (entry: unknown): boolean => isRecord(entry) && typeof entry.command === "string" && entry.command.trimEnd().endsWith(` ${MARKER}`);
+const isOurs = (entry: unknown): boolean =>
+  isRecord(entry) && typeof entry.command === "string" && [MARKER, LEGACY_MARKER].some((marker) => (entry.command as string).trimEnd().endsWith(` ${marker}`));
 
 type Json = Record<string, unknown>;
 
@@ -123,7 +128,7 @@ function ourHooks(host: InstallableHost, runtime: Runtime): Record<string, Json>
 /** Cursor and Gemini CLI: { mcpServers: { name: { command, args, env? } } }. `server` null removes ours. */
 export function mergeMcpServers(document: Json, server: Json | null, file = "mcpServers"): Json {
   if (document.mcpServers !== undefined && !isRecord(document.mcpServers)) throw new Error(`${file}: "mcpServers" is not an object.`);
-  const { [MCP_SERVER]: _ours, ...others } = (document.mcpServers ?? {}) as Json;
+  const others = Object.fromEntries(Object.entries((document.mcpServers ?? {}) as Json).filter(([name]) => !MCP_NAMES.includes(name)));
   if (server) return { ...document, mcpServers: { ...others, [MCP_SERVER]: server } };
   if (document.mcpServers === undefined) return document;
   return { ...document, mcpServers: others };
@@ -140,7 +145,7 @@ export function setCodexMcpTable(toml: string, runtime: Runtime | null): string 
   let inOurs = false;
   for (const line of toml.split("\n")) {
     const header = /^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*(#.*)?$/.exec(line)?.[1];
-    if (header !== undefined) inOurs = header === `mcp_servers.${MCP_SERVER}` || header.startsWith(`mcp_servers.${MCP_SERVER}.`);
+    if (header !== undefined) inOurs = MCP_NAMES.some((name) => header === `mcp_servers.${name}` || header.startsWith(`mcp_servers.${name}.`));
     if (!inOurs) kept.push(line);
   }
   const removed = kept.length !== toml.split("\n").length;
@@ -189,7 +194,7 @@ function readJson(file: string): Json {
 function write(file: string, content: string): void {
   const existing = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : undefined;
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const backup = `${file}.relate-memory.bak`;
+  const backup = `${file}.relate-coding-memory.bak`;
   // These files can hold tokens for other MCP servers, so the copy is readable by the owner only.
   if (existing !== undefined && !fs.existsSync(backup)) fs.writeFileSync(backup, existing, { mode: 0o600 });
   // Written beside the target and renamed, so the host never reads half a file.

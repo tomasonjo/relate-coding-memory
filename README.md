@@ -2,7 +2,7 @@
 
 Memory across sessions for coding agents, stored as a graph in
 [RelateDB](https://github.com/relatedb/relate). This repository holds
-**relate-memory**, a Claude Code plugin that can also be set up in Codex,
+**relate-coding-memory**, a Claude Code plugin that can also be set up in Codex,
 Cursor and Gemini CLI. It watches what the agent does, keeps what a future
 session would want to know and the repository's history does not hold, and
 puts it back in front of the agent at the right moment. Inspired by
@@ -58,7 +58,7 @@ Requires Node 22.18 or newer, npm, and Claude Code. Inside Claude Code:
 
 ```
 /plugin marketplace add /path/to/this/repo
-/plugin install relate-memory@relate-memory
+/plugin install relate-coding-memory@relate-coding-memory
 ```
 
 The first line also takes the GitHub path, `tomasonjo/relate-coding-memory`.
@@ -79,7 +79,7 @@ approval, so treat the API key as the supported route.
 
 ### Other agents
 
-Codex, Cursor and Gemini CLI have hooks of their own, and relate-memory can
+Codex, Cursor and Gemini CLI have hooks of their own, and relate-coding-memory can
 register itself in them. All of them share one store with Claude Code, so what
 one agent learns in a project the others are shown.
 
@@ -89,11 +89,11 @@ node plugin/scripts/cli.js uninstall codex    # the store is kept
 ```
 
 `install` writes the hook commands and the MCP server into the agent's own
-configuration, and copies the scripts to `~/.relate-memory/plugin` so the paths
+configuration, and copies the scripts to `~/.relate-coding-memory/plugin` so the paths
 it writes stay valid when this folder moves or the Claude Code plugin updates.
 Run it again after updating. Entries of other tools in those files are left
 alone, a file that does not parse is not touched, and the first change to a
-file keeps a copy beside it as `<file>.relate-memory.bak`.
+file keeps a copy beside it as `<file>.relate-coding-memory.bak`.
 
 | Agent | Files written | Sessions recorded | Memory shown |
 | --- | --- | --- | --- |
@@ -154,7 +154,7 @@ The block at session start looks like this (content made up, format real):
 
 ```
 # Memory for project "checkout"
-Recorded by relate-memory from earlier sessions. It can be out of date: check the code before relying on it. Use the memory tools (get, search, why, history) for detail by #id.
+Recorded by relate-coding-memory from earlier sessions. It can be out of date: check the code before relying on it. Use the memory tools (get, search, why, history) for detail by #id.
 
 ## What currently holds
 - [convention #4] Named exports only, never default exports.
@@ -459,7 +459,7 @@ the check against the code work the same everywhere.
 ### MCP tools
 
 The plugin's MCP server is called `memory`, so the tools appear in Claude Code
-as `mcp__plugin_relate-memory_memory__<name>`. Replies are short text written
+as `mcp__plugin_relate-coding-memory_memory__<name>`. Replies are short text written
 for the agent, with ids to follow up on.
 
 | Tool | Purpose |
@@ -491,7 +491,7 @@ revisions to the rest. On top of the tools it offers:
   by search when needed. Titles and read-only hints on all seven.
 - **A skill over MCP**, `using-project-memory`, on when to look, how far to
   trust what comes back and how to follow a decision. Claude Code 2.1.331 and
-  later lists it as `plugin_relate-memory_memory:using-project-memory` in
+  later lists it as `plugin_relate-coding-memory_memory:using-project-memory` in
   interactive sessions; it is not offered with `claude -p`.
 - **A confirmation on `retract`** through elicitation, since retracting hides
   knowledge from every later session.
@@ -514,14 +514,14 @@ the system").
 [SWE-ContextBench](https://github.com/jiayuanz3/SWEContextBench) pairs each
 coding task with an earlier, linked task in the same repository and asks
 whether experience from the earlier one helps. It was run here inside Claude
-Code with no plugin, with claude-mem 17.0.0 and with relate-memory: the earlier
+Code with no plugin, with claude-mem 17.0.0 and with relate-coding-memory: the earlier
 task's recorded session (35 to 65 tool calls) is replayed through each plugin's
 hooks, then a fresh session solves the later task and hidden tests grade the
 patch. Full write-up: [eval/swe-context/README.md](eval/swe-context/README.md).
 
 **All 97 tasks, one run per arm (2026-12-03):** no plugin 31, claude-mem 34,
-relate-memory as it is now 40, and the earlier relate-memory with events and
-session notes 35. Against no plugin, relate-memory now solved ten tasks that
+relate-coding-memory as it is now 40, and the earlier relate-coding-memory with events and
+session notes 35. Against no plugin, relate-coding-memory now solved ten tasks that
 run did not and lost one (exact sign test p = 0.012, 0.035 corrected for three
 arms); claude-mem rescued eight and lost five, the version with events nine
 and five. It is one run of each arm; a second would say how much of the gap
@@ -529,7 +529,7 @@ is chance. On two of the ten rescues, what memory showed at session start
 named the file of the fix, which the session without a plugin did not edit.
 
 The 20-task runs below came first. Most of these runs were made before memory became knowledge only:
-relate-memory then also recorded what each session did and a note for each
+relate-coding-memory then also recorded what each session did and a note for each
 session, and showed both at session start. The last row of the table is the
 plugin as it is now, run twice on 2026-12-02; the other arms were not rerun
 with it.
@@ -541,16 +541,16 @@ with it.
 | --- | ---: | ---: | ---: |
 | No plugin (three runs) | 7, 6 and 7 / 20 | 187, 196 and 206 | $1.50, $1.75 and $1.69 |
 | claude-mem (two runs) | 7 and 8 / 20 | 181 and 149 | $2.00 and $1.65 |
-| relate-memory, before the changes below | 7 / 20 | 156 | $1.48 |
-| relate-memory, after (two runs) | 6 and 7 / 20 | 172 and 165 | $1.56 and $1.39 |
-| relate-memory, with quoted lines (four runs) | 10, 8, 8 and 7 / 20 | 187, 180, 195 and 176 | $1.69, $1.50, $1.60 and $1.65 |
-| relate-memory, knowledge only (two runs) | 6 and 8 / 20 | 171 and 180 | $1.56 and $1.61 |
+| relate-coding-memory, before the changes below | 7 / 20 | 156 | $1.48 |
+| relate-coding-memory, after (two runs) | 6 and 7 / 20 | 172 and 165 | $1.56 and $1.39 |
+| relate-coding-memory, with quoted lines (four runs) | 10, 8, 8 and 7 / 20 | 187, 180, 195 and 176 | $1.69, $1.50, $1.60 and $1.65 |
+| relate-coding-memory, knowledge only (two runs) | 6 and 8 / 20 | 171 and 180 | $1.56 and $1.61 |
 
 **Task success, with the arms repeated:** no plugin 7, 6 and 7 of 20,
-claude-mem 7 and 8, relate-memory with quoted lines 10, 8, 8 and 7. The means
+claude-mem 7 and 8, relate-coding-memory with quoted lines 10, 8, 8 and 7. The means
 are 8.3 against 6.7 without a plugin, and the ranges touch at 7. 16 of the 20
 tasks had the same outcome in all twelve runs. Of the 1.6 tasks a run, 1.0 is
-one task, which relate-memory solved 4 times of 4 and no plugin 0 of 3. There
+one task, which relate-coding-memory solved 4 times of 4 and no plugin 0 of 3. There
 the reason can be read off: a fact the earlier session read in a later
 version of the code is no longer shown as true of this one. The rest is no
 more than three other tasks vary by themselves, so this is an effect on one
@@ -576,7 +576,7 @@ success did not move (3 and 4 of 10 before, 4 and 3 after) and neither did
 the number of false statements (4 and 3 before, 6 and 4 after). The holdout
 tasks were not run with these changes.
 
-What the benchmark was useful for is finding what relate-memory got wrong on
+What the benchmark was useful for is finding what relate-coding-memory got wrong on
 long sessions. The first 10 tasks were used to find and fix problems; the
 second 10 were held out and only used to check the fixes. An independent model
 checked every item the plugin listed as currently holding against the task's
@@ -612,7 +612,7 @@ one earlier session).
 
 Other evaluations are summarised in [eval/RESULTS.md](eval/RESULTS.md):
 performance at scale, retrieval quality, extraction behaviour, relation
-verdicts, claude-mem's own read-gate suite run on relate-memory, and
+verdicts, claude-mem's own read-gate suite run on relate-coding-memory, and
 questions only memory can answer. Its section "Benchmarks repeated with
 knowledge only" has the four that were run again on the plugin as it is now.
 
@@ -620,7 +620,7 @@ knowledge only" has the four that were run again on the plugin as it is now.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `RELATE_MEMORY_DATA_DIR` | `~/.relate-memory` | Where the graph, embeddings and log live |
+| `RELATE_MEMORY_DATA_DIR` | `~/.relate-coding-memory`, or `~/.relate-memory` when only that exists (the plugin's name before) | Where the graph, embeddings and log live |
 | `RELATE_MEMORY_MODEL` | `claude-haiku-5-5` | Model for extraction and relation verdicts |
 | `RELATE_MEMORY_JUDGE` | unset | `decisions` sends relation verdicts to OpenAI's Decisions API (`gpt-6-luna`) and needs `OPENAI_API_KEY`. A verdict takes about 0.3 s where the default takes about 8 s, and it makes fewer wrong retirements and drops, but on real sessions it retired 1 of 9 replaced items where the default retired 6 ([eval/judge-bench](eval/judge-bench/README.md)). `decisions-first` asks the Decisions API first and the default judge only when it sees any relation: the same verdicts as the default on every measured pair, with the default judge called on about half of the comparisons. With either setting the judge is asked about one new item at a time, where the default asks once for everything a batch produced. See [Your data](#your-data) |
 | `RELATE_MEMORY_PORT` | free port | Worker port; the chosen one is written to `worker.json` |
@@ -702,7 +702,7 @@ The two `eval/llm` scripts make about 70 small model calls in total.
   repeated.
 - Since memory became knowledge only, the tests, the model evals, about a
   dozen short live sessions, the timings in this README and one benchmark arm
-  (relate-memory on SWE-ContextBench, two runs) have been run. The other arms
+  (relate-coding-memory on SWE-ContextBench, two runs) have been run. The other arms
   and the million-operation run have not. The last changes to the extraction
   prompt and the server's instructions were checked on that benchmark's ten
   tuning tasks, the read gate and the model evals, not on its holdout tasks.

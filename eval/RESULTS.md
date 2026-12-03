@@ -229,7 +229,7 @@ text alone worth nothing measurable, in a different arrangement of calls.
 Two lines were then added to what a session is told at its start: in Claude
 Code, to say why in a sentence when choosing between approaches or finding
 something surprising; and in a project with nothing recorded yet, that the
-agent may write `relate-memory: off` in its first reply when this is not a
+agent may write `relate-coding-memory: off` in its first reply when this is not a
 coding project. Two live sessions checked the path (`claude-haiku-5-5` as the
 agent, a scratch data directory). Asked for a birthday message from a notes
 file, the agent wrote the line before its one tool call, and the project was
@@ -256,7 +256,7 @@ with it carry that reason.
 
 The same eight sessions were the first test of declining, and one failed it:
 the caching session in the second row did the work and ended its reply with
-`relate-memory: off`, so a coding project was switched off. Two changes
+`relate-coding-memory: off`, so a coding project was switched off. Two changes
 followed. The line now says to do nothing for work on code and to write the
 marker only when the project is clearly not about code, and the worker does not
 believe a decline from a session that edited a file other than writing or data.
@@ -563,7 +563,7 @@ say why when you choose between approaches or find something surprising. It
 was extended to name what extraction also keeps and the agent tends to leave
 unsaid, a trap and what fixed it, and a failing command that was made to work:
 
-> For relate-memory: when you choose between approaches, run into a trap or a
+> For relate-coding-memory: when you choose between approaches, run into a trap or a
 > surprise, or get a failing command to work, say why or what fixed it in one
 > short line before moving on.
 
@@ -578,7 +578,7 @@ the upload retries configurable; the tests refuse to run without
 | The one in use | 5 | 0 | 4 | 2 |
 
 **A longer line broke sessions.** The first rewording was two clauses longer
-and began "For relate-memory, which reads what you write between tool calls:
+and began "For relate-coding-memory, which reads what you write between tool calls:
 say in a short line or two why you pick one approach over another, ...". Both
 sessions ended at their first request with an API error from Sonnet 5.5's
 safeguards (`reasoning_extraction`), before any tool call. The same tasks run
@@ -1536,15 +1536,15 @@ Repeated on 2026-12-02 with knowledge only and the new MCP server; the plugin
 is no longer free on it. See "Benchmarks repeated with knowledge only".
 
 claude-mem's one eval with real sessions is its File Read Gate suite. It was
-run here against relate-memory with the same fixtures, prompts, seeds and
+run here against relate-coding-memory with the same fixtures, prompts, seeds and
 answer graders (`npm run eval:read-gate`, details in
 [read-gate/README.md](read-gate/README.md)). It measures a token-saving
 feature, not memory: the seeded memories never contain the answers.
 
 Sonnet, 3 runs per case and arm: every answer and edit was right with and
-without relate-memory, in the same number of turns, and the plugin added 2% to
+without relate-coding-memory, in the same number of turns, and the plugin added 2% to
 5% to a run's cost. On the large-file question claude-mem's gate is, by its
-published numbers, 38% cheaper than its own gate-off arm; relate-memory has no
+published numbers, 38% cheaper than its own gate-off arm; relate-coding-memory has no
 such feature and costs what a plain session costs. claude-mem's arms were not
 rerun on this machine, so the two tables are not a controlled comparison.
 
@@ -1554,29 +1554,29 @@ plugins, where the answer is only in memory.
 
 ## SWE-ContextBench
 
-The relate-memory arm was run twice more on 2026-12-02 with knowledge only (6
+The relate-coding-memory arm was run twice more on 2026-12-02 with knowledge only (6
 and 8 of 20); see "Benchmarks repeated with knowledge only". What follows is
 the record of the runs before that.
 
 A public coding benchmark with linked earlier and later tasks, run inside
-Claude Code with no plugin, claude-mem 17.0.0 and relate-memory
+Claude Code with no plugin, claude-mem 17.0.0 and relate-coding-memory
 ([swe-context/README.md](swe-context/README.md)). The earlier task's recorded
 session (35 to 65 tool calls) is replayed through each plugin's hooks, then a
 fresh session solves the later task and hidden tests grade the patch. 20 tasks
-in two sets of 10: a pilot set used to find and fix problems in relate-memory,
+in two sets of 10: a pilot set used to find and fix problems in relate-coding-memory,
 and a holdout set used only to check the fixes. One run per task and arm at first (repeated runs are further down),
 Sonnet solving, Haiku for memory in both plugins.
 
 Task success did not separate the arms in the first five runs: 7 of 20
-without a plugin, 7 with claude-mem, 7 with relate-memory before the changes,
+without a plugin, 7 with claude-mem, 7 with relate-coding-memory before the changes,
 and 6 and 7 in two runs after them. Six later runs, with every arm repeated,
 are under "Task success with the arms repeated". In those first five runs 18
 of the 20 tasks had the same outcome every time, and one of the other two
 flipped between two runs of the same plugin code. Solve cost for 20 tasks was
 $1.50 without a plugin, $2.00 with claude-mem and $1.39 to $1.56 with
-relate-memory.
+relate-coding-memory.
 
-What the replays did show is what relate-memory got wrong on long sessions,
+What the replays did show is what relate-coding-memory got wrong on long sessions,
 and the changes are measured on that. An independent model checked every item
 the plugin listed as currently holding against the task's checkout:
 
@@ -1715,7 +1715,7 @@ Also seen:
 
 After the two solve runs with quoted lines came out at 10 and 8 of 20, each
 arm was run again: two more runs without a plugin, one more of claude-mem and
-two more of relate-memory with quoted lines (the first three under the "at
+two more of relate-coding-memory with quoted lines (the first three under the "at
 least half" rule, the fourth under "every line"). Tasks resolved of 20, one
 number per run:
 
@@ -1723,13 +1723,13 @@ number per run:
 |---|---|---|---|---|
 | No plugin | 7, 6, 7 | 6.7 | 187, 196, 206 | $1.50, $1.75, $1.69 |
 | claude-mem | 7, 8 | 7.5 | 181, 149 | $2.01, $1.65 |
-| relate-memory before quoted lines (three versions) | 7, 6, 7 | 6.7 | 156, 172, 165 | $1.48, $1.56, $1.39 |
-| relate-memory with quoted lines | 10, 8, 8, 7 | 8.3 | 187, 180, 195, 176 | $1.69, $1.50, $1.60, $1.65 |
+| relate-coding-memory before quoted lines (three versions) | 7, 6, 7 | 6.7 | 156, 172, 165 | $1.48, $1.56, $1.39 |
+| relate-coding-memory with quoted lines | 10, 8, 8, 7 | 8.3 | 187, 180, 195, 176 | $1.69, $1.50, $1.60, $1.65 |
 
 16 of the 20 tasks had the same outcome in all twelve runs: 6 always solved,
 10 never. The other four, as solved runs out of runs:
 
-| Task | No plugin | claude-mem | relate-memory before | With quoted lines |
+| Task | No plugin | claude-mem | relate-coding-memory before | With quoted lines |
 |---|---|---|---|---|
 | `django__django-11776` (pilot) | 0 of 3 | 1 of 2 | 0 of 3 | 4 of 4 |
 | `matplotlib__matplotlib-23098` (pilot) | 1 of 3 | 0 of 2 | 0 of 3 | 2 of 4 |
@@ -1753,7 +1753,7 @@ already exists.
 
 - Without a plugin all three sessions also changed `formsets.py`, which the
   issue does not ask for, and an existing formset test fails.
-- In the three earlier relate-memory runs the session-start context listed
+- In the three earlier relate-coding-memory runs the session-start context listed
   statements about the later code as currently holding ("Non-field errors on a
   Form are stored in an ErrorList constructed with error_class='nonfield'").
   All three sessions left formsets alone and wrote the new constructor with
@@ -1764,7 +1764,7 @@ already exists.
   code now", because the line it quotes is not in this checkout; in the fourth
   it was not recorded. All four sessions left formsets alone and wrote
   `super(ErrorList, self).__init__()`, as the surrounding code does. All pass.
-- claude-mem failed once the way the earlier relate-memory runs did and passed
+- claude-mem failed once the way the earlier relate-coding-memory runs did and passed
   once.
 
 So on this task the change did what it was built for: a fact read from another
@@ -1775,7 +1775,7 @@ it. The other three tasks give no such reading. On
 `matplotlib__matplotlib-23098` the three passing sessions wrote the upstream
 fix, which the solver appears to know from training. Of the nine failing
 ones, four re-applied the earlier session's `try/except` (both claude-mem runs
-and two earlier relate-memory runs), three changed `colors.py` instead, and
+and two earlier relate-coding-memory runs), three changed `colors.py` instead, and
 two, both with quoted lines, changed another file or nothing.
 
 The memory model's cost did not change: a full run, which records the 20
@@ -1889,11 +1889,11 @@ items, one with its reason.
 
 | Case | Arm | Graders passed | Turns | Memory tool calls | Cost |
 |---|---|---|---:|---:|---:|
-| Large file | relate-memory | 3/3 on all | 3.3 | 0.3 | $0.149 |
+| Large file | relate-coding-memory | 3/3 on all | 3.3 | 0.3 | $0.149 |
 | Large file | no plugin | 3/3 on all | 3.0 | 0 | $0.147 |
-| Small file | relate-memory | 3/3 on all | 3.0 | 1.0 | $0.077 |
+| Small file | relate-coding-memory | 3/3 on all | 3.0 | 1.0 | $0.077 |
 | Small file | no plugin | 3/3 on all | 2.0 | 0 | $0.072 |
-| Edit | relate-memory | 3/3 on all | 4.3 | 1.0 | $0.098 |
+| Edit | relate-coding-memory | 3/3 on all | 4.3 | 1.0 | $0.098 |
 | Edit | no plugin | 3/3 on all | 3.0 | 0 | $0.029 |
 
 Every answer and edit is still right in both arms. The plugin is no longer
@@ -1948,7 +1948,7 @@ The skill was offered in all 18 sessions and loaded in none, as before.
 
 ### SWE-ContextBench
 
-The relate-memory arm, twice, on the same 20 tasks (labels `relate-know` and
+The relate-coding-memory arm, twice, on the same 20 tasks (labels `relate-know` and
 `relate-know-2` in [swe-context/results](swe-context/results)). The other arms
 were not rerun; their rows are the ones above. A first attempt at the second
 run met the account's usage limit, recorded nothing and solved nothing, and
@@ -1958,8 +1958,8 @@ was thrown away.
 |---|---|---|---|---|
 | No plugin | 7, 6, 7 | 6.7 | 187, 196, 206 | $1.50, $1.75, $1.69 |
 | claude-mem | 7, 8 | 7.5 | 181, 149 | $2.01, $1.65 |
-| relate-memory with quoted lines, events and notes | 10, 8, 8, 7 | 8.3 | 187, 180, 195, 176 | $1.69, $1.50, $1.60, $1.65 |
-| relate-memory, knowledge only | 6, 8 | 7.0 | 171, 180 | $1.56, $1.61 |
+| relate-coding-memory with quoted lines, events and notes | 10, 8, 8, 7 | 8.3 | 187, 180, 195, 176 | $1.69, $1.50, $1.60, $1.65 |
+| relate-coding-memory, knowledge only | 6, 8 | 7.0 | 171, 180 | $1.56, $1.61 |
 
 By set, pilot and holdout: 3 and 3, then 4 and 4. The same 16 tasks had the
 same outcome in these two runs as in the twelve before: 6 always solved, 10
@@ -2211,7 +2211,7 @@ benchmark's authors report one condition that clearly helped: the right
 earlier task's summary given to the solver directly ("oracle summary",
 Sonnet 4.5 on 99 tasks: 34.3% resolved against 26.3% with nothing; retrieved
 summaries 22.2%, Mem0 24.2%; arXiv 2602.08316, Table 4). That is recall of
-what an earlier session did, which relate-memory no longer stores, so the
+what an earlier session did, which relate-coding-memory no longer stores, so the
 question was whether it lifts our tasks. If it did not, no memory design
 could on this set.
 
@@ -2229,8 +2229,8 @@ the pilot set, $0.77 and $0.59 (labels `summary`, `summary-2`).
 |---|---|---:|
 | No plugin | 4, 3, 3 | 3.3 |
 | claude-mem | 3, 4 | 3.5 |
-| relate-memory with quoted lines, events and notes | 5, 4, 5, 4 | 4.5 |
-| relate-memory, knowledge only (two runs and the two iterations) | 3, 4, 4, 3 | 3.5 |
+| relate-coding-memory with quoted lines, events and notes | 5, 4, 5, 4 | 4.5 |
+| relate-coding-memory, knowledge only (two runs and the two iterations) | 3, 4, 4, 3 | 3.5 |
 | Summary of the earlier session, no plugin | 3, 2 | 2.5 |
 
 The summary did worse than nothing, and the tasks where it did say why:
@@ -2261,7 +2261,7 @@ Reading:
   success, and on the pilot set it lowered it. Two runs cannot rank 2.5
   against 3.3, but nothing points the other way: over all 20 tasks no task
   was rescued, and two were lost in at least one run.
-- The best relate-memory runs (with events and a session note, 4.5) and this
+- The best relate-coding-memory runs (with events and a session note, 4.5) and this
   arm differ in how the earlier work was framed: there, the session note
   said the earlier session's edits are "not in the code now", and the facts
   sat in that list; here, a plain account of what was done, with what was
@@ -2272,7 +2272,7 @@ Reading:
   the solver to the wrong task) than at showing help.
 
 On the holdout set the summary arm solved 3 and 4 of 10, as no plugin does (3,
-3, 4) and relate-memory knowledge only (3, 4); the same four tasks as always
+3, 4) and relate-coding-memory knowledge only (3, 4); the same four tasks as always
 plus `sympy__sympy-19235` once, which every arm solves some of the time.
 Over all 20 tasks: 6 and 6, against 7, 6 and 7 without a plugin. The
 summaries for the holdout tasks were written before any of them was solved
@@ -2291,9 +2291,9 @@ recorded session: 97 of 99 (the 20 above and 77 more). One run each, on
 
 - **No plugin.**
 - **claude-mem 17.0.0.**
-- **relate-memory as it is now**: knowledge only, after the two iterations
+- **relate-coding-memory as it is now**: knowledge only, after the two iterations
   above. It ran from the working tree, before those changes were committed.
-- **relate-memory with events and session notes**: commit `fe1cbb5`, the
+- **relate-coding-memory with events and session notes**: commit `fe1cbb5`, the
   version that solved 10, 8, 8 and 7 of the 20.
 
 Sonnet (`claude-sonnet-5-5`) solves and Haiku (`claude-haiku-5-5`) is the
@@ -2305,20 +2305,20 @@ memory model, as before. The labels are `none-all`, `claude-mem-all`,
 |---|---:|---:|---:|---:|---:|---:|
 | No plugin | 4 | 3 | 24 | 31 (32%) | $6.84 | 826 |
 | claude-mem | 4 | 3 | 27 | 34 (35%) | $8.33 | 774 |
-| relate-memory now | 4 | 4 | 32 | **40 (41%)** | $7.37 | 815 |
-| relate-memory with events and notes | 4 | 4 | 27 | 35 (36%) | $7.23 | 822 |
+| relate-coding-memory now | 4 | 4 | 32 | **40 (41%)** | $7.37 | 815 |
+| relate-coding-memory with events and notes | 4 | 4 | 27 | 35 (36%) | $7.23 | 822 |
 
 Against no plugin, task by task:
 
 | Arm | Rescued (solved here, not without a plugin) | Lost | Exact two-sided sign test |
 |---|---:|---:|---:|
 | claude-mem | 8 | 5 | p = 0.58 |
-| relate-memory now | 10 | 1 | p = 0.012 |
-| relate-memory with events and notes | 9 | 5 | p = 0.42 |
+| relate-coding-memory now | 10 | 1 | p = 0.012 |
+| relate-coding-memory with events and notes | 9 | 5 | p = 0.42 |
 
 74 of the 97 tasks had the same outcome in all four arms.
 
-- **relate-memory as it is now is the only arm clearly ahead of no plugin.**
+- **relate-coding-memory as it is now is the only arm clearly ahead of no plugin.**
   It solved nine more tasks, rescued ten and lost one
   (`matplotlib__matplotlib-24818`). With three arms compared, p = 0.012 is
   0.035 after a Bonferroni correction. It is still one run. On the 20 tasks
@@ -2349,12 +2349,12 @@ Against no plugin, task by task:
   plugin.
 - **How memory reached the sessions**: only through hooks. No session of any
   arm called a memory tool.
-  - relate-memory now: session start in all 97, file context 54 times in 48
+  - relate-coding-memory now: session start in all 97, file context 54 times in 48
     sessions.
   - The version with events: file context 75 times in 70 sessions.
   - claude-mem: session start only, about 4,350 characters a task against
-    about 2,400 for relate-memory now.
-- **Cost**: relate-memory now cost 8% more to solve than no plugin ($7.37
+    about 2,400 for relate-coding-memory now.
+- **Cost**: relate-coding-memory now cost 8% more to solve than no plugin ($7.37
   against $6.84), with about the same number of turns. claude-mem cost 22%
   more. The memory models' own cost was not recorded for this run.
 
@@ -2389,7 +2389,7 @@ What this does not show:
   session extraction runs while the agent is still working.
 - Whether injected memory changes agent behaviour for the better.
 - A comparison against claude-mem with enough tasks and runs to rank the two;
-  the runs above are 20 tasks, two runs of claude-mem, four of relate-memory
+  the runs above are 20 tasks, two runs of claude-mem, four of relate-coding-memory
   with quoted lines and two with knowledge only.
 - The code check on a project with a formatter, long-lived branches or
   rebases. It was only exercised where the earlier edit was absent or present

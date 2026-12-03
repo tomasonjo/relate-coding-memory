@@ -47,7 +47,7 @@ async function inputsOf(transcript: string, session: string, checkout: string): 
   };
   const capture = new CaptureService(RelateMemoryStore.open(":memory:"), recorder, {
     resolveProject: () => ({ root: checkout, project: path.basename(checkout) }),
-    ignoredToolPrefixes: ["mcp__plugin_relate-memory"],
+    ignoredToolPrefixes: ["mcp__plugin_relate-coding-memory"],
   });
   const base = { session_id: session, cwd: checkout };
   // The same hook payloads replay.ts sends, through the same adapter, into the routes' calls (src/worker/server.ts).

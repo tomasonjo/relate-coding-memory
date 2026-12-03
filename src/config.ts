@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -53,8 +54,18 @@ export interface Config {
 
 export type StoreLinks = "all" | "no-entities" | "no-files";
 
+/**
+ * ~/.relate-coding-memory. A store made before the plugin was renamed, in ~/.relate-memory, keeps being
+ * used while there is none under the new name: it is not moved, since a worker may still have it open.
+ */
+export function defaultDataDir(home = os.homedir()): string {
+  const current = path.join(home, ".relate-coding-memory");
+  const legacy = path.join(home, ".relate-memory");
+  return !fs.existsSync(current) && fs.existsSync(legacy) ? legacy : current;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const dataDir = env.RELATE_MEMORY_DATA_DIR || path.join(os.homedir(), ".relate-memory");
+  const dataDir = env.RELATE_MEMORY_DATA_DIR || defaultDataDir();
   return {
     dataDir,
     storePath: path.join(dataDir, "graph"),

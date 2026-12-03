@@ -53,7 +53,7 @@ const installedVersion = (name) => JSON.parse(fs.readFileSync(path.join(root, "n
 const dependencies = Object.fromEntries(NATIVE.map((name) => [name, installedVersion(name)]));
 fs.writeFileSync(
   path.join(out, "package.json"),
-  JSON.stringify({ name: "relate-memory-plugin", version: pkg.version, private: true, type: "module", license: pkg.license, engines: pkg.engines, dependencies }, null, 2) + "\n",
+  JSON.stringify({ name: "relate-coding-memory-plugin", version: pkg.version, private: true, type: "module", license: pkg.license, engines: pkg.engines, dependencies }, null, 2) + "\n",
 );
 if (fs.existsSync(path.join(root, "README.md"))) fs.copyFileSync(path.join(root, "README.md"), path.join(out, "README.md"));
 // A lockfile makes installs reproducible, and lets Claude Code install the packages itself where it supports that.

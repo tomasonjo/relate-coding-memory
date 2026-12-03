@@ -1,6 +1,6 @@
 # relate-coding-memory
 
-A Claude Code plugin, **relate-memory**, that gives the agent memory across
+A Claude Code plugin, **relate-coding-memory**, that gives the agent memory across
 sessions, stored as a graph in RelateDB. It can also be installed into Codex,
 Cursor and Gemini CLI. Hooks capture what a session does, a
 small model turns a turn that edited files into knowledge, and the next
@@ -28,7 +28,7 @@ node src/cli.ts install codex                   # or cursor, gemini: hooks run s
 ```
 
 Use `RELATE_MEMORY_DATA_DIR=<scratch dir>` when trying things, so the store
-under `~/.relate-memory` is not touched. `install` writes to the host's real
+under `~/.relate-coding-memory` is not touched. `install` writes to the host's real
 configuration; point `CODEX_HOME`, `GEMINI_CLI_HOME` or `HOME` at a scratch
 directory to see what it writes without changing yours.
 
@@ -155,8 +155,9 @@ status and add links.
   `MultiEdit`, `Write` with `file_path`; `Bash` with `command`), because the
   pipelines read those names. Do not teach the pipelines a host's tool names.
 - **The installer edits files that belong to the user.** It replaces and
-  removes only hook commands ending in `--relate-memory` and the
-  `relate-memory` MCP entry, and writes nothing when a file does not parse.
+  removes only hook commands ending in `--relate-coding-memory` and the
+  `relate-coding-memory` MCP entry (and those of the plugin's old name,
+  `--relate-memory` and `relate-memory`), and writes nothing when a file does not parse.
   Keep both when changing `install.ts`.
 - **All Cypher stays in `relate-store.ts`.** Anchor every traversal on a node
   that is already bound: the same hop measured 0.4 ms anchored and 463 ms not.
@@ -237,8 +238,8 @@ status and add links.
 | `node eval/retrieval/eval.ts` | Search quality with the real embedder | Local only; downloads a 25 MB model once |
 | `node eval/llm/extraction.ts`, `node eval/llm/relations.ts` | What extraction records and how pairs are judged | A few cents |
 | `node eval/judge-bench/report.ts` (and `judge.ts`, `tune.ts`, `filters.ts`, `collect.ts`, `construct.ts`, `batches.ts`, `batch.ts`, `inline.ts`) | Judges and filters for the relation verdict on 2,678 pairs from replayed real sessions, and judges ranked by F1 on a balanced set with constructed pairs: mistakes, seconds and cost | The report is local. A judge run is 684 requests: cents for small models, about $8 for Sonnet through the Agent SDK. `construct.ts` writes 194 comparisons for about $1.60. `batch.ts` (one judge call an extraction batch) is 374 requests, under $1; a `noconf:` judge (asked without a confidence) costs the same as the judge it wraps; `inline.ts` (the judge inside the extraction call) is about $3.30 with its control and reference labels. `collect.ts` replays 78 sessions, about $2 and an hour |
-| `npm run eval:read-gate` | claude-mem's read-gate suite on relate-memory | About $1.50, real sessions |
-| `npm run eval:swe-context` | SWE-ContextBench with no plugin, claude-mem and relate-memory; `--tasks-file tasks-all.json` for all 97 tasks, graded with `tools/grade_each.py` | About $0.08 per solve; grading needs Docker, about 2.6 GB per task image, which `grade_each.py` removes once a task is graded |
+| `npm run eval:read-gate` | claude-mem's read-gate suite on relate-coding-memory | About $1.50, real sessions |
+| `npm run eval:swe-context` | SWE-ContextBench with no plugin, claude-mem and relate-coding-memory; `--tasks-file tasks-all.json` for all 97 tasks, graded with `tools/grade_each.py` | About $0.08 per solve; grading needs Docker, about 2.6 GB per task image, which `grade_each.py` removes once a task is graded |
 | `node eval/memory-qa/run.ts run --arm plain\|tools\|skill --mode headless\|interactive` | Whether the MCP server's tools, instructions and skill change how the agent uses memory; questions only memory can answer | About $0.13 per headless session; interactive sessions use the CLI login |
 | `npm run eval:swe-cl` | SWE-Bench-CL: memory built over a repository's task sequence, claude-mem as baseline | About $0.08 per solve plus replays; grading needs Docker, about 2.8 GB per task image |
 
@@ -272,7 +273,7 @@ set and checked on the holdout set, not the other way round.
   extracted. A rule the user states in conversation, or something learned by
   reading alone, is not recorded unless `remember` is used. Outside a git repository an edit made through the shell
   is not seen.
-- On all 97 tasks of SWE-ContextBench, one run per arm, relate-memory solved
+- On all 97 tasks of SWE-ContextBench, one run per arm, relate-coding-memory solved
   40 against 31 without a plugin, 34 with claude-mem and 35 with the earlier
   version that held events (`eval/RESULTS.md`, "All 97 tasks, four arms").
   That has not been repeated. On the 20 tuning and holdout tasks no arm
@@ -283,7 +284,7 @@ set and checked on the holdout set, not the other way round.
   knowledge quotes as its evidence. Knowledge that rests on an edit made with
   `sed` or a heredoc is not checked.
 - Four benchmarks were repeated once memory became knowledge only: the perf
-  bench, the read gate, memory Q&A and SWE-ContextBench (relate-memory arm,
+  bench, the read gate, memory Q&A and SWE-ContextBench (relate-coding-memory arm,
   two runs); see "Benchmarks repeated with knowledge only" in
   `eval/RESULTS.md`. SWE-Bench-CL, the million-operation run and the other
   arms were not, and the older sections of that file describe a store that

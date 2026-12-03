@@ -37,7 +37,7 @@ const skills = withSkill && skillsDir() ? await loadSkills(skillsDir()!) : undef
 const confirmation = { type: "object" as const, properties: { confirm: { type: "boolean" as const, title: "Retract it" } }, required: ["confirm"] };
 
 function build(): McpServer {
-  const server = new McpServer({ name: "relate-memory", version: VERSION }, { capabilities: { tools: {} }, ...(plain ? {} : { instructions: serverInstructions(hooks) }) });
+  const server = new McpServer({ name: "relate-coding-memory", version: VERSION }, { capabilities: { tools: {} }, ...(plain ? {} : { instructions: serverInstructions(hooks) }) });
   let projectDir: string | undefined;
 
   /**

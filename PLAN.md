@@ -532,7 +532,7 @@ Decisions made when the second, third and fourth host were added:
   then share one data directory at different versions, so a client accepts a
   worker of its own version or newer and replaces only an older one.
 - **Only what the installer wrote is touched.** Its hook commands end in
-  `--relate-memory`; that marker, not the path, is how they are found again.
+  `--relate-coding-memory`; that marker, not the path, is how they are found again.
 - **The MCP server asks where the project is.** Hosts start it in different
   directories: `RELATE_MEMORY_PROJECT_DIR`, then the client's workspace roots,
   then the working directory.
@@ -601,6 +601,6 @@ migration.
    roughly 40 times cheaper per token. Whether its extractions hold up across
    real sessions is for the Phase 5 evaluation.
 3. **Name.** Plugin names may not start with `claude-`, so the plugin is
-   `relate-memory` and its data lives in `~/.relate-memory/` for now.
+   `relate-coding-memory` and its data lives in `~/.relate-coding-memory/` for now.
 4. Worker runs on Node 22+. Bun also works in the spike.
 5. Local embeddings by default, swappable (Phase 3).

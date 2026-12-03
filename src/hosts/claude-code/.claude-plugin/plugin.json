@@ -1,5 +1,5 @@
 {
-  "name": "relate-memory",
+  "name": "relate-coding-memory",
   "version": "0.0.1",
   "description": "Graph memory for Claude Code on RelateDB: remembers what was done and what currently holds, across sessions.",
   "license": "Apache-2.0"

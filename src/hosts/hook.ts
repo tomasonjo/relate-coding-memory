@@ -40,7 +40,7 @@ async function main(): Promise<void> {
     reply = await run(adapter);
   } catch (err) {
     // Failures are silent by design. With RELATE_MEMORY_DEBUG set they are written to stderr, which hosts show only in their debug output.
-    if (process.env.RELATE_MEMORY_DEBUG) process.stderr.write(`relate-memory hook ${hostName} ${event} failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}\nHOME=${process.env.HOME ?? ""}\n`);
+    if (process.env.RELATE_MEMORY_DEBUG) process.stderr.write(`relate-coding-memory hook ${hostName} ${event} failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}\nHOME=${process.env.HOME ?? ""}\n`);
     // Why memory is not working yet (first-run install, or a failed one). The adapter shows it once, at session start.
     if (err instanceof WorkerError && err.status === 503) reply = { notice: err.message };
   }

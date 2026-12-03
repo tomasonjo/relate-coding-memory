@@ -5,7 +5,7 @@
  *
  * SWE-ContextBench ships 300 recorded Claude Code sessions, each solving one
  * SWE-bench task, in 12 Python repositories. For each repository this replays a
- * number of them, in the order the tasks were filed, through relate-memory's hooks
+ * number of them, in the order the tasks were filed, through relate-coding-memory's hooks
  * into ONE store, so the store grows as it would for someone working in that
  * repository. The worker runs with RELATE_MEMORY_COMPARISON_LOG set, which writes
  * down every new knowledge item with the candidates it was compared against.

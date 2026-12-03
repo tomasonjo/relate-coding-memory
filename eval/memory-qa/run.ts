@@ -30,13 +30,13 @@ import { judge } from "./judge.ts";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "../..");
 const FEATURES: Record<string, string> = { plain: "plain", tools: "tools", skill: "all" };
-const PREFIX = "mcp__plugin_relate-memory_memory__";
+const PREFIX = "mcp__plugin_relate-coding-memory_memory__";
 const MAX_COST_USD = 1;
 
 function pluginFor(work: string, arm: string): string {
   const dir = path.join(work, "plugins", arm);
   fs.mkdirSync(path.join(dir, ".claude-plugin"), { recursive: true });
-  fs.writeFileSync(path.join(dir, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "relate-memory", version: "0.0.0-eval", description: `memory Q&A arm ${arm}: MCP only, no hooks` }, null, 2));
+  fs.writeFileSync(path.join(dir, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "relate-coding-memory", version: "0.0.0-eval", description: `memory Q&A arm ${arm}: MCP only, no hooks` }, null, 2));
   fs.writeFileSync(
     path.join(dir, ".mcp.json"),
     JSON.stringify({ mcpServers: { memory: { command: process.execPath, args: [path.join(REPO, "src/mcp/main.ts")], env: { RELATE_MEMORY_MCP_FEATURES: FEATURES[arm]! } } } }, null, 2),

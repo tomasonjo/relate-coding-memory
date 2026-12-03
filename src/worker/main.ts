@@ -70,7 +70,7 @@ const capture = new CaptureService(store, extractor, {
   changedSince,
   resolveProject,
   log,
-  ignoredToolPrefixes: ["mcp__plugin_relate-memory"],
+  ignoredToolPrefixes: ["mcp__plugin_relate-coding-memory"],
   onMemoryStored: (memory) => recall.index(memory),
   onSessionEnd: (sessionId) => recall.forgetSession(sessionId),
 });

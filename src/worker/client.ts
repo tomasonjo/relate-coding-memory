@@ -51,9 +51,9 @@ function startWorker(): string | null {
     spawnDetached(entry.entry, config.logFile);
     return null;
   }
-  if (entry.state === "failed") return `relate-memory could not install its dependencies: ${entry.message}`;
+  if (entry.state === "failed") return `relate-coding-memory could not install its dependencies: ${entry.message}`;
   if (!entry.installing) spawnDetached(path.join(entry.scriptsDir, "setup.js"), installPaths(entry.scriptsDir).log);
-  return "relate-memory is installing its dependencies in the background (first run, usually under two minutes). Memory starts once that finishes.";
+  return "relate-coding-memory is installing its dependencies in the background (first run, usually under two minutes). Memory starts once that finishes.";
 }
 
 /** Whether dotted version `a` is lower than `b`. */
@@ -99,7 +99,7 @@ export async function ensureWorker(): Promise<WorkerInfo> {
     const info = readWorker();
     if (info && info.version !== undefined && usable(info) && (await healthy(info))) return info;
   }
-  throw new WorkerError(503, `The relate-memory worker did not start. See ${config.logFile}`);
+  throw new WorkerError(503, `The relate-coding-memory worker did not start. See ${config.logFile}`);
 }
 
 export class WorkerError extends Error {

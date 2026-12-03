@@ -722,7 +722,7 @@ export class RelateMemoryStore implements MemoryStore {
       if (!line.trim()) continue;
       const record = JSON.parse(line) as Record<string, unknown>;
       if (record.t === "header") {
-        if (record.format !== EXPORT_FORMAT) throw new MemoryStoreError("invalid", "This file is not a relate-memory export.");
+        if (record.format !== EXPORT_FORMAT) throw new MemoryStoreError("invalid", "This file is not a relate-coding-memory export.");
         if (Number(record.schema) > SCHEMA_VERSION) throw new MemoryStoreError("invalid", `The export uses schema ${String(record.schema)}, newer than this build supports (${SCHEMA_VERSION}).`);
         sawHeader = true;
       } else if (record.t === "node") {
@@ -742,7 +742,7 @@ export class RelateMemoryStore implements MemoryStore {
         (relsByType.get(type) as { from: string; to: string; props: Params }[]).push({ from: record.from as string, to: record.to as string, props: (record.props ?? {}) as Params });
       }
     }
-    if (!sawHeader) throw new MemoryStoreError("invalid", "This file is not a relate-memory export (no header line).");
+    if (!sawHeader) throw new MemoryStoreError("invalid", "This file is not a relate-coding-memory export (no header line).");
 
     const batches = <T>(items: T[]): T[][] => {
       const out: T[][] = [];

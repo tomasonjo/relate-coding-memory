@@ -60,7 +60,7 @@ CASES.forEach((c, i) => {
 
 const dataset: Dataset = {
   built: new Date().toISOString().slice(0, 10),
-  note: "Comparisons logged by relate-memory's worker while SWE-ContextBench's recorded sessions were replayed into one store per repository (eval/judge-bench/collect.ts), and the hand-written pairs of eval/llm/relation-cases.ts. Statements were written by claude-haiku-5-5 from those sessions.",
+  note: "Comparisons logged by relate-coding-memory's worker while SWE-ContextBench's recorded sessions were replayed into one store per repository (eval/judge-bench/collect.ts), and the hand-written pairs of eval/llm/relation-cases.ts. Statements were written by claude-haiku-5-5 from those sessions.",
   sessions,
   comparisons,
 };

@@ -44,7 +44,7 @@
 <text x="40" y="217.1" font-size="18" fill="#495057" text-anchor="start">No plugin</text>
 <text x="40" y="347.1" font-size="18" fill="#495057" text-anchor="start">Memory arm</text>
 <text x="40" y="463.3" font-size="14" fill="#495057" text-anchor="start">claude-mem or</text>
-<text x="40" y="480.8" font-size="14" fill="#495057" text-anchor="start">relate-memory,</text>
+<text x="40" y="480.8" font-size="14" fill="#495057" text-anchor="start">relate-coding-memory,</text>
 <text x="40" y="498.3" font-size="14" fill="#495057" text-anchor="start">each its own store</text>
 <text x="360" y="120.85" font-size="18" fill="#1e1e1e" text-anchor="middle">Task 1</text>
 <text x="360" y="206.775" font-size="17" fill="#1e1e1e" text-anchor="middle">solve, no memory</text>

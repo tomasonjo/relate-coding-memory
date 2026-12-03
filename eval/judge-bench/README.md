@@ -16,7 +16,7 @@ hard cases, and the set the prompt and thresholds were tuned on.
 [SWE-ContextBench](https://github.com/jiayuanz3/SWEContextBench) ships 300
 recorded Claude Code sessions, each solving one SWE-bench task, in 12 Python
 repositories. `collect.ts` replays a number of them per repository, in the
-order the tasks were filed, through relate-memory's hooks into **one store per
+order the tasks were filed, through relate-coding-memory's hooks into **one store per
 repository**, so the store grows as it would for someone working there. The
 worker runs with `RELATE_MEMORY_COMPARISON_LOG` set and writes down every new
 knowledge item with the candidates it was compared against: what shared a file

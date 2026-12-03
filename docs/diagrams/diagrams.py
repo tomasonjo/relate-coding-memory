@@ -13,7 +13,6 @@ HERE = pathlib.Path(__file__).parent
 
 def plugin_hooks_mcp():
     s = Scene(7)
-    s.text(40, 10, "An agent plugin carries memory: hooks capture and recall, MCP tools answer questions", 28)
     s.box(40, 70, 330, 745, GREY, dashed=True)
     s.text(205, 82, "Coding agent session", 24, align="center", w=300)
     steps = [("Session starts", None), ("User sends a request", None), ("About to use a tool", "Read, Edit, Bash ..."),
@@ -22,7 +21,7 @@ def plugin_hooks_mcp():
     for (label, sub), y in zip(steps, row):
         s.node(65, y, 280, 60, label, sub, WHITE)
     s.box(440, 70, 430, 745, dashed=True)
-    s.text(655, 82, "Agent plugin: relate-memory", 24, align="center", w=410)
+    s.text(655, 82, "Agent plugin: relate-coding-memory", 24, align="center", w=410)
     s.text(655, 114, "plugin.json + hooks/hooks.json + .mcp.json", 13, QUIET, align="center", w=410)
     hooks = [("SessionStart", "inject project memory", GREEN), ("UserPromptSubmit", "record the request", BLUE),
              ("PreToolUse", "memory for file or command", GREEN), ("PostToolUse", "buffer the tool call", BLUE),
@@ -103,23 +102,23 @@ def memory_loop():
 
 def static_dynamic():
     s = Scene(97)
-    s.text(40, 10, "A server's guidance is static. What memory should show depends on the moment", 28)
+    s.box(20, 0, 1570, 636, width=2)
+    s.text(805, 14, "Agent plugin: relate-coding-memory", 26, align="center", w=900)
 
     s.box(40, 70, 700, 480, GREY, dashed=True)
-    s.text(60, 82, "MCP server alone: static", 24)
-    s.text(60, 114, "the same text in every session, whatever the agent is doing", 14, QUIET)
+    s.text(60, 82, "MCP server: pull, only when the agent asks", 24)
+    s.text(60, 114, "nothing arrives until the agent calls a tool; what it ships upfront is fixed at start", 14, QUIET)
     left = [("Server instructions", "one paragraph on what memory holds and when to look"),
             ("Tool descriptions", "search and decisions loaded upfront, five more behind tool search"),
             ("A skill", "how far to trust a memory, how to follow a decision to its reason")]
     for i, (title, sub) in enumerate(left):
         s.node(70, 146 + i * 82, 640, 68, title, sub, YELLOW, sub_size=14)
     s.arrow([(390, 378), (390, 414)])
-    s.node(70, 414, 640, 84, "Memory arrives only when the agent asks", "and a server never sees the session,\nso it cannot record what happens in one", WHITE, sub_size=14)
-    s.text(60, 512, "Hooks off, new MCP features on: the agent asked in 17 of 18 sessions, up from 8", 14, QUIET)
+    s.node(70, 414, 640, 84, "The agent calls a tool, the tool answers", "search, get, decisions, why, history, remember, retract", WHITE, sub_size=14)
 
     s.box(780, 70, 790, 480, GREEN, dashed=True)
-    s.text(800, 82, "Plugin with hooks: dynamic", 24)
-    s.text(800, 114, "what applies to this project, this file, this command, this error", 14, QUIET)
+    s.text(800, 82, "Hooks: push, on every lifecycle event", 24)
+    s.text(800, 114, "deterministic: they run on every event, with its payload, and need no call from the agent", 14, QUIET)
     rows = [("Session starts", "what holds in this project now,\nand how things are run here", WHITE),
             ("A file is about to be opened", "the decisions and traps tied to that file", WHITE),
             ("A command is about to run", "its pitfall, or how it has to be run here", WHITE),
@@ -131,10 +130,59 @@ def static_dynamic():
         s.arrow([(1085, y + 31), (1125, y + 31)])
         s.node(1125, y, 420, 62, what, None, fill, size=15)
 
-    s.text(40, 572, "Instructions and skills are a step in the right direction: the agent now knows that memory exists and when to look.\n"
-                    "What to show still depends on what the agent is about to do, and only hooks see that. Hence a plugin, not a server alone.", 16, QUIET)
+    s.text(40, 572, "The MCP server is pull: its instructions say that memory exists and when to look, and its tools answer only when the agent calls them.\n"
+                    "Hooks are push: they fire on every lifecycle event, add what applies as context with it, and hand each turn to extraction. One plugin ships both.", 16, QUIET)
     return s
 
+
+def elicitation():
+    # In the style of the author's own figures: hand-drawn, ellipse nodes, uppercase edge labels,
+    # dashed section frames, a title and a short subtitle.
+    s = Scene(131)
+    TEAL_F, TEAL = "#e3fafc", "#0c8599"
+    BLUE_F, BLUE_S = "#dbe4ff", "#4c6ef5"
+    GREY_F, GREY_S = "#e9ecef", "#868e96"
+
+    s.box(40, 190, 1640, 700, dashed=True, width=2, color=TEAL)
+    s.text(66, 210, "ONE RETRACT CALL", 22, TEAL)
+
+    def oval(cx, cy, title, sub, fill, stroke):
+        s.ellipse(cx - 210, cy - 72, 420, 144, fill, color=stroke, width=3)
+        s.text(cx, cy - 36, title, 28, stroke if stroke != GREY_S else INK, align="center", w=380)
+        s.text(cx, cy + 4, sub, 20, align="center", w=380)
+
+    oval(860, 330, "Agent", "the model", GREY_F, GREY_S)
+    oval(330, 760, "User", "answers in Claude Code", BLUE_F, BLUE_S)
+    oval(1390, 760, "MCP server", "relate-coding-memory", TEAL_F, TEAL)
+    s.text(860, 414, "waits, and never sees 2 or 3", 20, QUIET, align="center", w=400)
+
+    # The usual paths.
+    s.arrow([(420, 692), (700, 384)], color=GREY_S, both=True, width=2)
+    s.text(330, 500, "PROMPTS AND\nREPLIES", 20, GREY_S)
+    s.arrow([(1010, 388), (1290, 696)], color=GREY_S, width=2)
+    s.text(970, 560, "1 RETRACT #42", 20, INK)
+    s.arrow([(1460, 692), (1066, 352)], color=GREY_S, dashed=True, width=2)
+    s.text(1300, 470, "4 \"RETRACTED #42\"", 20, INK)
+
+    # The elicitation: straight between the server and the user.
+    s.arrow([(1196, 730), (524, 730)], color=TEAL, width=3)
+    s.text(860, 690, "2 ELICITATION", 22, TEAL, align="center", w=400)
+    s.arrow([(524, 792), (1196, 792)], color=TEAL, width=3)
+    s.text(860, 804, "3 ANSWER: YES", 22, TEAL, align="center", w=400)
+
+    def card(x, head, body, fill, stroke):
+        s.box(x, 930, 520, 250, fill, color=stroke, width=3)
+        s.text(x + 26, 950, head, 26, stroke if stroke != GREY_S else INK)
+        s.text(x + 26, 1000, body, 21)
+
+    card(40, "1  the agent calls retract", "Memory #42 says \"use the v1\nAPI client\". The project is on\nv2 now, so the agent calls\nretract on #42.", GREY_F, GREY_S)
+    card(600, "2 / 3  the user decides", "The server sends an elicitation\nstraight to the user: \"Retract\nmemory #42? Reason given: the\nAPI client moved to v2.\"", BLUE_F, BLUE_S)
+    s.box(890, 1124, 90, 40, WHITE, color=GREY_S, width=2)
+    s.text(935, 1130, "No", 20, align="center", w=80)
+    s.box(994, 1124, 90, 40, WHITE, color=BLUE_S, width=2)
+    s.text(1039, 1130, "Yes", 20, BLUE_S, align="center", w=80)
+    card(1160, "4  the agent gets the result", "\"Retracted #42\": kept in the\ngraph, but shown to no later\nsession. On a no, the agent is\ntold \"Not retracted\".", TEAL_F, TEAL)
+    return s
 
 def data_model():
     s = Scene(11)
@@ -413,7 +461,7 @@ def swe_bench_cl():
     for label, y in [("Task", 100), ("No plugin", 200), ("Memory arm", 330), ("", 0)]:
         if label:
             s.text(40, y, label, 18, QUIET)
-    s.text(40, 450, "claude-mem or\nrelate-memory,\neach its own store", 14, QUIET)
+    s.text(40, 450, "claude-mem or\nrelate-coding-memory,\neach its own store", 14, QUIET)
     for k, x in enumerate(xs, start=1):
         s.node(x, 90, 200, 50, f"Task {k}", None, GREY, size=18)
         s.node(x, 180, 200, 64, "solve, no memory", f"its session is kept", BLUE, size=17, sub_size=14)
@@ -705,6 +753,7 @@ SCENES = {
     "tool-hooks": tool_hooks,
     "memory-loop": memory_loop,
     "static-dynamic": static_dynamic,
+    "elicitation": elicitation,
 }
 
 if __name__ == "__main__":

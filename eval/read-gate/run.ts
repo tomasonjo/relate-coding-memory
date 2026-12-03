@@ -1,4 +1,4 @@
-// claude-mem's File Read Gate eval, run against relate-memory:
+// claude-mem's File Read Gate eval, run against relate-coding-memory:
 //   node eval/read-gate/run.ts [--runs 3] [--model claude-sonnet-5-5] [-j 3] [--case <glob>]
 //                              [--max-cost-usd 4] [--claude-mem <checkout>]
 //
@@ -18,8 +18,8 @@
 //    write a memory that a later run would read.
 // 3. The cases are staged under plugin/evals-read-gate/ (gitignored, removed afterwards) and
 //    run with `claude plugin eval ./plugin --ablation with-without`. Each run's scaffold copies
-//    the fixture into the run's workspace and links the run's ~/.relate-memory to the seeded
-//    store. Your own ~/.relate-memory is never touched.
+//    the fixture into the run's workspace and links the run's ~/.relate-coding-memory to the seeded
+//    store. Your own ~/.relate-coding-memory is never touched.
 // 4. Results are summarized per case and arm: graders passed, turns, tokens, cost.
 //
 // Run `npm run build` first: the eval loads the built plugin in ./plugin.
@@ -37,7 +37,7 @@ const SUITE_NAME = "evals-read-gate";
 // So every run's project is "home", and the fixture's files sit under cwd/ in it.
 const EVAL_PROJECT = "home";
 const WORKSPACE = "cwd";
-const MCP_TOOLS = "mcp__plugin_relate-memory_memory__*";
+const MCP_TOOLS = "mcp__plugin_relate-coding-memory_memory__*";
 
 interface Case {
   name: string;
@@ -218,10 +218,10 @@ function stageSuite(source: string, dataDir: string): string {
       "#!/usr/bin/env bash",
       "set -euo pipefail",
       `if [ "$HOME" = ${JSON.stringify(os.homedir())} ]; then echo "refusing to run in your real home directory" >&2; exit 1; fi`,
-      `if [ -e "$HOME/.relate-memory" ] || [ -L "$HOME/.relate-memory" ]; then echo "$HOME/.relate-memory already exists; refusing to replace it" >&2; exit 1; fi`,
+      `if [ -e "$HOME/.relate-coding-memory" ] || [ -L "$HOME/.relate-coding-memory" ]; then echo "$HOME/.relate-coding-memory already exists; refusing to replace it" >&2; exit 1; fi`,
       `cp -R ${JSON.stringify(path.join(staged, c.fixture))}/. .`,
       "find . -type f -exec touch -t 202601010000 {} +",
-      `ln -s ${JSON.stringify(dataDir)} "$HOME/.relate-memory"`,
+      `ln -s ${JSON.stringify(dataDir)} "$HOME/.relate-coding-memory"`,
       "",
     ].join("\n");
     fs.writeFileSync(path.join(dir, "scaffold.sh"), scaffold, { mode: 0o755 });
@@ -264,7 +264,7 @@ function readTrace(file: string | undefined): TraceStats {
       for (const part of message.message?.content ?? []) {
         if (part.type !== "tool_use") continue;
         if (part.name === "Read") stats.reads++;
-        if (typeof part.name === "string" && part.name.startsWith("mcp__plugin_relate-memory")) stats.memoryTools++;
+        if (typeof part.name === "string" && part.name.startsWith("mcp__plugin_relate-coding-memory")) stats.memoryTools++;
       }
     } else if (message.type === "result" && message.usage) {
       stats.cacheWrite = message.usage.cache_creation_input_tokens;
@@ -312,7 +312,7 @@ function summarize(aggregate: Record<string, unknown>, options: Options, injecte
       const traces = runs.map((r) => readTrace(r.tracePath));
       rows.push({
         case: c.name,
-        arm: arm === "with" ? "relate-memory" : arm === "without" ? "no plugin" : arm,
+        arm: arm === "with" ? "relate-coding-memory" : arm === "without" ? "no plugin" : arm,
         runs: runs.length,
         graders: Object.fromEntries(graderNames.map((name) => [name, `${runs.filter((r) => r.graders?.some((g) => g.name === name && g.passed)).length}/${runs.length}`])),
         turns: mean(runs.map((r) => r.turns)),
@@ -329,7 +329,7 @@ function summarize(aggregate: Record<string, unknown>, options: Options, injecte
   const int = (v: unknown) => (typeof v === "number" ? Math.round(v).toLocaleString("en-US") : "?");
   const graderCell = (graders: Record<string, string>) => Object.entries(graders).map(([k, v]) => "`" + k + "` " + v).join(", ");
   const lines = [
-    "# claude-mem's read-gate eval on relate-memory",
+    "# claude-mem's read-gate eval on relate-coding-memory",
     "",
     `${new Date().toISOString().slice(0, 10)}, Claude Code ${String(aggregate.claudeVersion ?? "?")}, ${options.model}, ${options.runs} run(s) per case and arm, eval cost $${fmt(aggregate.costUsd, 2)}.`,
     "",
@@ -424,7 +424,7 @@ async function main(): Promise<number> {
       "--allow-tools", MCP_TOOLS, "Edit", "ToolSearch",
     ];
     console.log(`\n> claude ${args.join(" ")}\n`);
-    // RELATE_MEMORY_DATA_DIR must not leak in: each run finds the store through its own ~/.relate-memory.
+    // RELATE_MEMORY_DATA_DIR must not leak in: each run finds the store through its own ~/.relate-coding-memory.
     const env = { ...process.env };
     delete env.RELATE_MEMORY_DATA_DIR;
     const result = spawnSync("claude", args, { cwd: repoRoot, stdio: "inherit", env });

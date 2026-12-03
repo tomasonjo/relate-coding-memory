@@ -5,7 +5,7 @@
 SWE-bench Verified tasks from 8 Python repositories into one sequence per
 repository. This folder runs a sequence inside Claude Code and asks whether
 memory of the repository's earlier tasks helps with the next one, and whether
-relate-memory's graph does better at that than claude-mem.
+relate-coding-memory's graph does better at that than claude-mem.
 
 It complements [SWE-ContextBench](../swe-context/README.md), where each store
 holds one earlier session, picked because it is relevant. Here the store grows
@@ -121,7 +121,7 @@ Checked without spending anything:
 
 - `prepare` on the dataset: ordering and related tasks as in the table above,
   and a unit test of both ([test/swe-cl.test.ts](../../test/swe-cl.test.ts)).
-- A stopped relate-memory store copied with `copyStore` and opened by a fresh
+- A stopped relate-coding-memory store copied with `copyStore` and opened by a fresh
   worker holds the same memories and serves them in its session context.
 - Headless sessions leave the transcript the replay reads, under
   `~/.claude/projects`.
@@ -154,7 +154,7 @@ What it checked, and what it found:
 | --- | ---: | ---: | ---: |
 | No plugin | 5 | — | $0.29 |
 | claude-mem | 4 | 2 of 2 | $0.44 |
-| relate-memory | 4 | 2 of 2 | $0.33 |
+| relate-coding-memory | 4 | 2 of 2 | $0.33 |
 
 This says nothing about the plugins. Both memory arms failed
 `pydata__xarray-2905`, the first task of its sequence, where their store was

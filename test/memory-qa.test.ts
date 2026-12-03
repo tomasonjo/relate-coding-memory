@@ -13,10 +13,10 @@ test("a memory Q&A transcript is read for tools, the skill, the answer and token
   fs.writeFileSync(
     file,
     [
-      JSON.stringify({ type: "attachment", attachment: { type: "skill_listing", content: "- plugin_relate-memory_memory:using-project-memory: How to use..." } }),
-      assistant("m1", [{ type: "tool_use", name: "Skill", input: { skill: "plugin_relate-memory_memory:using-project-memory" } }]),
+      JSON.stringify({ type: "attachment", attachment: { type: "skill_listing", content: "- plugin_relate-coding-memory_memory:using-project-memory: How to use..." } }),
+      assistant("m1", [{ type: "tool_use", name: "Skill", input: { skill: "plugin_relate-coding-memory_memory:using-project-memory" } }]),
       // The same API message written twice counts its usage once.
-      assistant("m2", [{ type: "tool_use", name: "mcp__plugin_relate-memory_memory__search", input: { query: "tax" } }]),
+      assistant("m2", [{ type: "tool_use", name: "mcp__plugin_relate-coding-memory_memory__search", input: { query: "tax" } }]),
       assistant("m2", [{ type: "tool_use", name: "ToolSearch", input: {} }]),
       JSON.stringify({ type: "assistant", isSidechain: true, message: { id: "s", content: [{ type: "text", text: "from a subagent" }] } }),
       assistant("m3", [{ type: "text", text: "Tax is rounded per line item; it used to be on the total." }]),
