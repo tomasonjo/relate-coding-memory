@@ -6,12 +6,18 @@ import { spawnSync } from "node:child_process";
 import path5 from "node:path";
 
 // src/config.ts
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 var VERSION = "0.0.1";
 var TOKEN_HEADER = "x-relate-memory-token";
+function defaultDataDir(home = os.homedir()) {
+  const current = path.join(home, ".relate-coding-memory");
+  const legacy = path.join(home, ".relate-memory");
+  return !fs.existsSync(current) && fs.existsSync(legacy) ? legacy : current;
+}
 function loadConfig(env = process.env) {
-  const dataDir = env.RELATE_MEMORY_DATA_DIR || path.join(os.homedir(), ".relate-memory");
+  const dataDir = env.RELATE_MEMORY_DATA_DIR || defaultDataDir();
   return {
     dataDir,
     storePath: path.join(dataDir, "graph"),
@@ -30,12 +36,12 @@ function loadConfig(env = process.env) {
 }
 
 // src/hosts/install.ts
-import fs from "node:fs";
+import fs2 from "node:fs";
 import os2 from "node:os";
 import path2 from "node:path";
 
 // src/hosts/shared.ts
-var MCP_SERVER = "relate-memory";
+var MCP_SERVER = "relate-coding-memory";
 var isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 // src/hosts/install.ts
@@ -69,9 +75,12 @@ var HOOKS = {
     { event: "sessionEnd", seconds: 10 }
   ]
 };
-var MARKER = "--relate-memory";
+var MARKER = "--relate-coding-memory";
+var LEGACY_MARKER = "--relate-memory";
+var LEGACY_MCP_SERVER = "relate-memory";
+var MCP_NAMES = [MCP_SERVER, LEGACY_MCP_SERVER];
 var hookCommand = (runtime, host, event) => `"${runtime.node}" "${runtime.hook}" ${host} ${event} ${MARKER}`;
-var isOurs = (entry) => isRecord(entry) && typeof entry.command === "string" && entry.command.trimEnd().endsWith(` ${MARKER}`);
+var isOurs = (entry) => isRecord(entry) && typeof entry.command === "string" && [MARKER, LEGACY_MARKER].some((marker) => entry.command.trimEnd().endsWith(` ${marker}`));
 function hooksOf(document, file) {
   if (document.hooks === void 0) return {};
   if (!isRecord(document.hooks)) throw new Error(`${file}: "hooks" is not an object.`);
@@ -114,7 +123,7 @@ function ourHooks(host, runtime) {
 }
 function mergeMcpServers(document, server, file = "mcpServers") {
   if (document.mcpServers !== void 0 && !isRecord(document.mcpServers)) throw new Error(`${file}: "mcpServers" is not an object.`);
-  const { [MCP_SERVER]: _ours, ...others } = document.mcpServers ?? {};
+  const others = Object.fromEntries(Object.entries(document.mcpServers ?? {}).filter(([name]) => !MCP_NAMES.includes(name)));
   if (server) return { ...document, mcpServers: { ...others, [MCP_SERVER]: server } };
   if (document.mcpServers === void 0) return document;
   return { ...document, mcpServers: others };
@@ -125,7 +134,7 @@ function setCodexMcpTable(toml, runtime) {
   let inOurs = false;
   for (const line of toml.split("\n")) {
     const header = /^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*(#.*)?$/.exec(line)?.[1];
-    if (header !== void 0) inOurs = header === `mcp_servers.${MCP_SERVER}` || header.startsWith(`mcp_servers.${MCP_SERVER}.`);
+    if (header !== void 0) inOurs = MCP_NAMES.some((name) => header === `mcp_servers.${name}` || header.startsWith(`mcp_servers.${name}.`));
     if (!inOurs) kept.push(line);
   }
   const removed = kept.length !== toml.split("\n").length;
@@ -153,8 +162,8 @@ function configFiles(host, env = process.env, home = os2.homedir()) {
   return { hooks: path2.join(home, ".cursor", "hooks.json"), mcp: path2.join(home, ".cursor", "mcp.json") };
 }
 function readJson(file) {
-  if (!fs.existsSync(file)) return {};
-  const raw = fs.readFileSync(file, "utf8").replace(/^﻿/, "");
+  if (!fs2.existsSync(file)) return {};
+  const raw = fs2.readFileSync(file, "utf8").replace(/^﻿/, "");
   if (!raw.trim()) return {};
   let parsed;
   try {
@@ -166,13 +175,13 @@ function readJson(file) {
   return parsed;
 }
 function write(file, content) {
-  const existing = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : void 0;
-  fs.mkdirSync(path2.dirname(file), { recursive: true });
-  const backup = `${file}.relate-memory.bak`;
-  if (existing !== void 0 && !fs.existsSync(backup)) fs.writeFileSync(backup, existing, { mode: 384 });
+  const existing = fs2.existsSync(file) ? fs2.readFileSync(file, "utf8") : void 0;
+  fs2.mkdirSync(path2.dirname(file), { recursive: true });
+  const backup = `${file}.relate-coding-memory.bak`;
+  if (existing !== void 0 && !fs2.existsSync(backup)) fs2.writeFileSync(backup, existing, { mode: 384 });
   const temporary = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, content, { mode: existing !== void 0 ? fs.statSync(file).mode & 511 : 384 });
-  fs.renameSync(temporary, file);
+  fs2.writeFileSync(temporary, content, { mode: existing !== void 0 ? fs2.statSync(file).mode & 511 : 384 });
+  fs2.renameSync(temporary, file);
 }
 function changedJson(file, change) {
   const before = readJson(file);
@@ -180,7 +189,7 @@ function changedJson(file, change) {
   return JSON.stringify(after) === JSON.stringify(before) ? null : JSON.stringify(after, null, 2) + "\n";
 }
 function changedText(file, change) {
-  const before = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  const before = fs2.existsSync(file) ? fs2.readFileSync(file, "utf8") : "";
   const after = change(before);
   return after === before ? null : after;
 }
@@ -214,7 +223,7 @@ function configureHost(host, runtime, files = configFiles(host)) {
 function stableNodePath(env = process.env, running = process.execPath) {
   const real = (file) => {
     try {
-      return fs.realpathSync(file);
+      return fs2.realpathSync(file);
     } catch {
       return void 0;
     }
@@ -228,31 +237,31 @@ function stableNodePath(env = process.env, running = process.execPath) {
   return running;
 }
 function prepareRuntime(cliDir, dataDir, node = stableNodePath()) {
-  if (!fs.existsSync(path2.join(cliDir, "worker.js"))) {
+  if (!fs2.existsSync(path2.join(cliDir, "worker.js"))) {
     return { node, hook: path2.join(cliDir, "hosts", "hook.ts"), mcp: path2.join(cliDir, "mcp", "main.ts") };
   }
   const source = path2.dirname(cliDir);
   const target = path2.join(dataDir, "plugin");
   const runtime = { node, hook: path2.join(target, "scripts", "hook.js"), mcp: path2.join(target, "scripts", "mcp.js") };
   if (path2.resolve(source) === path2.resolve(target)) return runtime;
-  fs.mkdirSync(path2.join(target, "scripts"), { recursive: true, mode: 448 });
-  for (const file of fs.readdirSync(cliDir)) {
-    if (file.endsWith(".js")) fs.copyFileSync(path2.join(cliDir, file), path2.join(target, "scripts", file));
+  fs2.mkdirSync(path2.join(target, "scripts"), { recursive: true, mode: 448 });
+  for (const file of fs2.readdirSync(cliDir)) {
+    if (file.endsWith(".js")) fs2.copyFileSync(path2.join(cliDir, file), path2.join(target, "scripts", file));
   }
   for (const file of ["package.json", "package-lock.json"]) {
-    if (fs.existsSync(path2.join(source, file))) fs.copyFileSync(path2.join(source, file), path2.join(target, file));
+    if (fs2.existsSync(path2.join(source, file))) fs2.copyFileSync(path2.join(source, file), path2.join(target, file));
   }
-  fs.rmSync(path2.join(target, ".install-error"), { force: true });
+  fs2.rmSync(path2.join(target, ".install-error"), { force: true });
   return { ...runtime, copiedTo: target };
 }
 
 // src/worker/client.ts
 import { spawn } from "node:child_process";
-import fs3 from "node:fs";
+import fs4 from "node:fs";
 import path4 from "node:path";
 
 // src/worker/runtime.ts
-import fs2 from "node:fs";
+import fs3 from "node:fs";
 import path3 from "node:path";
 var NATIVE_PACKAGES = ["@relate/relate", "@huggingface/transformers", "@anthropic-ai/claude-agent-sdk"];
 var INSTALL_STALE_MS = 10 * 60 * 1e3;
@@ -268,20 +277,20 @@ function installPaths(scriptsDir) {
 function missingPackages(fromDir) {
   return NATIVE_PACKAGES.filter((name) => {
     for (let dir = fromDir; ; dir = path3.dirname(dir)) {
-      if (fs2.existsSync(path3.join(dir, "node_modules", name, "package.json"))) return false;
+      if (fs3.existsSync(path3.join(dir, "node_modules", name, "package.json"))) return false;
       if (path3.dirname(dir) === dir) return true;
     }
   });
 }
 function resolveWorkerEntry(callerDir) {
   const bundled = path3.join(callerDir, "worker.js");
-  if (!fs2.existsSync(bundled)) return { state: "ready", entry: path3.resolve(callerDir, "main.ts") };
+  if (!fs3.existsSync(bundled)) return { state: "ready", entry: path3.resolve(callerDir, "main.ts") };
   if (missingPackages(callerDir).length === 0) return { state: "ready", entry: bundled };
   const paths = installPaths(callerDir);
-  if (fs2.existsSync(paths.lock) && Date.now() - fs2.statSync(paths.lock).mtimeMs < INSTALL_STALE_MS) {
+  if (fs3.existsSync(paths.lock) && Date.now() - fs3.statSync(paths.lock).mtimeMs < INSTALL_STALE_MS) {
     return { state: "needs-install", installing: true, scriptsDir: callerDir };
   }
-  if (fs2.existsSync(paths.error)) return { state: "failed", message: fs2.readFileSync(paths.error, "utf8").trim() };
+  if (fs3.existsSync(paths.error)) return { state: "failed", message: fs3.readFileSync(paths.error, "utf8").trim() };
   return { state: "needs-install", installing: false, scriptsDir: callerDir };
 }
 
@@ -291,7 +300,7 @@ var START_WAIT_MS = 8e3;
 var config = loadConfig();
 function readWorker() {
   try {
-    const info = JSON.parse(fs3.readFileSync(config.workerFile, "utf8"));
+    const info = JSON.parse(fs4.readFileSync(config.workerFile, "utf8"));
     return typeof info.port === "number" && typeof info.token === "string" ? info : null;
   } catch {
     return null;
@@ -306,20 +315,20 @@ async function healthy(info) {
   }
 }
 function spawnDetached(script, logFile) {
-  const log = fs3.openSync(logFile, "a", 384);
+  const log = fs4.openSync(logFile, "a", 384);
   const child = spawn(process.execPath, [script], { detached: true, stdio: ["ignore", log, log], env: process.env });
   child.unref();
 }
 function startWorker() {
-  fs3.mkdirSync(config.dataDir, { recursive: true, mode: 448 });
+  fs4.mkdirSync(config.dataDir, { recursive: true, mode: 448 });
   const entry = resolveWorkerEntry(import.meta.dirname);
   if (entry.state === "ready") {
     spawnDetached(entry.entry, config.logFile);
     return null;
   }
-  if (entry.state === "failed") return `relate-memory could not install its dependencies: ${entry.message}`;
+  if (entry.state === "failed") return `relate-coding-memory could not install its dependencies: ${entry.message}`;
   if (!entry.installing) spawnDetached(path4.join(entry.scriptsDir, "setup.js"), installPaths(entry.scriptsDir).log);
-  return "relate-memory is installing its dependencies in the background (first run, usually under two minutes). Memory starts once that finishes.";
+  return "relate-coding-memory is installing its dependencies in the background (first run, usually under two minutes). Memory starts once that finishes.";
 }
 function olderThan(a, b) {
   const parts = (version) => version.split(".").map((n) => Number.parseInt(n, 10) || 0);
@@ -352,7 +361,7 @@ async function ensureWorker() {
     const info = readWorker();
     if (info && info.version !== void 0 && usable(info) && await healthy(info)) return info;
   }
-  throw new WorkerError(503, `The relate-memory worker did not start. See ${config.logFile}`);
+  throw new WorkerError(503, `The relate-coding-memory worker did not start. See ${config.logFile}`);
 }
 var WorkerError = class extends Error {
   status;
@@ -385,7 +394,7 @@ async function callWorker(path6, body, timeoutMs) {
 }
 
 // src/cli.ts
-var USAGE = `relate-memory <command>
+var USAGE = `relate-coding-memory <command>
 
   status           what the store holds and where it lives
   project [on|off] whether sessions in this directory's project are recorded, and the switch for it
@@ -435,7 +444,7 @@ async function main() {
   }
   if (command === "status") {
     const reply = await callWorker("/v1/status", {}, 1e4);
-    console.log(`relate-memory ${String(reply.version)}, schema ${String(reply.schema)}`);
+    console.log(`relate-coding-memory ${String(reply.version)}, schema ${String(reply.schema)}`);
     console.log(`data: ${loadConfig().dataDir}`);
     for (const [key, value] of Object.entries(reply.stats)) console.log(`${key.replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`)}: ${value}`);
     return 0;

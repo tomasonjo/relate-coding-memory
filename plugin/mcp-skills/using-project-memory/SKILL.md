@@ -1,6 +1,6 @@
 ---
 name: using-project-memory
-description: How to use this project's memory from earlier sessions (relate-memory tools). Use when the task touches code or decisions earlier sessions may have worked on, when asked what was decided or why, before re-investigating how something works, or when memory and code seem to disagree.
+description: How to use this project's memory from earlier sessions (relate-coding-memory tools). Use when the task touches code or decisions earlier sessions may have worked on, when asked what was decided or why, before re-investigating how something works, or when memory and code seem to disagree.
 ---
 
 # Using project memory

@@ -598,8 +598,14 @@ earlier run with the first version left eight with a reason on three; the
 extraction prompt was also changed between those runs, so that is not
 evidence for the line.
 
+After the plugin was renamed, the line names relate-coding-memory instead of
+relate-memory. Two more sessions on the cart task with the renamed plugin
+(and search in RelateDB): neither was refused, one wrote a line at the choice
+("I'll do the arithmetic in integer cents and round once at the end"), and
+each left four items.
+
 What this does not show: how often the safeguards refuse either wording over
-many sessions (seven sessions ran, none refused), other models, or whether
+many sessions (nine sessions ran, none refused), other models, or whether
 naming traps in the line changes what is stored. About $0.60 of sessions.
 
 **Reasons at session start.** A decision and a gotcha are now listed at

@@ -2,17 +2,23 @@ import { createRequire as __createRequire } from 'node:module'; const require = 
 
 // src/worker/main.ts
 import { randomBytes } from "node:crypto";
-import fs6 from "node:fs";
+import fs7 from "node:fs";
 import path8 from "node:path";
 
 // src/config.ts
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 var VERSION = "0.0.1";
 var TOKEN_HEADER = "x-relate-memory-token";
 var EXTRACTOR_ENV = "RELATE_MEMORY_EXTRACTOR";
+function defaultDataDir(home = os.homedir()) {
+  const current = path.join(home, ".relate-coding-memory");
+  const legacy = path.join(home, ".relate-memory");
+  return !fs.existsSync(current) && fs.existsSync(legacy) ? legacy : current;
+}
 function loadConfig(env = process.env) {
-  const dataDir = env.RELATE_MEMORY_DATA_DIR || path.join(os.homedir(), ".relate-memory");
+  const dataDir = env.RELATE_MEMORY_DATA_DIR || defaultDataDir();
   return {
     dataDir,
     storePath: path.join(dataDir, "graph"),
@@ -764,7 +770,7 @@ var LocalEmbedder = class {
 };
 
 // src/hosts/shared.ts
-var MCP_SERVER = "relate-memory";
+var MCP_SERVER = "relate-coding-memory";
 var MAX_STRING_CHARS = 2e4;
 function clipDeep(value) {
   if (typeof value === "string") return clipMiddle(value, MAX_STRING_CHARS);
@@ -826,7 +832,7 @@ function hookSpecificOutput(event, reply) {
 }
 
 // src/hosts/claude-code/transcript.ts
-import fs from "node:fs/promises";
+import fs2 from "node:fs/promises";
 var MAX_READ_BYTES = 32 * 1024 * 1024;
 var MAX_LINE_BYTES = 1024 * 1024;
 var MAX_TEXT_CHARS = 8e3;
@@ -834,7 +840,7 @@ var NEWLINE = 10;
 async function readAgentText(transcriptPath, from) {
   const byCall = /* @__PURE__ */ new Map();
   const order = [];
-  const file = await fs.open(transcriptPath, "r");
+  const file = await fs2.open(transcriptPath, "r");
   let data;
   let base;
   try {
@@ -2446,7 +2452,7 @@ function memoryLine(memory, max = 260, disputes, gone) {
   const broken = run && !run.ok ? ` (COULD NOT BE RUN when last tried, ${day(run.at)}${run.error ? `: ${oneLine(run.error, 80)}` : ""}; check it before relying on it)` : "";
   return `[${memory.kind} #${memory.id}]${statusTag(memory)}${doubt}${absent}${broken} ${oneLine(memory.statement, max)}`;
 }
-var SAY_WHY = "For relate-memory: when you choose between approaches, run into a trap or a surprise, or get a failing command to work, say why or what fixed it in one short line before moving on.";
+var SAY_WHY = "For relate-coding-memory: when you choose between approaches, run into a trap or a surprise, or get a failing command to work, say why or what fixed it in one short line before moving on.";
 function formatSessionNotes(input) {
   return input.sayWhy ? SAY_WHY : null;
 }
@@ -2459,7 +2465,7 @@ function formatSessionContext(input) {
   if (input.knowledge.length === 0) return null;
   const header = [
     `# Memory for project "${input.project}"`,
-    "Recorded by relate-memory from earlier sessions. It can be out of date: check the code before relying on it. Use the memory tools (get, search, why, history) for detail by #id."
+    "Recorded by relate-coding-memory from earlier sessions. It can be out of date: check the code before relying on it. Use the memory tools (get, search, why, history) for detail by #id."
   ];
   const isGone = (memory) => (input.gone?.get(memory.id)?.length ?? 0) > 0;
   const where = (memory) => ` \u2014 ${(input.gone?.get(memory.id) ?? []).join(", ")}`;
@@ -2802,7 +2808,7 @@ var RecallService = class {
 };
 
 // src/search/vectors.ts
-import fs2 from "node:fs";
+import fs3 from "node:fs";
 
 // src/core/search.ts
 function searchableText(memory) {
@@ -2846,10 +2852,10 @@ var VectorIndex = class {
 var LEGACY_MAGIC = 1380800049;
 var LEGACY_HEADER_BYTES = 8;
 function importLegacyVectors(store2, file, dimensions) {
-  if (!fs2.existsSync(file)) return 0;
+  if (!fs3.existsSync(file)) return 0;
   let moved = 0;
   try {
-    const buffer = fs2.readFileSync(file);
+    const buffer = fs3.readFileSync(file);
     const recordBytes = 4 + dimensions * 4;
     if (buffer.length >= LEGACY_HEADER_BYTES && buffer.readUInt32LE(0) === LEGACY_MAGIC && buffer.readUInt32LE(4) === dimensions) {
       const waiting = /* @__PURE__ */ new Set();
@@ -2873,7 +2879,7 @@ function importLegacyVectors(store2, file, dimensions) {
       moved = found.length;
     }
   } finally {
-    fs2.rmSync(file, { force: true });
+    fs3.rmSync(file, { force: true });
   }
   return moved;
 }
@@ -3518,7 +3524,7 @@ var RelateMemoryStore = class _RelateMemoryStore {
       if (!line.trim()) continue;
       const record = JSON.parse(line);
       if (record.t === "header") {
-        if (record.format !== EXPORT_FORMAT) throw new MemoryStoreError("invalid", "This file is not a relate-memory export.");
+        if (record.format !== EXPORT_FORMAT) throw new MemoryStoreError("invalid", "This file is not a relate-coding-memory export.");
         if (Number(record.schema) > SCHEMA_VERSION) throw new MemoryStoreError("invalid", `The export uses schema ${String(record.schema)}, newer than this build supports (${SCHEMA_VERSION}).`);
         sawHeader = true;
       } else if (record.t === "node") {
@@ -3538,7 +3544,7 @@ var RelateMemoryStore = class _RelateMemoryStore {
         relsByType.get(type).push({ from: record.from, to: record.to, props: record.props ?? {} });
       }
     }
-    if (!sawHeader) throw new MemoryStoreError("invalid", "This file is not a relate-memory export (no header line).");
+    if (!sawHeader) throw new MemoryStoreError("invalid", "This file is not a relate-coding-memory export (no header line).");
     const batches = (items) => {
       const out = [];
       for (let i = 0; i < items.length; i += EXPORT_PAGE) out.push(items.slice(i, i + EXPORT_PAGE));
@@ -3661,7 +3667,7 @@ function parseAnchors(raw) {
 }
 
 // src/worker/code.ts
-import fs3 from "node:fs";
+import fs4 from "node:fs";
 import path5 from "node:path";
 var MAX_BYTES = 2 * 1024 * 1024;
 var MAX_CACHED = 200;
@@ -3672,7 +3678,7 @@ function createCodeProbe() {
     if (file !== root && !file.startsWith(root.replace(/\/+$/, "") + path5.sep)) return null;
     let stat;
     try {
-      stat = fs3.statSync(file);
+      stat = fs4.statSync(file);
     } catch (err) {
       return err.code === "ENOENT" || err.code === "ENOTDIR" ? void 0 : null;
     }
@@ -3681,7 +3687,7 @@ function createCodeProbe() {
     if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) return cached.squashed;
     let squashed;
     try {
-      squashed = squash(fs3.readFileSync(file, "utf8"));
+      squashed = squash(fs4.readFileSync(file, "utf8"));
     } catch {
       return null;
     }
@@ -3693,7 +3699,7 @@ function createCodeProbe() {
 
 // src/worker/git.ts
 import { execFileSync } from "node:child_process";
-import fs4 from "node:fs";
+import fs5 from "node:fs";
 import path6 from "node:path";
 function parseRenames(nameStatus) {
   const out = [];
@@ -3738,7 +3744,7 @@ function changedSince(root, sinceMs) {
   if (files2.length > MAX_CHANGED_FILES) return true;
   for (const file of files2) {
     try {
-      if (fs4.statSync(path6.join(root, file)).mtimeMs >= sinceMs) return true;
+      if (fs5.statSync(path6.join(root, file)).mtimeMs >= sinceMs) return true;
     } catch {
     }
   }
@@ -3772,7 +3778,7 @@ function createProjectResolver() {
 }
 
 // src/worker/server.ts
-import fs5 from "node:fs";
+import fs6 from "node:fs";
 import http from "node:http";
 import nodePath from "node:path";
 var MAX_BODY_BYTES = 4 * 1024 * 1024;
@@ -3977,22 +3983,22 @@ function createServer(deps) {
       const file = str(b, "path");
       if (!nodePath.isAbsolute(file)) throw new HttpError(400, 'Field "path" must be an absolute path.');
       const tmp = `${file}.partial`;
-      const out = fs5.openSync(tmp, "w", 384);
+      const out = fs6.openSync(tmp, "w", 384);
       let counts;
       try {
-        counts = store2.exportGraph((line) => fs5.writeSync(out, `${line}
+        counts = store2.exportGraph((line) => fs6.writeSync(out, `${line}
 `));
       } finally {
-        fs5.closeSync(out);
+        fs6.closeSync(out);
       }
-      fs5.renameSync(tmp, file);
+      fs6.renameSync(tmp, file);
       return { ...counts, path: file };
     },
     "POST /v1/import": async (b) => {
       const file = str(b, "path");
       if (!nodePath.isAbsolute(file)) throw new HttpError(400, 'Field "path" must be an absolute path.');
-      if (!fs5.existsSync(file)) throw new HttpError(404, `No file at ${file}.`);
-      const counts = store2.importGraph(fs5.readFileSync(file, "utf8").split("\n"));
+      if (!fs6.existsSync(file)) throw new HttpError(404, `No file at ${file}.`);
+      const counts = store2.importGraph(fs6.readFileSync(file, "utf8").split("\n"));
       store2.checkpoint();
       await recall2.rebuild();
       return counts;
@@ -4032,7 +4038,7 @@ function createServer(deps) {
 // src/worker/main.ts
 var CHECKPOINT_INTERVAL_MS = 5 * 60 * 1e3;
 var config = loadConfig();
-fs6.mkdirSync(config.dataDir, { recursive: true, mode: 448 });
+fs7.mkdirSync(config.dataDir, { recursive: true, mode: 448 });
 function log(message, detail) {
   const line = `${(/* @__PURE__ */ new Date()).toISOString()} ${message}${detail === void 0 ? "" : " " + JSON.stringify(detail)}
 `;
@@ -4064,7 +4070,7 @@ try {
 var evolution = new EvolutionService(store, extractor, recall, {
   log,
   // For eval/judge-bench: the pairs a real store produces. Off unless a file is named.
-  ...config.comparisonLog !== void 0 ? { onComparison: (comparison) => fs6.appendFileSync(config.comparisonLog, JSON.stringify(comparison) + "\n") } : {}
+  ...config.comparisonLog !== void 0 ? { onComparison: (comparison) => fs7.appendFileSync(config.comparisonLog, JSON.stringify(comparison) + "\n") } : {}
 });
 var readsAgentText = (host) => config.agentText && HOSTS[host]?.agentText !== void 0;
 var capture = new CaptureService(store, extractor, {
@@ -4079,7 +4085,7 @@ var capture = new CaptureService(store, extractor, {
   changedSince,
   resolveProject,
   log,
-  ignoredToolPrefixes: ["mcp__plugin_relate-memory"],
+  ignoredToolPrefixes: ["mcp__plugin_relate-coding-memory"],
   onMemoryStored: (memory) => recall.index(memory),
   onSessionEnd: (sessionId) => recall.forgetSession(sessionId)
 });
@@ -4087,7 +4093,7 @@ var token = randomBytes(24).toString("hex");
 var server = createServer({ capture, store, recall, evolution, resolveProject, token, log, captureEnabled: config.capture, readsAgentText });
 server.listen(config.port, "127.0.0.1", () => {
   const port = server.address().port;
-  fs6.writeFileSync(config.workerFile, JSON.stringify({ port, pid: process.pid, token, version: VERSION }), { mode: 384 });
+  fs7.writeFileSync(config.workerFile, JSON.stringify({ port, pid: process.pid, token, version: VERSION }), { mode: 384 });
   log("worker listening", { port, pid: process.pid, store: config.storePath, model: config.model, capture: config.capture });
   recall.rebuild().catch((err) => log("embedding failed", { error: String(err) }));
 });
@@ -4112,8 +4118,8 @@ async function shutdown(signal) {
     log("final checkpoint failed", { error: String(err) });
   }
   try {
-    const current = JSON.parse(fs6.readFileSync(config.workerFile, "utf8"));
-    if (current.pid === process.pid) fs6.rmSync(config.workerFile);
+    const current = JSON.parse(fs7.readFileSync(config.workerFile, "utf8"));
+    if (current.pid === process.pid) fs7.rmSync(config.workerFile);
   } catch {
   }
   process.exit(0);

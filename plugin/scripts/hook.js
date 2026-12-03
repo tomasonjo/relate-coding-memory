@@ -1,13 +1,19 @@
 import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);
 
 // src/config.ts
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 var VERSION = "0.0.1";
 var TOKEN_HEADER = "x-relate-memory-token";
 var EXTRACTOR_ENV = "RELATE_MEMORY_EXTRACTOR";
+function defaultDataDir(home = os.homedir()) {
+  const current = path.join(home, ".relate-coding-memory");
+  const legacy = path.join(home, ".relate-memory");
+  return !fs.existsSync(current) && fs.existsSync(legacy) ? legacy : current;
+}
 function loadConfig(env = process.env) {
-  const dataDir = env.RELATE_MEMORY_DATA_DIR || path.join(os.homedir(), ".relate-memory");
+  const dataDir = env.RELATE_MEMORY_DATA_DIR || defaultDataDir();
   return {
     dataDir,
     storePath: path.join(dataDir, "graph"),
@@ -27,11 +33,11 @@ function loadConfig(env = process.env) {
 
 // src/worker/client.ts
 import { spawn } from "node:child_process";
-import fs2 from "node:fs";
+import fs3 from "node:fs";
 import path3 from "node:path";
 
 // src/worker/runtime.ts
-import fs from "node:fs";
+import fs2 from "node:fs";
 import path2 from "node:path";
 var NATIVE_PACKAGES = ["@relate/relate", "@huggingface/transformers", "@anthropic-ai/claude-agent-sdk"];
 var INSTALL_STALE_MS = 10 * 60 * 1e3;
@@ -47,20 +53,20 @@ function installPaths(scriptsDir) {
 function missingPackages(fromDir) {
   return NATIVE_PACKAGES.filter((name) => {
     for (let dir = fromDir; ; dir = path2.dirname(dir)) {
-      if (fs.existsSync(path2.join(dir, "node_modules", name, "package.json"))) return false;
+      if (fs2.existsSync(path2.join(dir, "node_modules", name, "package.json"))) return false;
       if (path2.dirname(dir) === dir) return true;
     }
   });
 }
 function resolveWorkerEntry(callerDir) {
   const bundled = path2.join(callerDir, "worker.js");
-  if (!fs.existsSync(bundled)) return { state: "ready", entry: path2.resolve(callerDir, "main.ts") };
+  if (!fs2.existsSync(bundled)) return { state: "ready", entry: path2.resolve(callerDir, "main.ts") };
   if (missingPackages(callerDir).length === 0) return { state: "ready", entry: bundled };
   const paths = installPaths(callerDir);
-  if (fs.existsSync(paths.lock) && Date.now() - fs.statSync(paths.lock).mtimeMs < INSTALL_STALE_MS) {
+  if (fs2.existsSync(paths.lock) && Date.now() - fs2.statSync(paths.lock).mtimeMs < INSTALL_STALE_MS) {
     return { state: "needs-install", installing: true, scriptsDir: callerDir };
   }
-  if (fs.existsSync(paths.error)) return { state: "failed", message: fs.readFileSync(paths.error, "utf8").trim() };
+  if (fs2.existsSync(paths.error)) return { state: "failed", message: fs2.readFileSync(paths.error, "utf8").trim() };
   return { state: "needs-install", installing: false, scriptsDir: callerDir };
 }
 
@@ -70,7 +76,7 @@ var START_WAIT_MS = 8e3;
 var config = loadConfig();
 function readWorker() {
   try {
-    const info = JSON.parse(fs2.readFileSync(config.workerFile, "utf8"));
+    const info = JSON.parse(fs3.readFileSync(config.workerFile, "utf8"));
     return typeof info.port === "number" && typeof info.token === "string" ? info : null;
   } catch {
     return null;
@@ -85,20 +91,20 @@ async function healthy(info) {
   }
 }
 function spawnDetached(script, logFile) {
-  const log = fs2.openSync(logFile, "a", 384);
+  const log = fs3.openSync(logFile, "a", 384);
   const child = spawn(process.execPath, [script], { detached: true, stdio: ["ignore", log, log], env: process.env });
   child.unref();
 }
 function startWorker() {
-  fs2.mkdirSync(config.dataDir, { recursive: true, mode: 448 });
+  fs3.mkdirSync(config.dataDir, { recursive: true, mode: 448 });
   const entry = resolveWorkerEntry(import.meta.dirname);
   if (entry.state === "ready") {
     spawnDetached(entry.entry, config.logFile);
     return null;
   }
-  if (entry.state === "failed") return `relate-memory could not install its dependencies: ${entry.message}`;
+  if (entry.state === "failed") return `relate-coding-memory could not install its dependencies: ${entry.message}`;
   if (!entry.installing) spawnDetached(path3.join(entry.scriptsDir, "setup.js"), installPaths(entry.scriptsDir).log);
-  return "relate-memory is installing its dependencies in the background (first run, usually under two minutes). Memory starts once that finishes.";
+  return "relate-coding-memory is installing its dependencies in the background (first run, usually under two minutes). Memory starts once that finishes.";
 }
 function olderThan(a, b) {
   const parts = (version) => version.split(".").map((n) => Number.parseInt(n, 10) || 0);
@@ -131,7 +137,7 @@ async function ensureWorker() {
     const info = readWorker();
     if (info && info.version !== void 0 && usable(info) && await healthy(info)) return info;
   }
-  throw new WorkerError(503, `The relate-memory worker did not start. See ${config.logFile}`);
+  throw new WorkerError(503, `The relate-coding-memory worker did not start. See ${config.logFile}`);
 }
 var WorkerError = class extends Error {
   status;
@@ -189,7 +195,7 @@ function stripPrivateDeep(value) {
 }
 
 // src/hosts/shared.ts
-var MCP_SERVER = "relate-memory";
+var MCP_SERVER = "relate-coding-memory";
 var MAX_STRING_CHARS = 2e4;
 function clipDeep(value) {
   if (typeof value === "string") return clipMiddle(value, MAX_STRING_CHARS);
@@ -251,7 +257,7 @@ function hookSpecificOutput(event2, reply) {
 }
 
 // src/hosts/claude-code/transcript.ts
-import fs3 from "node:fs/promises";
+import fs4 from "node:fs/promises";
 var MAX_READ_BYTES = 32 * 1024 * 1024;
 var MAX_LINE_BYTES = 1024 * 1024;
 var MAX_TEXT_CHARS = 8e3;
@@ -259,7 +265,7 @@ var NEWLINE = 10;
 async function readAgentText(transcriptPath, from) {
   const byCall = /* @__PURE__ */ new Map();
   const order = [];
-  const file = await fs3.open(transcriptPath, "r");
+  const file = await fs4.open(transcriptPath, "r");
   let data;
   let base;
   try {
@@ -812,7 +818,7 @@ async function main() {
   try {
     reply = await run(adapter);
   } catch (err) {
-    if (process.env.RELATE_MEMORY_DEBUG) process.stderr.write(`relate-memory hook ${hostName} ${event} failed: ${err instanceof Error ? err.stack ?? err.message : String(err)}
+    if (process.env.RELATE_MEMORY_DEBUG) process.stderr.write(`relate-coding-memory hook ${hostName} ${event} failed: ${err instanceof Error ? err.stack ?? err.message : String(err)}
 HOME=${process.env.HOME ?? ""}
 `);
     if (err instanceof WorkerError && err.status === 503) reply = { notice: err.message };

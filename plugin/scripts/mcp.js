@@ -6,7 +6,7 @@ var __export = (target, all) => {
 };
 
 // src/mcp/main.ts
-import fs3 from "node:fs";
+import fs4 from "node:fs";
 import path5 from "node:path";
 
 // node_modules/@modelcontextprotocol/server/dist/chunk-vYduTEsO.mjs
@@ -20047,11 +20047,11 @@ var require_dist = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     if (!f) throw new Error(`Unknown format "${name}"`);
     return f;
   };
-  function addFormats2(ajv, list, fs4, exportName) {
+  function addFormats2(ajv, list, fs5, exportName) {
     var _a3;
     var _b;
     (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 || (_b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`);
-    for (const f of list) ajv.addFormat(f, fs4[f]);
+    for (const f of list) ajv.addFormat(f, fs5[f]);
   }
   module.exports = exports = formatsPlugin;
   Object.defineProperty(exports, "__esModule", { value: true });
@@ -24007,12 +24007,18 @@ function toError(value) {
 }
 
 // src/config.ts
+import fs from "node:fs";
 import os from "node:os";
 import path2 from "node:path";
 var VERSION = "0.0.1";
 var TOKEN_HEADER = "x-relate-memory-token";
+function defaultDataDir(home = os.homedir()) {
+  const current = path2.join(home, ".relate-coding-memory");
+  const legacy = path2.join(home, ".relate-memory");
+  return !fs.existsSync(current) && fs.existsSync(legacy) ? legacy : current;
+}
 function loadConfig(env = process.env) {
-  const dataDir = env.RELATE_MEMORY_DATA_DIR || path2.join(os.homedir(), ".relate-memory");
+  const dataDir = env.RELATE_MEMORY_DATA_DIR || defaultDataDir();
   return {
     dataDir,
     storePath: path2.join(dataDir, "graph"),
@@ -24032,11 +24038,11 @@ function loadConfig(env = process.env) {
 
 // src/worker/client.ts
 import { spawn } from "node:child_process";
-import fs2 from "node:fs";
+import fs3 from "node:fs";
 import path4 from "node:path";
 
 // src/worker/runtime.ts
-import fs from "node:fs";
+import fs2 from "node:fs";
 import path3 from "node:path";
 var NATIVE_PACKAGES = ["@relate/relate", "@huggingface/transformers", "@anthropic-ai/claude-agent-sdk"];
 var INSTALL_STALE_MS = 10 * 60 * 1e3;
@@ -24052,20 +24058,20 @@ function installPaths(scriptsDir) {
 function missingPackages(fromDir) {
   return NATIVE_PACKAGES.filter((name) => {
     for (let dir = fromDir; ; dir = path3.dirname(dir)) {
-      if (fs.existsSync(path3.join(dir, "node_modules", name, "package.json"))) return false;
+      if (fs2.existsSync(path3.join(dir, "node_modules", name, "package.json"))) return false;
       if (path3.dirname(dir) === dir) return true;
     }
   });
 }
 function resolveWorkerEntry(callerDir) {
   const bundled = path3.join(callerDir, "worker.js");
-  if (!fs.existsSync(bundled)) return { state: "ready", entry: path3.resolve(callerDir, "main.ts") };
+  if (!fs2.existsSync(bundled)) return { state: "ready", entry: path3.resolve(callerDir, "main.ts") };
   if (missingPackages(callerDir).length === 0) return { state: "ready", entry: bundled };
   const paths = installPaths(callerDir);
-  if (fs.existsSync(paths.lock) && Date.now() - fs.statSync(paths.lock).mtimeMs < INSTALL_STALE_MS) {
+  if (fs2.existsSync(paths.lock) && Date.now() - fs2.statSync(paths.lock).mtimeMs < INSTALL_STALE_MS) {
     return { state: "needs-install", installing: true, scriptsDir: callerDir };
   }
-  if (fs.existsSync(paths.error)) return { state: "failed", message: fs.readFileSync(paths.error, "utf8").trim() };
+  if (fs2.existsSync(paths.error)) return { state: "failed", message: fs2.readFileSync(paths.error, "utf8").trim() };
   return { state: "needs-install", installing: false, scriptsDir: callerDir };
 }
 
@@ -24075,7 +24081,7 @@ var START_WAIT_MS = 8e3;
 var config2 = loadConfig();
 function readWorker() {
   try {
-    const info = JSON.parse(fs2.readFileSync(config2.workerFile, "utf8"));
+    const info = JSON.parse(fs3.readFileSync(config2.workerFile, "utf8"));
     return typeof info.port === "number" && typeof info.token === "string" ? info : null;
   } catch {
     return null;
@@ -24090,20 +24096,20 @@ async function healthy(info) {
   }
 }
 function spawnDetached(script, logFile) {
-  const log = fs2.openSync(logFile, "a", 384);
+  const log = fs3.openSync(logFile, "a", 384);
   const child = spawn(process.execPath, [script], { detached: true, stdio: ["ignore", log, log], env: process.env });
   child.unref();
 }
 function startWorker() {
-  fs2.mkdirSync(config2.dataDir, { recursive: true, mode: 448 });
+  fs3.mkdirSync(config2.dataDir, { recursive: true, mode: 448 });
   const entry = resolveWorkerEntry(import.meta.dirname);
   if (entry.state === "ready") {
     spawnDetached(entry.entry, config2.logFile);
     return null;
   }
-  if (entry.state === "failed") return `relate-memory could not install its dependencies: ${entry.message}`;
+  if (entry.state === "failed") return `relate-coding-memory could not install its dependencies: ${entry.message}`;
   if (!entry.installing) spawnDetached(path4.join(entry.scriptsDir, "setup.js"), installPaths(entry.scriptsDir).log);
-  return "relate-memory is installing its dependencies in the background (first run, usually under two minutes). Memory starts once that finishes.";
+  return "relate-coding-memory is installing its dependencies in the background (first run, usually under two minutes). Memory starts once that finishes.";
 }
 function olderThan(a, b) {
   const parts = (version2) => version2.split(".").map((n) => Number.parseInt(n, 10) || 0);
@@ -24136,7 +24142,7 @@ async function ensureWorker() {
     const info = readWorker();
     if (info && info.version !== void 0 && usable(info) && await healthy(info)) return info;
   }
-  throw new WorkerError(503, `The relate-memory worker did not start. See ${config2.logFile}`);
+  throw new WorkerError(503, `The relate-coding-memory worker did not start. See ${config2.logFile}`);
 }
 var WorkerError = class extends Error {
   status;
@@ -24298,12 +24304,12 @@ var plain = features === "plain";
 var withSkill = features === "all";
 var hooks = process.env.RELATE_MEMORY_HOOKS === "1";
 function skillsDir() {
-  return [path5.join(import.meta.dirname, "skills"), path5.join(import.meta.dirname, "..", "mcp-skills")].find((dir) => fs3.existsSync(dir));
+  return [path5.join(import.meta.dirname, "skills"), path5.join(import.meta.dirname, "..", "mcp-skills")].find((dir) => fs4.existsSync(dir));
 }
 var skills = withSkill && skillsDir() ? await loadSkills(skillsDir()) : void 0;
 var confirmation = { type: "object", properties: { confirm: { type: "boolean", title: "Retract it" } }, required: ["confirm"] };
 function build2() {
-  const server = new McpServer({ name: "relate-memory", version: VERSION }, { capabilities: { tools: {} }, ...plain ? {} : { instructions: serverInstructions(hooks) } });
+  const server = new McpServer({ name: "relate-coding-memory", version: VERSION }, { capabilities: { tools: {} }, ...plain ? {} : { instructions: serverInstructions(hooks) } });
   let projectDir;
   const resolveProjectDir = async () => {
     if (projectDir !== void 0) return projectDir;
